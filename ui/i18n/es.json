@@ -1544,5 +1544,22 @@
 "Will be fixed. Save edits to apply it.": "Se corregirá. Guarda los cambios para aplicarlo.",
 "Up to ${0}: what the bank’s own money boxes hold at this point in the story. Shops can spend all of it. The limit grows as the story goes on. BuckMe shows a limit ${1} higher than the game gives you, because an older version of Save Garage put Family Savings boxes under the bank. Fixing it takes those boxes out of the bank, so the limit is the game’s own again.": "Hasta ${0}: lo que admiten las cajas de dinero propias del banco en este punto de la historia. Puedes gastarlo todo en las tiendas. El límite crece a medida que avanza la historia. BuckMe muestra un límite ${1} más alto del que te da el juego, porque una versión anterior de Save Garage puso cajas de Family Savings bajo el banco. La corrección saca esas cajas del banco, para que el límite vuelva a ser el del juego.",
 "BuckMe shows ${0}, but ${1} of it sits in Family Savings boxes that an older version of Save Garage put under the bank, and the game can’t spend it. Moving it puts as much as fits, up to ${2}, in the bank’s own money boxes. It also takes those boxes out of the bank, so BuckMe’s limit is the game’s own again.": "BuckMe muestra ${0}, pero ${1} de eso está en cajas de Family Savings que una versión anterior de Save Garage puso bajo el banco, y el juego no puede gastarlo. Al moverlo, se pone todo lo que quepa, hasta ${2}, en las cajas de dinero propias del banco. También saca esas cajas del banco, para que el límite de BuckMe vuelva a ser el del juego.",
-"BuckMe shows a limit ${0} higher than the game gives you, because an older version of Save Garage put Family Savings boxes under the bank. Fixing it takes those boxes out of the bank, so the limit is the game’s own again.": "BuckMe muestra un límite ${0} más alto del que te da el juego, porque una versión anterior de Save Garage puso cajas de Family Savings bajo el banco. La corrección saca esas cajas del banco, para que el límite vuelva a ser el del juego."
+"BuckMe shows a limit ${0} higher than the game gives you, because an older version of Save Garage put Family Savings boxes under the bank. Fixing it takes those boxes out of the bank, so the limit is the game’s own again.": "BuckMe muestra un límite ${0} más alto del que te da el juego, porque una versión anterior de Save Garage puso cajas de Family Savings bajo el banco. La corrección saca esas cajas del banco, para que el límite vuelva a ser el del juego.",
+"Copy to other saves": "Copiar a otras partidas",
+"Copy this save’s edits to:": "Copiar los cambios de esta partida a:",
+"Each edit goes to the same thing in the other save: the bank, an ammo type, a stat or a World setting.": "Cada cambio va a lo mismo en la otra partida: el banco, un tipo de munición, una estadística o un ajuste de Mundo.",
+"Anything a save doesn’t have is left out.": "Lo que una partida no tiene se omite.",
+"Copy edits": "Copiar cambios",
+"Copying…": "Copiando…",
+"Copied to {0} save.": "Copiado a {0} partida.",
+"Copied to {0} saves.": "Copiado a {0} partidas.",
+"{0} edit didn’t fit a save and was left out.": "{0} cambio no encajaba en una partida y se omitió.",
+"{0} edits didn’t fit a save and were left out.": "{0} cambios no encajaban en una partida y se omitieron.",
+"Nothing to copy: those saves already have these edits, or don’t have what they change.": "Nada que copiar: esas partidas ya tienen estos cambios o no tienen lo que cambian.",
+"Pick at least one save to copy to.": "Elige al menos una partida a la que copiar.",
+"Save edits to all {0} saves": "Guardar los cambios en las {0} partidas",
+"Save edits to the other save": "Guardar los cambios en la otra partida",
+"Save edits to the other {0} saves": "Guardar los cambios en las otras {0} partidas",
+"Save {0} of {1}": "Partida {0} de {1}",
+"Each edit goes to the same thing in the other save: the bank, an ammo type, a stat or a World setting. Anything a save doesn’t have is left out.": "Cada cambio va a lo mismo en la otra partida: el banco, un tipo de munición, una estadística o un ajuste de Mundo. Lo que una partida no tiene se omite."
 }

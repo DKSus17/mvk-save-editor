@@ -1544,5 +1544,22 @@
 "Will be fixed. Save edits to apply it.": "修正されます。編集を保存すると反映されます。",
 "Up to ${0}: what the bank’s own money boxes hold at this point in the story. Shops can spend all of it. The limit grows as the story goes on. BuckMe shows a limit ${1} higher than the game gives you, because an older version of Save Garage put Family Savings boxes under the bank. Fixing it takes those boxes out of the bank, so the limit is the game’s own again.": "最大${0}：ストーリーの現時点で、銀行専用のマネーボックスに入る額です。その全額をショップで使えます。上限はストーリーの進行とともに増えます。旧バージョンのSave Garageが家族の貯金用ボックスを銀行の下に入れたため、BuckMeの上限がゲーム本来より${1}高く表示されています。修正するとそのボックスが銀行から外れ、上限がゲーム本来の値に戻ります。",
 "BuckMe shows ${0}, but ${1} of it sits in Family Savings boxes that an older version of Save Garage put under the bank, and the game can’t spend it. Moving it puts as much as fits, up to ${2}, in the bank’s own money boxes. It also takes those boxes out of the bank, so BuckMe’s limit is the game’s own again.": "BuckMeでは${0}と表示されますが、そのうち${1}は旧バージョンのSave Garageが銀行の下に入れた家族の貯金用ボックスにあり、ゲーム内では使えません。移動すると、入る分だけ（最大${2}）を銀行専用のマネーボックスに入れます。あわせてそのボックスも銀行から外れ、BuckMeの上限がゲーム本来の値に戻ります。",
-"BuckMe shows a limit ${0} higher than the game gives you, because an older version of Save Garage put Family Savings boxes under the bank. Fixing it takes those boxes out of the bank, so the limit is the game’s own again.": "旧バージョンのSave Garageが家族の貯金用ボックスを銀行の下に入れたため、BuckMeの上限がゲーム本来より${0}高く表示されています。修正するとそのボックスが銀行から外れ、上限がゲーム本来の値に戻ります。"
+"BuckMe shows a limit ${0} higher than the game gives you, because an older version of Save Garage put Family Savings boxes under the bank. Fixing it takes those boxes out of the bank, so the limit is the game’s own again.": "旧バージョンのSave Garageが家族の貯金用ボックスを銀行の下に入れたため、BuckMeの上限がゲーム本来より${0}高く表示されています。修正するとそのボックスが銀行から外れ、上限がゲーム本来の値に戻ります。",
+"Copy to other saves": "他のセーブデータにコピー",
+"Copy this save’s edits to:": "このセーブデータの編集のコピー先：",
+"Each edit goes to the same thing in the other save: the bank, an ammo type, a stat or a World setting.": "各編集は、もう一方のセーブデータの同じ項目（銀行、弾薬の種類、統計、ワールドの設定）に入ります。",
+"Anything a save doesn’t have is left out.": "セーブデータにない項目は省かれます。",
+"Copy edits": "編集をコピー",
+"Copying…": "コピー中…",
+"Copied to {0} save.": "{0}件のセーブデータにコピーしました。",
+"Copied to {0} saves.": "{0}件のセーブデータにコピーしました。",
+"{0} edit didn’t fit a save and was left out.": "{0}件の編集はセーブデータに合わず、省かれました。",
+"{0} edits didn’t fit a save and were left out.": "{0}件の編集はセーブデータに合わず、省かれました。",
+"Nothing to copy: those saves already have these edits, or don’t have what they change.": "コピーするものがありません。それらのセーブデータには既にこの編集があるか、変更する項目がありません。",
+"Pick at least one save to copy to.": "コピー先のセーブデータを少なくとも一つ選んでください。",
+"Save edits to all {0} saves": "{0}件すべてのセーブデータに編集を保存",
+"Save edits to the other save": "もう一方のセーブデータに編集を保存",
+"Save edits to the other {0} saves": "他の{0}件のセーブデータに編集を保存",
+"Save {0} of {1}": "セーブデータ {0}/{1}",
+"Each edit goes to the same thing in the other save: the bank, an ammo type, a stat or a World setting. Anything a save doesn’t have is left out.": "各編集は、もう一方のセーブデータの同じ項目（銀行、弾薬の種類、統計、ワールドの設定）に入ります。セーブデータにない項目は省かれます。"
 }

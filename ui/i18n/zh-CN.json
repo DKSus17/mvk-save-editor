@@ -1547,5 +1547,22 @@
 "Will be fixed. Save edits to apply it.": "将会修复。保存修改后生效。",
 "Up to ${0}: what the bank’s own money boxes hold at this point in the story. Shops can spend all of it. The limit grows as the story goes on. BuckMe shows a limit ${1} higher than the game gives you, because an older version of Save Garage put Family Savings boxes under the bank. Fixing it takes those boxes out of the bank, so the limit is the game’s own again.": "最多 ${0}：即剧情当前阶段银行自己的资金箱能容纳的金额。这些钱都可以在商店里花。上限会随剧情推进而提高。由于旧版 Save Garage 把家庭储蓄资金箱放在了银行名下，BuckMe 显示的上限比游戏给你的高 ${1}。修复后会把这些资金箱移出银行，上限就会恢复为游戏本来的数值。",
 "BuckMe shows ${0}, but ${1} of it sits in Family Savings boxes that an older version of Save Garage put under the bank, and the game can’t spend it. Moving it puts as much as fits, up to ${2}, in the bank’s own money boxes. It also takes those boxes out of the bank, so BuckMe’s limit is the game’s own again.": "BuckMe 显示 ${0}，但其中 ${1} 位于旧版 Save Garage 放在银行名下的家庭储蓄资金箱里，游戏无法花掉这部分钱。转移会把能放下的部分（最多 ${2}）放进银行自己的资金箱。同时也会把这些资金箱移出银行，BuckMe 的上限就会恢复为游戏本来的数值。",
-"BuckMe shows a limit ${0} higher than the game gives you, because an older version of Save Garage put Family Savings boxes under the bank. Fixing it takes those boxes out of the bank, so the limit is the game’s own again.": "由于旧版 Save Garage 把家庭储蓄资金箱放在了银行名下，BuckMe 显示的上限比游戏给你的高 ${0}。修复后会把这些资金箱移出银行，上限就会恢复为游戏本来的数值。"
+"BuckMe shows a limit ${0} higher than the game gives you, because an older version of Save Garage put Family Savings boxes under the bank. Fixing it takes those boxes out of the bank, so the limit is the game’s own again.": "由于旧版 Save Garage 把家庭储蓄资金箱放在了银行名下，BuckMe 显示的上限比游戏给你的高 ${0}。修复后会把这些资金箱移出银行，上限就会恢复为游戏本来的数值。",
+"Copy to other saves": "复制到其他存档",
+"Copy this save’s edits to:": "将此存档的修改复制到：",
+"Each edit goes to the same thing in the other save: the bank, an ammo type, a stat or a World setting.": "每项修改都会写到另一个存档中的同一处：银行、某种弹药、某项统计或某项“世界”设置。",
+"Anything a save doesn’t have is left out.": "存档中没有的内容会被略过。",
+"Copy edits": "复制修改",
+"Copying…": "正在复制…",
+"Copied to {0} save.": "已复制到 {0} 个存档。",
+"Copied to {0} saves.": "已复制到 {0} 个存档。",
+"{0} edit didn’t fit a save and was left out.": "有 {0} 项修改不适用于某个存档，已略过。",
+"{0} edits didn’t fit a save and were left out.": "有 {0} 项修改不适用于某个存档，已略过。",
+"Nothing to copy: those saves already have these edits, or don’t have what they change.": "没有可复制的内容：这些存档已经有这些修改，或者没有它们要修改的内容。",
+"Pick at least one save to copy to.": "请至少选择一个要复制到的存档。",
+"Save edits to all {0} saves": "将修改保存到全部 {0} 个存档",
+"Save edits to the other save": "将修改保存到另一个存档",
+"Save edits to the other {0} saves": "将修改保存到其他 {0} 个存档",
+"Save {0} of {1}": "存档 {0}/{1}",
+"Each edit goes to the same thing in the other save: the bank, an ammo type, a stat or a World setting. Anything a save doesn’t have is left out.": "每项修改都会写到另一个存档中的同一处：银行、某种弹药、某项统计或某项“世界”设置。存档中没有的内容会被略过。"
 }

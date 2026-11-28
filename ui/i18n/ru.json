@@ -1544,5 +1544,22 @@
 "Will be fixed. Save edits to apply it.": "Будет исправлено. Сохрани изменения, чтобы это применить.",
 "Up to ${0}: what the bank’s own money boxes hold at this point in the story. Shops can spend all of it. The limit grows as the story goes on. BuckMe shows a limit ${1} higher than the game gives you, because an older version of Save Garage put Family Savings boxes under the bank. Fixing it takes those boxes out of the bank, so the limit is the game’s own again.": "До ${0}: столько вмещают собственные ячейки банка на этом этапе сюжета. В магазинах можно потратить всю эту сумму. Лимит растёт по ходу сюжета. BuckMe показывает лимит на ${1} выше, чем даёт игра, потому что старая версия Save Garage привязала к банку ячейки «Семейных сбережений». Исправление убирает эти ячейки из банка, и лимит снова становится таким, как в игре.",
 "BuckMe shows ${0}, but ${1} of it sits in Family Savings boxes that an older version of Save Garage put under the bank, and the game can’t spend it. Moving it puts as much as fits, up to ${2}, in the bank’s own money boxes. It also takes those boxes out of the bank, so BuckMe’s limit is the game’s own again.": "BuckMe показывает ${0}, но ${1} из них лежит в ячейках «Семейных сбережений», которые старая версия Save Garage привязала к банку, и игра не может эти деньги потратить. При переносе в собственные ячейки банка попадёт столько, сколько поместится, до ${2}. Заодно эти ячейки убираются из банка, и лимит BuckMe снова становится таким, как в игре.",
-"BuckMe shows a limit ${0} higher than the game gives you, because an older version of Save Garage put Family Savings boxes under the bank. Fixing it takes those boxes out of the bank, so the limit is the game’s own again.": "BuckMe показывает лимит на ${0} выше, чем даёт игра, потому что старая версия Save Garage привязала к банку ячейки «Семейных сбережений». Исправление убирает эти ячейки из банка, и лимит снова становится таким, как в игре."
+"BuckMe shows a limit ${0} higher than the game gives you, because an older version of Save Garage put Family Savings boxes under the bank. Fixing it takes those boxes out of the bank, so the limit is the game’s own again.": "BuckMe показывает лимит на ${0} выше, чем даёт игра, потому что старая версия Save Garage привязала к банку ячейки «Семейных сбережений». Исправление убирает эти ячейки из банка, и лимит снова становится таким, как в игре.",
+"Copy to other saves": "Копировать в другие сохранения",
+"Copy this save’s edits to:": "Копировать изменения этого сохранения в:",
+"Each edit goes to the same thing in the other save: the bank, an ammo type, a stat or a World setting.": "Каждое изменение попадает в то же самое место в другом сохранении: банк, тип боеприпасов, статистику или настройку «Мира».",
+"Anything a save doesn’t have is left out.": "То, чего в сохранении нет, пропускается.",
+"Copy edits": "Копировать изменения",
+"Copying…": "Копирование…",
+"Copied to {0} save.": "Скопировано в {0} сохранение.",
+"Copied to {0} saves.": "Скопировано сохранений: {0}.",
+"{0} edit didn’t fit a save and was left out.": "{0} изменение не подошло к одному из сохранений и пропущено.",
+"{0} edits didn’t fit a save and were left out.": "Пропущено изменений, которые не подошли к одному из сохранений: {0}.",
+"Nothing to copy: those saves already have these edits, or don’t have what they change.": "Нечего копировать: в этих сохранениях уже есть эти изменения или нет того, что они меняют.",
+"Pick at least one save to copy to.": "Выбери хотя бы одно сохранение, куда копировать.",
+"Save edits to all {0} saves": "Сохранить изменения во всех сохранениях ({0})",
+"Save edits to the other save": "Сохранить изменения в другом сохранении",
+"Save edits to the other {0} saves": "Сохранить изменения в остальных сохранениях ({0})",
+"Save {0} of {1}": "Сохранение {0} из {1}",
+"Each edit goes to the same thing in the other save: the bank, an ammo type, a stat or a World setting. Anything a save doesn’t have is left out.": "Каждое изменение попадает в то же самое место в другом сохранении: банк, тип боеприпасов, статистику или настройку «Мира». То, чего в сохранении нет, пропускается."
 }

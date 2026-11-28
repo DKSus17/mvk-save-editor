@@ -1544,5 +1544,22 @@
 "Will be fixed. Save edits to apply it.": "Sera corrigée. Enregistre les modifications pour l’appliquer.",
 "Up to ${0}: what the bank’s own money boxes hold at this point in the story. Shops can spend all of it. The limit grows as the story goes on. BuckMe shows a limit ${1} higher than the game gives you, because an older version of Save Garage put Family Savings boxes under the bank. Fixing it takes those boxes out of the bank, so the limit is the game’s own again.": "Jusqu’à ${0} : ce que les compartiments d’argent propres à la banque peuvent contenir à ce stade de l’histoire. Tu peux tout dépenser dans les magasins. La limite augmente au fil de l’histoire. BuckMe affiche une limite supérieure de ${1} à celle que le jeu te donne, car une ancienne version de Save Garage a placé des compartiments Family Savings sous la banque. La correction retire ces compartiments de la banque, pour que la limite redevienne celle du jeu.",
 "BuckMe shows ${0}, but ${1} of it sits in Family Savings boxes that an older version of Save Garage put under the bank, and the game can’t spend it. Moving it puts as much as fits, up to ${2}, in the bank’s own money boxes. It also takes those boxes out of the bank, so BuckMe’s limit is the game’s own again.": "BuckMe affiche ${0}, mais ${1} de ce montant se trouve dans des compartiments Family Savings qu’une ancienne version de Save Garage a placés sous la banque, et le jeu ne peut pas le dépenser. Le déplacement en met autant que possible, jusqu’à ${2}, dans les compartiments d’argent propres à la banque. Ces compartiments sont aussi retirés de la banque, pour que la limite de BuckMe redevienne celle du jeu.",
-"BuckMe shows a limit ${0} higher than the game gives you, because an older version of Save Garage put Family Savings boxes under the bank. Fixing it takes those boxes out of the bank, so the limit is the game’s own again.": "BuckMe affiche une limite supérieure de ${0} à celle que le jeu te donne, car une ancienne version de Save Garage a placé des compartiments Family Savings sous la banque. La correction retire ces compartiments de la banque, pour que la limite redevienne celle du jeu."
+"BuckMe shows a limit ${0} higher than the game gives you, because an older version of Save Garage put Family Savings boxes under the bank. Fixing it takes those boxes out of the bank, so the limit is the game’s own again.": "BuckMe affiche une limite supérieure de ${0} à celle que le jeu te donne, car une ancienne version de Save Garage a placé des compartiments Family Savings sous la banque. La correction retire ces compartiments de la banque, pour que la limite redevienne celle du jeu.",
+"Copy to other saves": "Copier vers d’autres sauvegardes",
+"Copy this save’s edits to:": "Copier les modifications de cette sauvegarde vers :",
+"Each edit goes to the same thing in the other save: the bank, an ammo type, a stat or a World setting.": "Chaque modification va au même endroit dans l’autre sauvegarde : la banque, un type de munitions, une statistique ou un réglage du Monde.",
+"Anything a save doesn’t have is left out.": "Ce qu’une sauvegarde n’a pas est laissé de côté.",
+"Copy edits": "Copier les modifications",
+"Copying…": "Copie en cours…",
+"Copied to {0} save.": "Copié vers {0} sauvegarde.",
+"Copied to {0} saves.": "Copié vers {0} sauvegardes.",
+"{0} edit didn’t fit a save and was left out.": "{0} modification ne convenait pas à une sauvegarde et a été laissée de côté.",
+"{0} edits didn’t fit a save and were left out.": "{0} modifications ne convenaient pas à une sauvegarde et ont été laissées de côté.",
+"Nothing to copy: those saves already have these edits, or don’t have what they change.": "Rien à copier : ces sauvegardes ont déjà ces modifications, ou n’ont pas ce qu’elles changent.",
+"Pick at least one save to copy to.": "Choisis au moins une sauvegarde vers laquelle copier.",
+"Save edits to all {0} saves": "Enregistrer les modifications des {0} sauvegardes",
+"Save edits to the other save": "Enregistrer les modifications de l’autre sauvegarde",
+"Save edits to the other {0} saves": "Enregistrer les modifications des {0} autres sauvegardes",
+"Save {0} of {1}": "Sauvegarde {0} sur {1}",
+"Each edit goes to the same thing in the other save: the bank, an ammo type, a stat or a World setting. Anything a save doesn’t have is left out.": "Chaque modification va au même endroit dans l’autre sauvegarde : la banque, un type de munitions, une statistique ou un réglage du Monde. Ce qu’une sauvegarde n’a pas est laissé de côté."
 }

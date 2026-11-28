@@ -66,6 +66,9 @@ your original save, and the original is backed up on your computer before anythi
    account on the PS5 has a GTA VI save, the app asks which account's save to edit; pick one straight away, while the
    PS5 waits in transfer mode.
 6. **Edit.** Pick a save (the autosave is what Continue loads), change what you want and click Save edits.
+   Each save keeps its own values, and the game starts on the autosave. To have the same edits in other saves,
+   click **Copy to other saves**, tick them and click Copy edits, then save them all in one go. Each edit goes
+   to the same thing in each save, up to what that save allows.
 7. **Send back.** Delete the GTA VI save on the PS5 (it won't overwrite an existing one): Settings, then Saved
    Data and Game/App Settings, then Saved Data (PS5), then Console Storage, then Delete. Then click Send save to
    PS5 and on the PS5 open Data Transfer, pick **Save Garage** and choose Start Transfer.

@@ -125,7 +125,7 @@
     slot: null, tab: 'money', detail: {}, stats: {}, comp: {}, world: {}, sd: {}, stuntSel: {}, stuntKeys: {}, drafts: {}, sig: '', deleted: false, reviewOpen: false,
     preview: {}, compExp: {}, keep: {},
     find: {q: '', varies: true, named: false, game: false, limit: 150}, lastJob: '', localError: null,
-    restarting: null, updAuto: null, signinFor: null, lastSignin: null};
+    restarting: null, updAuto: null, signinFor: null, lastSignin: null, copyOpen: false, copyBusy: false, copyTo: {}};
 
   // ------------------------------------------------------------ api
   async function api(path, body) {
@@ -1744,6 +1744,50 @@
   const logBlock = job => (job.log || []).length ? `<details class="log"><summary>Show details</summary><pre>${esc(job.log.map(l => l.m).join('\n'))}</pre></details>` : '';
 
   // ------------------------------------------------------------ pending bar
+  // ---- copying one save's edits to others (issue #27): the server matches each edit to the same thing in each save
+  const otherSlots = (st, s) => (st.slots || []).filter(x => x.file !== s.file);
+  const dirtySlots = st => (st.slots || []).filter(x => S.drafts[x.file] && dirty(x) && editCount(draftOf(x.file)));
+  const copyButton = st => (st.slots || []).length > 1 ? ` <button class="btn small" data-act="copy-open">Copy to other saves</button>` : '';
+  // one job for every save with edits not saved yet; on a save already saved it names the others
+  function saveAllButton(st, busy) {
+    const list = dirtySlots(st), k = list.length, here = list.some(x => x.file === S.slot), others = k - (here ? 1 : 0);
+    const text = here ? (k > 1 ? `Save edits to all ${k} saves` : '') : others === 1 ? 'Save edits to the other save' : others > 1 ? `Save edits to the other ${others} saves` : '';
+    return text ? ` <button class="btn primary" data-act="save-all" ${busy ? 'disabled' : ''}>${busy && !here && st.job.kind === 'patch' ? 'Saving…' : text}</button>` : '';
+  }
+  function copyPanel(st, s) {
+    const rows = otherSlots(st, s).map(x => `<label class="copy-to"><input type="checkbox" data-copy-to="${esc(x.file)}" ${S.copyTo[x.file] ? 'checked' : ''}>
+        <span class="k">${label(x)}</span> <span data-no-i18n>${esc(missionName(x))}</span></label>`).join('');
+    return `<div class="copy-panel"><p><strong>Copy this save’s edits to:</strong> Each edit goes to the same thing in the other save: the bank, an ammo type, a stat or a World setting. Anything a save doesn’t have is left out.</p>
+      <div class="copy-list">${rows}</div>
+      <div class="row"><button class="btn small" data-act="copy-all">Pick all</button><button class="btn small" data-act="copy-cancel">Cancel</button>
+        <button class="btn primary" data-act="copy-run" ${S.copyBusy ? 'disabled' : ''}>${S.copyBusy ? 'Copying…' : 'Copy edits'}</button></div></div>`;
+  }
+  // the copied edits join what that save already has; the same field takes the copied value
+  function mergeDraft(file, e) {
+    const slot = slotOf(file);
+    if (slot) seedDraft(slot);
+    const d = draftOf(file);
+    d.stacksOn = d.stacksOn || {}; d.repairOn = d.repairOn || {};
+    for (const c of e.money || []) {
+      const k = `${c.inv}:${c.idx}`;
+      d.money[k] = c;
+      if (c.stacks) d.stacksOn[k] = true;
+      if (c.repair) d.repairOn[k] = true;
+    }
+    for (const c of e.ammo || []) d.ammo[`${c.inv}:${c.idx}`] = c;
+    for (const c of e.stats || []) d.stats[`${c.group}:${c.row}`] = c;
+    for (const [k, v] of Object.entries(e.world || {})) {
+      if ((k === 'levels' || k === 'growth') && v && typeof v === 'object') {
+        const cur = d.world[k] || {};
+        for (const [who, c] of Object.entries(v)) cur[who] = {...(cur[who] || {}), ...c};
+        d.world[k] = cur;
+      } else if ((k === 'lucia' || k === 'jason') && v && typeof v === 'object') d.world[k] = {...(d.world[k] || {}), ...v};
+      else d.world[k] = v;
+    }
+    d.completion = {...(d.completion || {}), ...(e.completion || {})};
+    for (const [who, ids] of Object.entries(e.guns || {})) d.guns[who] = [...new Set([...(d.guns[who] || []), ...ids])];
+  }
+
   function renderPending() {
     const st = S.state;
     const s = slotOf(S.slot);
@@ -1797,16 +1841,16 @@
       : isDirty
       ? `<div class="sum">${n === 1 ? '1 change not saved yet' : `${n} changes not saved yet`}<small><span data-no-i18n>${esc(missionName(s))}.</span> Saving encrypts the save through GarlicSaves and gets it ready to send.</small></div>
          <div class="row"><button class="btn small" data-act="review">${S.reviewOpen ? 'Hide list' : 'Review'}</button>
-           <button class="btn small" data-act="discard">Discard</button>
-           <button class="btn primary" data-act="save" ${busy ? 'disabled' : ''}>${busy && st.job.kind === 'patch' ? 'Saving…' : 'Save edits to this save'}</button></div>`
+           <button class="btn small" data-act="discard">Discard</button>${copyButton(st)}
+           <button class="btn primary" data-act="save" ${busy ? 'disabled' : ''}>${busy && st.job.kind === 'patch' ? 'Saving…' : 'Save edits to this save'}</button>${saveAllButton(st, busy)}</div>`
       : `<div class="sum">Edits saved<small><span data-no-i18n>${esc(missionName(s))}.</span> ${n === 1 ? '1 change.' : `${n} changes.`} Edit another save, or send them back to the PS5.</small></div>
-         <div class="row"><button class="btn small" data-act="review">${S.reviewOpen ? 'Hide list' : 'Review'}</button>
+         <div class="row"><button class="btn small" data-act="review">${S.reviewOpen ? 'Hide list' : 'Review'}</button>${copyButton(st)}${saveAllButton(st, busy)}
            <button class="btn primary" data-act="go" data-view="send">Go to send back</button></div>`;
     const review = S.reviewOpen ? `<ul class="review">${list.map(c => `<li><span>${esc(c.label || 'Change')}</span><span>${esc(fmtChange(c.value))} to ${esc(fmtChange(c.newValue))}</span></li>`).join('')}</ul>` : '';
     const job = st.job || {};
     const jobLine = job.kind === 'patch' && job.status !== 'idle' && !(job.status === 'done' && !isDirty)
-      ? `<div style="flex-basis:100%">${job.status === 'error' ? `<span class="risk danger">${esc(ERR[job.error?.code] || ERR.internal)}</span>${signinFix(job.error?.code, 'patch')}` : `<span class="risk caution">${esc(STAGE[job.stage] || job.stage)}</span>`}</div>` : '';
-    const full = html + jobLine + review;
+      ? `<div style="flex-basis:100%">${job.status === 'error' ? `<span class="risk danger">${esc(ERR[job.error?.code] || ERR.internal)}</span>${signinFix(job.error?.code, 'patch')}` : `<span class="risk caution">${esc(STAGE[job.stage] || job.stage)}</span>${job.slotCount > 1 && job.slotIndex ? ` <small>Save ${job.slotIndex} of ${job.slotCount}</small>` : ''}`}</div>` : '';
+    const full = html + jobLine + (S.copyOpen ? copyPanel(st, s) : '') + review;
     if (pendingEl.dataset.html !== full) { pendingEl.innerHTML = full; pendingEl.dataset.html = full; }
     pendingEl.hidden = false;
   }
@@ -1926,7 +1970,7 @@
       if (confirm(T('Put the original saves back? Every edit you saved here is undone. You still need to send the save to the PS5 afterwards.'))) act('/api/restore', {}, () => { S.drafts = {}; });
       return;
     }
-    if (a === 'slot') { S.slot = b.dataset.file; S.reviewOpen = false; S.mainKey = ''; renderMain(); renderPending(); return; }
+    if (a === 'slot') { S.slot = b.dataset.file; S.reviewOpen = false; S.copyOpen = false; S.copyTo = {}; S.mainKey = ''; renderMain(); renderPending(); return; }
     if (a === 'sendto') { S.sendTo = b.dataset.user || null; S.mainKey = ''; renderMain(); return; }
     if (a === 'tab') { S.tab = b.dataset.tab; S.mainKey = ''; renderMain(); return; }
     if (a === 'unstick') {      // move bank money out of the Savings boxes an older version used: same or lower total, saved explicitly
@@ -2108,6 +2152,32 @@
       const s = slotOf(S.slot);
       delete S.drafts[s.file]; delete S.stuntSel[s.file]; delete S.stuntKeys[s.file]; seedDraft(s); S.mainKey = ''; renderMain(); renderPending(); return;
     }
+    if (a === 'copy-open' || a === 'copy-cancel') { S.copyOpen = a === 'copy-open' && !S.copyOpen; renderPending(); return; }
+    if (a === 'copy-all') { for (const x of otherSlots(S.state, slotOf(S.slot))) S.copyTo[x.file] = true; renderPending(); return; }
+    if (a === 'copy-run') {
+      const s = slotOf(S.slot), to = otherSlots(S.state, s).map(x => x.file).filter(f => S.copyTo[f]);
+      if (!to.length) { toast('Pick at least one save to copy to.'); return; }
+      S.copyBusy = true; renderPending();
+      api('/api/copy-edits', {from: s.file, to, edits: draftList(draftOf(s.file))}).then(out => {
+        let copied = 0, left = 0;
+        for (const [f, r] of Object.entries(out.results || {})) {
+          if (r.error || !r.count) { left += (r.skipped || []).length; continue; }
+          mergeDraft(f, r.edits); copied++; left += (r.skipped || []).length;
+        }
+        S.copyBusy = false; S.copyOpen = false; S.copyTo = {};
+        const leftOut = left === 1 ? ' 1 edit didn’t fit a save and was left out.' : left > 1 ? ` ${left} edits didn’t fit a save and were left out.` : '';
+        toast(!copied ? 'Nothing to copy: those saves already have these edits, or don’t have what they change.'
+          : (copied === 1 ? 'Copied to 1 save.' : `Copied to ${copied} saves.`) + leftOut);
+        renderPending(); renderCounts();
+      }).catch(e => { S.copyBusy = false; renderPending(); toast(ERR[e.code] || ERR.internal); });
+      return;
+    }
+    if (a === 'save-all') {
+      if (mustSignIn(S.state)) { goSignIn('edit'); return; }
+      const items = dirtySlots(S.state).map(x => ({slot: x.file, ...draftList(draftOf(x.file))}));
+      if (items.length) act('/api/patch-many', {items});
+      return;
+    }
     if (a === 'save') {
       const s = slotOf(S.slot);
       const d = draftList(draftOf(s.file));
@@ -2130,6 +2200,11 @@
     if (!confirm(T('Quit Save Garage? Edits you haven\u2019t saved here are lost.'))) return;
     api('/api/quit', {}).then(() => { document.body.innerHTML = '<main id="main"><section class="title-card"><h1>Save Garage has closed</h1><p>You can close this tab.</p></section></main>'; })
       .catch(e => toast(ERR[e.code] || ERR.internal));
+  });
+
+  document.addEventListener('change', e => {
+    const el = e.target;
+    if (el.dataset && el.dataset.copyTo !== undefined) { S.copyTo[el.dataset.copyTo] = el.checked; }
   });
 
   document.addEventListener('input', e => {

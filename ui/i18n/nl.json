@@ -1544,5 +1544,22 @@
 "Will be fixed. Save edits to apply it.": "Wordt hersteld. Sla de wijzigingen op om ze toe te passen.",
 "Up to ${0}: what the bank’s own money boxes hold at this point in the story. Shops can spend all of it. The limit grows as the story goes on. BuckMe shows a limit ${1} higher than the game gives you, because an older version of Save Garage put Family Savings boxes under the bank. Fixing it takes those boxes out of the bank, so the limit is the game’s own again.": "Tot ${0}: wat de eigen geldvakken van de bank op dit punt in het verhaal kunnen bevatten. In winkels kun je dit allemaal uitgeven. De limiet groeit naarmate het verhaal vordert. BuckMe toont een limiet die ${1} hoger is dan de game je geeft, omdat een oudere versie van Save Garage Family Savings-vakken onder de bank heeft gezet. Het herstel haalt die vakken uit de bank, zodat de limiet weer die van de game is.",
 "BuckMe shows ${0}, but ${1} of it sits in Family Savings boxes that an older version of Save Garage put under the bank, and the game can’t spend it. Moving it puts as much as fits, up to ${2}, in the bank’s own money boxes. It also takes those boxes out of the bank, so BuckMe’s limit is the game’s own again.": "BuckMe toont ${0}, maar ${1} daarvan zit in Family Savings-vakken die een oudere versie van Save Garage onder de bank heeft gezet, en dat geld kan de game niet uitgeven. Bij het verplaatsen gaat zoveel als past, tot ${2}, naar de eigen geldvakken van de bank. Ook worden die vakken uit de bank gehaald, zodat de BuckMe-limiet weer die van de game is.",
-"BuckMe shows a limit ${0} higher than the game gives you, because an older version of Save Garage put Family Savings boxes under the bank. Fixing it takes those boxes out of the bank, so the limit is the game’s own again.": "BuckMe toont een limiet die ${0} hoger is dan de game je geeft, omdat een oudere versie van Save Garage Family Savings-vakken onder de bank heeft gezet. Het herstel haalt die vakken uit de bank, zodat de limiet weer die van de game is."
+"BuckMe shows a limit ${0} higher than the game gives you, because an older version of Save Garage put Family Savings boxes under the bank. Fixing it takes those boxes out of the bank, so the limit is the game’s own again.": "BuckMe toont een limiet die ${0} hoger is dan de game je geeft, omdat een oudere versie van Save Garage Family Savings-vakken onder de bank heeft gezet. Het herstel haalt die vakken uit de bank, zodat de limiet weer die van de game is.",
+"Copy to other saves": "Naar andere savegames kopiëren",
+"Copy this save’s edits to:": "Wijzigingen van deze savegame kopiëren naar:",
+"Each edit goes to the same thing in the other save: the bank, an ammo type, a stat or a World setting.": "Elke wijziging gaat in de andere savegame naar hetzelfde onderdeel: de bank, een soort munitie, een statistiek of een Wereld-instelling.",
+"Anything a save doesn’t have is left out.": "Wat een savegame niet heeft, wordt overgeslagen.",
+"Copy edits": "Wijzigingen kopiëren",
+"Copying…": "Bezig met kopiëren…",
+"Copied to {0} save.": "Gekopieerd naar {0} savegame.",
+"Copied to {0} saves.": "Gekopieerd naar {0} savegames.",
+"{0} edit didn’t fit a save and was left out.": "{0} wijziging paste niet in een savegame en is overgeslagen.",
+"{0} edits didn’t fit a save and were left out.": "{0} wijzigingen pasten niet in een savegame en zijn overgeslagen.",
+"Nothing to copy: those saves already have these edits, or don’t have what they change.": "Niets te kopiëren: die savegames hebben deze wijzigingen al, of hebben niet wat ze wijzigen.",
+"Pick at least one save to copy to.": "Kies minstens één savegame om naar te kopiëren.",
+"Save edits to all {0} saves": "Wijzigingen in alle {0} savegames opslaan",
+"Save edits to the other save": "Wijzigingen in de andere savegame opslaan",
+"Save edits to the other {0} saves": "Wijzigingen in de andere {0} savegames opslaan",
+"Save {0} of {1}": "Savegame {0} van {1}",
+"Each edit goes to the same thing in the other save: the bank, an ammo type, a stat or a World setting. Anything a save doesn’t have is left out.": "Elke wijziging gaat in de andere savegame naar hetzelfde onderdeel: de bank, een soort munitie, een statistiek of een Wereld-instelling. Wat een savegame niet heeft, wordt overgeslagen."
 }

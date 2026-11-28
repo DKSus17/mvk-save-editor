@@ -5,8 +5,8 @@
   &nbsp;&nbsp;|&nbsp;&nbsp; Windows, macOS and Linux &nbsp;&nbsp;|&nbsp;&nbsp; Free and open source (GPL-3.0)
 </p>
 
-> **Official releases come only from this repository's [Releases](../../releases) page,** and every one is signed with
-> Save Garage's release key. Copies and builds published anywhere else are not made or checked by NotHGM.
+> **Official releases come only from this repository's [Releases](../../releases) page,** and every one since 1.30.0 is
+> signed with Save Garage's release key. Copies and builds published anywhere else are not made or checked by NotHGM.
 
 Save Garage edits your **GTA VI story-mode save on PS5**: money, ammo and stats. It needs no jailbreak and installs
 nothing on the console. Your PS5 sends the save to your computer through its own Data Transfer feature, you edit it in
@@ -18,7 +18,7 @@ your browser, and the PS5 takes it back the same way.
 
 | | What | Status |
 |---|---|---|
-| **Money** | Bank account, Family Savings and cash for Lucia and Jason. Family Savings goes up to about $2,000,000. The bank goes up to what its own money boxes hold at your point in the story, because shops spend from those. An experimental option goes past them with $85,000 stacks, up to about $230 million, but the game may not let you spend that money. Cash goes up to $20,000. | Tested on PS5; the $85,000 stacks are experimental, and a player couldn't spend them (issue #8) |
+| **Money** | Bank account, Family Savings and cash for Lucia and Jason. Family Savings goes up to about $2,000,000. The bank goes up to what its own money boxes hold at your point in the story, because shops spend from those. An experimental option goes past them with up to 100 extra $85,000 stacks (about $8.7 million in all), but the game may not let you spend that money. Cash goes up to $20,000. | Tested on PS5; the $85,000 stacks are experimental, and a player couldn't spend them (issue #8) |
 | **Ammo** | Every ammo type each character is carrying, named the way the game names it, with one click to refill to a full load (for example 300 assault rifle rounds), the most the game keeps; where the full load isn't known yet (grenades, sticky bombs, RPG and speargun ammo), up to 9,999. Also lists the weapons each character carries, and adds guns a character doesn't have yet: 15 for Lucia plus the grenade and sticky bomb, and 16 for Jason, each with the kit and default parts the game gives a gun you buy. | Ammo tested on PS5: the game keeps up to a full load and cuts larger amounts back to it. Adding guns tested on PS5: they show up in the loadout, as bought guns do |
 | **Stats** | 90 stats named the way the game's own stats screens name them: 100% completion, time played, health, stamina and focus overpowers and buffs, distance, money earned, wanted stars, kills, shots fired, vehicles stolen, fish caught and more. Each one has a sensible maximum: the game's own total where there is one (130 stunt jumps, 80 challenges, 8 vaults), otherwise a cap far above a long playthrough. Times stop at 596 hours per character, because the game's clock wraps past about 1,193 hours for both together. | Tested on PS5, except distances and the story and styles percentages; a PS5 showed 9,999 hours as 454 |
 | **Trophy counters** | Stunts, challenges, discoverables, collectibles, collectible cards and vaults robbed. | Tested on PS5 |
@@ -49,8 +49,9 @@ your original save, and the original is backed up on your computer before anythi
    - **Windows:** unzip `SaveGarage-…-windows-x64.zip` and double-click **Start Save Garage.bat**. Everything it
      needs is inside the folder. If SmartScreen appears, click More info, then Run anyway. When Windows Firewall asks
      about Python, allow it on private networks: the PS5 needs to reach your PC.
-   - **Mac:** unzip `SaveGarage-…-macos.zip` and double-click **Start Save Garage.command**. The first time, right-click
-     it and choose Open. It needs Python 3.9 or newer ([python.org](https://www.python.org/downloads/macos/)) and sets
+   - **Mac:** unzip `SaveGarage-…-macos.zip` and double-click **Start Save Garage.command**. The first time, macOS blocks it:
+     open System Settings, then Privacy & Security, and click Open Anyway (on macOS 14 and older, right-click it and
+     choose Open instead). It needs Python 3.9 or newer ([python.org](https://www.python.org/downloads/macos/)) and sets
      itself up on the first start. Allow access to devices on your local network when asked.
    - **Linux:** unpack `SaveGarage-…-linux-x64.tar.gz` and run `./SaveGarage --open`. See [Linux notes](#linux-notes).
 2. **Connect.** Click Find my PS5, or type its IP address.

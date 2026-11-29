@@ -1451,8 +1451,10 @@ def local_edit_files():
 
 def close_decrypted(selection):
     with LOCK:
-        if JOB['status'] == 'running' or not STATE.get('localEdit') or selection != STATE['selectionId']:
-            raise Fail('no_session')
+        if JOB['status'] == 'running':
+            raise Fail('busy')
+        if not STATE.get('localEdit') or selection != STATE['selectionId']:
+            raise Fail('selection_changed')
         STATE.update(LOCAL_PREVIOUS, localEdit=False)
         LOCAL_PREVIOUS.clear()
         STATE['selectionId'] = secrets.token_hex(12)
@@ -1690,13 +1692,15 @@ def sweep_recoveries(sessions):
 def job_recover(name, selection_id, data):
     with LOCK:
         slot = slot_by_file(name)
-        if not STATE['session'] or selection_id != STATE.get('selectionId'):
+        if not STATE['session']:
             raise Fail('no_session')
+        if selection_id != STATE.get('selectionId'):
+            raise Fail('selection_changed')
         if not slot:
             raise Fail('bad_slot')
         sess = Path(STATE['session'])
         owner, title, entry_id = STATE['user']['id'], STATE['title'], STATE['entryId']
-    stage('preparing')
+    stage('recover_check')
     if len(data) > (sess / 'orig' / name).stat().st_size:
         raise Fail('invalid_recovery_file')
     validate_recovery(data, slot_bytes(slot))
@@ -2094,7 +2098,7 @@ class H(BaseHTTPRequestHandler):
         if path == '/api/local-file':
             with LOCK:
                 if (not STATE.get('localEdit') or parse_qs(url.query).get('selectionId') != [STATE['selectionId']]):
-                    return self._send(409, {'error': 'no_session'})
+                    return self._send(409, {'error': 'selection_changed'})
                 return self._send(200, raw=local_result(STATE['slots'][0]).read_bytes(), ctype='application/octet-stream')
         if path == '/api/offline-backups':
             backups = offline_backups()
@@ -2102,7 +2106,7 @@ class H(BaseHTTPRequestHandler):
             if 'backup' in query:
                 session = backups.get(query['backup'][0])
                 if session is None:
-                    return self._send(404, {'error': 'no_session'})
+                    return self._send(404, {'error': 'bad_slot'})
                 return self._send(200, {'slots': backup_slots(session)})
             return self._send(200, {'backups': sorted(backups, key=lambda key: (key.split('/')[1], key), reverse=True)})
         if path == '/api/local-library':
@@ -2198,7 +2202,7 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, public_state())
             if urlsplit(self.path).path == '/api/recover-slot':
                 if STATE.get('localEdit'):
-                    raise Fail('no_session')
+                    raise Fail('selection_changed')
                 if not G.key:
                     raise Fail('not_signed_in')
                 if self.headers.get_content_type() != 'application/octet-stream' or not 0 < n <= MAX_RECOVERY:
@@ -2206,8 +2210,10 @@ class H(BaseHTTPRequestHandler):
                 query = parse_qs(urlsplit(self.path).query)
                 name = query.get('file', [''])[0]
                 selection = query.get('selectionId', [''])[0]
-                if not selection or selection != STATE.get('selectionId') or not slot_by_file(name):
-                    raise Fail('no_session')
+                if not selection or selection != STATE.get('selectionId'):
+                    raise Fail('selection_changed')
+                if not slot_by_file(name):
+                    raise Fail('bad_slot')
                 source_name = query.get('source', [''])[0]
                 if not re.fullmatch(r'SARC[0-9]{4}|memory\.dat', source_name):
                     raise Fail('invalid_recovery_file')
@@ -2226,7 +2232,7 @@ class H(BaseHTTPRequestHandler):
                 name = body.get('name')
                 slots = backup_slots(session) if session is not None else {}
                 if not isinstance(name, str) or name not in slots:
-                    raise Fail('no_session')
+                    raise Fail('bad_slot')
                 folder = 'sdimg_sce_sdmemory' if name == 'memory.dat' else 'sdimg_SAVEDATA' + name
                 with (session / 'dec' / folder / name).open('rb') as source:
                     data = source.read(MAX_RECOVERY + 1)
@@ -2235,7 +2241,7 @@ class H(BaseHTTPRequestHandler):
             if path == '/api/local-reopen':
                 entry = next((e for e in local_edit_files() if e['id'] == body.get('id')), None)
                 if not entry:
-                    raise Fail('no_session')
+                    raise Fail('bad_slot')
                 saved = DATA / 'decrypted-edits' / entry['id'] / 'edited' / entry['name']
                 if not 0 < saved.stat().st_size <= MAX_RECOVERY:
                     raise Fail('invalid_recovery_file')
@@ -2246,8 +2252,10 @@ class H(BaseHTTPRequestHandler):
                 with LOCK:
                     if JOB['status'] == 'running' or STATE.get('localEdit'):
                         raise Fail('busy')
-                    if not STATE.get('console') or not isinstance(name, str) or not re.fullmatch(r'[0-9]{8}-[0-9]{6}(?:/[0-9a-f]{24})?', name):
-                        raise Fail('no_session')
+                    if not STATE.get('console'):
+                        raise Fail('no_console')
+                    if not isinstance(name, str) or not re.fullmatch(r'[0-9]{8}-[0-9]{6}(?:/[0-9a-f]{24})?', name):
+                        raise Fail('bad_slot')
                     if not restore_session(selected_session=name):
                         raise Fail('incomplete_backup')
                     JOB.update(id=JOB['id'] + 1, kind=None, stage=None, status='idle', progress=None,
@@ -2258,11 +2266,11 @@ class H(BaseHTTPRequestHandler):
                 close_decrypted(body.get('selectionId'))
                 return self._send(200, public_state())
             if STATE.get('localEdit'):
-                if path not in ('/api/patch', '/api/preview', '/api/stunt-edits',
-                                '/api/cancel', '/api/quit', '/api/network', '/api/restore'):
-                    raise Fail('no_session')
+                if path not in ('/api/patch', '/api/preview', '/api/stunt-edits', '/api/cancel', '/api/quit', '/api/network',
+                                '/api/restore', '/api/update/check', '/api/update/settings', '/api/update/restart'):
+                    raise Fail('selection_changed')
                 if path in ('/api/patch', '/api/restore') and body.get('selectionId') != STATE['selectionId']:
-                    raise Fail('no_session')
+                    raise Fail('selection_changed')
                 if path == '/api/restore':
                     with LOCK:
                         if JOB['status'] == 'running':
@@ -2272,7 +2280,7 @@ class H(BaseHTTPRequestHandler):
                         sl.update(modified=False, applied=None, changes=[])
                     return self._send(200, public_state())
             elif path == '/api/patch' and body.get('selectionId') and body['selectionId'] != STATE.get('selectionId'):
-                raise Fail('no_session')
+                raise Fail('selection_changed')
             if path == '/api/discover':
                 cons = discover()
                 return self._send(200, {'consoles': cons})

@@ -1,3 +1,5 @@
+import email.message
+import io
 import json
 import os
 import sqlite3
@@ -300,3 +302,44 @@ class DownloadTests(unittest.TestCase):
             with self.assertRaises(app.Fail) as failure:
                 app.job_download()
         self.assertEqual((failure.exception.code, failure.exception.detail), ('download_failed', 'no files'))
+
+
+def post(path, body=None):
+    """POST to the app's request handler, without a server, from this computer: (HTTP status, answer)."""
+    data = json.dumps(body or {}).encode()
+    h = app.H.__new__(app.H)
+    h.client_address, h.path, h.command, h.request_version = ('127.0.0.1', 50000), path, 'POST', 'HTTP/1.1'
+    h.requestline = 'POST %s HTTP/1.1' % path
+    h.headers = email.message.Message()
+    h.headers['Host'], h.headers['Content-Type'], h.headers['Content-Length'] = 'localhost', 'application/json', str(len(data))
+    h.rfile, h.wfile = io.BytesIO(data), io.BytesIO()
+    h.do_POST()
+    head, _, answer = h.wfile.getvalue().partition(b'\r\n\r\n')
+    return int(head.split()[1]), json.loads(answer)
+
+
+class StaleSelectionTests(unittest.TestCase):
+    """A page whose view of what is open is out of date (another tab, a restart) gets selection_changed, and one that asks
+    for a save that isn't there bad_slot, each with its own message, instead of no_session ("No save downloaded yet")."""
+    OPEN = {'console': CONSOLE, 'session': '/nowhere', 'selectionId': 'a' * 24, 'slots': [], 'localEdit': False}
+
+    def test_a_save_from_a_page_that_is_out_of_date(self):
+        with patch.dict(app.STATE, self.OPEN):
+            self.assertEqual(post('/api/patch', {'slot': SLOT, 'selectionId': 'b' * 24}), (409, {'error': 'selection_changed', 'detail': ''}))
+            self.assertEqual(post('/api/local-close', {'selectionId': 'a' * 24})[1]['error'], 'selection_changed')
+            app.STATE.update(localEdit=True)
+            self.assertEqual(post('/api/restore', {'selectionId': 'b' * 24})[1]['error'], 'selection_changed')
+            self.assertEqual(post('/api/upload', {})[1]['error'], 'selection_changed')
+
+    def test_the_footer_still_checks_for_updates_while_a_file_is_open_on_its_own(self):
+        with patch.dict(app.STATE, self.OPEN, localEdit=True), patch.object(app.UPDATER, 'check_now') as check:
+            status, answer = post('/api/update/check')
+        self.assertEqual(status, 200)
+        self.assertIn('status', answer)
+        check.assert_called_once()
+
+    def test_a_save_that_is_not_there_any_more(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(app, 'DATA', Path(folder)), patch.dict(app.STATE, self.OPEN):
+            self.assertEqual(post('/api/open-backup-slot', {'backup': CONSOLE['hostId'] + '/' + stamp(60), 'name': 'SARC0001'})[1]['error'], 'bad_slot')
+            self.assertEqual(post('/api/local-reopen', {'id': 'c' * 24})[1]['error'], 'bad_slot')
+            self.assertEqual(post('/api/open-history', {'session': '../../etc'})[1]['error'], 'bad_slot')

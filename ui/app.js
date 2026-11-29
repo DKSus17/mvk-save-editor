@@ -59,7 +59,8 @@
     key_rate_wait: 'GarlicSaves is getting too many requests right now, so it is briefly limiting them.',
     choose_account: 'Choose the PS5 account', downloading: 'Downloading your save', decrypting: 'Decrypting your save', ready: 'Your save is ready to edit',
     patching: 'Applying your edits', encrypting: 'Encrypting the edited save', importing: 'Getting the save ready to send',
-    local_saved: 'Edits saved on this computer', ready_to_upload: 'Edits saved and ready to send', preparing: 'Preparing the transfer',
+    local_saved: 'Edits saved on this computer', recover_check: 'Checking your file and this download’s backup',
+    ready_to_upload: 'Edits saved and ready to send', preparing: 'Preparing the transfer',
     resigning: 'Signing the saves for the other account', resign_check: 'Checking the copy for the other account', waiting_receipts: 'Waiting for the remaining files', waiting_console: 'Waiting for Data Transfer on the PS5',
     console_connected: 'PS5 connected. Keep this page open.', transferring: 'Sending your save', uploaded: 'Your save is back on the PS5', starting: 'Starting'};
   // GarlicSaves limits the jobs it takes from each sign-in's key: in a download's key requests (key_rate_limited) or in
@@ -114,6 +115,8 @@
     incomplete_backup: 'The local backup is incomplete. Keep the saves on your PS5 and download them again.',
     recovery_import_failed: 'The recovered image failed verification. Your previous local session is still available.',
     recovery_interrupted: 'Recovery stopped before the new session was saved.',
+    bad_slot: 'That save isn’t there any more. Reload the page, then choose again.',
+    selection_changed: 'What’s open here changed, in another tab or after a restart. Reload the page, then try again.',
     upload_failed: 'Sending failed. Check the PS5 and the network, then try again.',
     download_failed: 'The download failed. Go back to the PS5 home screen and try again.',
     // the PS5 asked for IPv6 data, psutil couldn't be loaded and Windows' own adapter list couldn't be read (PR #18)
@@ -2403,7 +2406,8 @@
 
   // the stages a job goes through, using the job's own stage names: done, current, to come
   const STAGES = {pair: ['pair_waiting_console', 'pair_reading', 'paired'], download: ['connecting', 'need_power', 'reading_list', 'downloading', 'decrypting', 'ready'],
-    patch: ['patching', 'encrypting', 'importing', 'ready_to_upload'], upload: ['preparing', 'waiting_console', 'console_connected', 'transferring', 'uploaded']};
+    patch: ['patching', 'encrypting', 'importing', 'ready_to_upload'], upload: ['preparing', 'waiting_console', 'console_connected', 'transferring', 'uploaded'],
+    recover: ['recover_check', 'encrypting', 'importing', 'ready_to_upload']};
   // waiting_receipts: the PS5 closed its side before the last files were confirmed, still part of sending (PR #32)
   const STAGE_AT = {key_retry: 'connecting', key_rate_wait: 'connecting', choose_account: 'reading_list', resigning: 'preparing', resign_check: 'preparing',
     waiting_receipts: 'transferring'};

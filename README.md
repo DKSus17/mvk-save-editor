@@ -269,6 +269,8 @@ backups or GarlicSaves sign-in.
 
 ## Troubleshooting
 
+Save Garage has these answers built in, offline and in every language it has: click **Help** at the top of the page.
+
 More answers, named after the exact messages the app shows, are in the
 [guide's troubleshooting](https://savegarage.dev/guide#troubleshooting) and the [FAQ](https://savegarage.dev/faq).
 

@@ -38,6 +38,11 @@
   const MONEY_GROUP = '$0x97232209';
   const PS5_TRANSFER = 'Settings, then System, then System Software, then Data Transfer';
   const PS5_DELETE = 'Settings, then Saved Data and Game/App Settings, then Saved Data (PS5), then Console Storage, then Delete';
+  // turning IPv6 on for the network adapter, by the computer's system (sys.platform): the send-back's IPv6 hint and Help
+  const IPV6_HOW = {
+    win32: 'Press Win + R, open ncpa.cpl, open the adapter properties and check Internet Protocol Version 6 (TCP/IPv6).',
+    darwin: 'Open System Settings → Network → your connection → Details → TCP/IP. Set Configure IPv6 to Automatically or Link-local only.',
+    linux: 'Open the settings for this network connection and enable automatic or link-local IPv6.'};
   const CATS = [
     ['progress', 'Progress', 'Percentages and counters from the stats screen.'],
     ['skills', 'Skills', 'Overpowers and buffs for health, stamina and focus, plus workouts and meditations. The total updates itself to Lucia plus Jason.'],
@@ -148,7 +153,7 @@
     slot: null, tab: 'overview', detail: {}, stats: {}, comp: {}, world: {}, sd: {}, stuntSel: {}, stuntKeys: {}, drafts: {}, sig: '', deleted: false, reviewOpen: false,
     preview: {}, compExp: {}, keep: {},
     find: {q: '', varies: true, named: false, game: false, limit: 150}, lastJob: '', localError: null,
-    restarting: null, updAuto: null, signinFor: null, lastSignin: null, copyOpen: false, copyBusy: false, copyTo: {}};
+    restarting: null, updAuto: null, signinFor: null, lastSignin: null, copyOpen: false, copyBusy: false, copyTo: {}, sideFrom: null, stall: null};
 
   // ------------------------------------------------------------ api
   async function api(path, body) {
@@ -201,12 +206,14 @@
   // pairing, downloads, saving edits and sending go through GarlicSaves: without a sign-in the page asks for one first
   const mustSignIn = st => !!(st?.garlic && !st.garlic.signedIn);
 
-  // the screen to show: the Image credits view when it was opened, else the step the flow is at
-  const viewFor = st => S.manualView === 'credits' ? 'credits' : flowView(st);
+  // views outside the steps, opened from the masthead, the footer or a Help link; the steps stay as they are under them
+  const SIDE = ['credits', 'help'];
+  // the screen to show: Image credits or Help when one was opened, else the step the flow is at
+  const viewFor = st => SIDE.includes(S.manualView) ? S.manualView : flowView(st);
   function flowView(st) {
     const job = st.job || {};
     if (job.status === 'running') return {pair: 'pair', download: 'download', patch: 'edit', restore: 'send', upload: 'send'}[job.kind] || 'edit';
-    const ok = id => available(id, st), mv = S.manualView === 'credits' ? S.beforeCredits : S.manualView;   // under Image credits: the step it was opened from
+    const ok = id => available(id, st), mv = SIDE.includes(S.manualView) ? S.sideFrom : S.manualView;   // under Image credits or Help: the step it was opened from
     if (mv && ok(mv)) return mv;
     if (!st.console) return 'connect';
     if (mustSignIn(st)) return 'signin';
@@ -243,6 +250,7 @@
     const signin = st.garlic?.signin?.status;
     if (S.lastSignin && S.lastSignin !== 'done' && signin === 'done') signedIn();
     S.lastSignin = signin || null;
+    trackStall(job);
     for (const s of st.slots || []) seedDraft(s);
     renderStatus();
     renderFoot();
@@ -277,8 +285,17 @@
     if (job.kind === 'patch') passed('Edits saved', 'Ready to send back to your PS5');
     else if (job.kind === 'upload') passed('Save delivered', 'Load it in GTA VI to check your changes');
     else if (msg) toast(msg);
-    if (job.kind === 'pair' || job.kind === 'download') S.manualView = null;
+    if (job.kind === 'pair' || job.kind === 'download') {   // on to the next step; under Help or Image credits, once that is closed
+      if (SIDE.includes(S.manualView)) S.sideFrom = null; else S.manualView = null;
+    }
     if (job.kind === 'upload') S.deleted = false;
+  }
+
+  // an upload that sits at "PS5 connected" and doesn't move on: since when, by this page's clock (from the first poll
+  // that saw it), so renderStall can show the network checklist after about a minute (issue #31)
+  function trackStall(job) {
+    if (job.kind !== 'upload' || job.status !== 'running' || job.stage !== 'console_connected') S.stall = null;
+    else if (S.stall?.id !== job.id) S.stall = {id: job.id, since: Date.now()};
   }
 
   async function poll() {
@@ -357,10 +374,11 @@
     if (statusEl.dataset.html !== html) { statusEl.innerHTML = html; statusEl.dataset.html = html; }   // a live region: only real changes
   }
 
-  // the steps on the masthead's horizon; while Image credits is open, the step the flow is at stays current
+  // the steps on the masthead's horizon; while Image credits or Help is open, the step the flow is at stays current
   function renderRoute() {
     const st = S.state;
     if (!st) return;
+    $('#help-pill').setAttribute('aria-current', viewFor(st) === 'help' ? 'page' : 'false');
     const view = flowView(st);
     const steps = stepsOf(st);
     const idx = steps.findIndex(x => x[0] === view);
@@ -411,7 +429,7 @@
     const view = viewFor(st);
     const job = st.job || {};
     const s = slotOf(S.slot);
-    const key = [view, view === 'credits' ? flowView(st) : '', st.console?.host, st.paired, st.hasSession, S.sig, st.readyToUpload,
+    const key = view === 'help' ? 'help' : [view, view === 'credits' ? flowView(st) : '', st.console?.host, st.paired, st.hasSession, S.sig, st.readyToUpload,   // Help never changes, so its open answers stay open
       view === 'edit' ? [S.slot, S.tab, S.detail[S.slot] ? 1 : 0, S.stats[S.slot] ? 1 : 0, s?.modified, JSON.stringify(s?.applied || null)].join(',') : '',
       view === 'connect' ? [S.searching, JSON.stringify(S.consoles)].join(',') : '',
       view === 'send' ? [job.kind === 'upload' && job.stage === 'uploaded', (st.slots || []).map(x => x.modified).join(''),
@@ -423,7 +441,7 @@
     const had = main.contains(document.activeElement) && document.activeElement !== main ? focusKey(document.activeElement) : null;
     S.mainKey = key; S.shownView = view;
     const scroll = window.scrollY;
-    main.innerHTML = ({connect: viewConnect, signin: viewSignin, pair: viewPair, download: viewDownload, edit: viewEdit, send: viewSend, credits: viewCredits})[view]();
+    main.innerHTML = ({connect: viewConnect, signin: viewSignin, pair: viewPair, download: viewDownload, edit: viewEdit, send: viewSend, credits: viewCredits, help: viewHelp})[view]();
     if (newView && motionOK()) { main.classList.remove('is-entering'); void main.offsetWidth; main.classList.add('is-entering'); }   // a new screen rises in
     if (view === 'edit') { afterEdit(); window.scrollTo(0, scroll); }
     if (S.refocus) { main.querySelector('.round[aria-selected="true"]')?.focus({preventScroll: true}); S.refocus = false; }   // keyboard: stay on the section buttons
@@ -1880,7 +1898,7 @@
     }
     if (!st.readyToUpload && !target) {
       return `<section class="title-card"><span class="chip">Step ${stepNo('send', st)}</span><h1>Nothing to send yet</h1><p>Save some edits first. They’ll wait here until you send them.</p></section>
-        <div class="stack"><div class="row"><button class="btn primary" data-act="go" data-view="edit">Edit a save</button></div>${accountChoice(st)}${jobBox('restore upload')}</div>`;
+        <div class="stack"><div class="row"><button class="btn primary" data-act="go" data-view="edit">Edit a save</button></div>${accountChoice(st)}${jobBox('restore upload')}${stallSlot}</div>`;
     }
     return `
       <section class="title-card"><span class="chip">Step ${stepNo('send', st)}</span><h1>Send your save back</h1>
@@ -1896,9 +1914,12 @@
         </ol>
         <div class="row"><button class="btn primary" data-act="upload" ${S.deleted && !running() ? '' : 'disabled'}>${ic('send', 1)}Send save to PS5</button>
           <button class="btn danger" data-act="restore" ${running() ? 'disabled' : ''}>${ic('restore')}Undo all edits</button></div>
-        ${jobBox('upload restore')}
+        ${jobBox('upload restore')}${stallSlot}
       </div>`;
   }
+  // under the job box: the network checklist when the upload sits at "PS5 connected" (renderStall). The slot stays in
+  // the page as a live region, so a screen reader reads the checklist out when it appears.
+  const stallSlot = '<div class="stall-slot" data-stall role="status"></div>';
 
   // ---- Image credits: where the GTA VI artwork and the weapon and vehicle pictures come from, and the licences of the
   // fonts and icons. The art is not covered by the GPL (see art/CREDITS.md and NOTICE)
@@ -1927,6 +1948,143 @@
       </div>`;
   }
 
+  // ---- Help (issue #31): answers for every step, built into the page, so they work offline and in every language (from
+  // China, GitHub and savegarage.dev can't always be reached). The answers come from the README's Troubleshooting table,
+  // the website guide's troubleshooting and FAQ, and docs/transfer-network.md. Each is a <details> with an id that the
+  // Help links on errors (HELP_ERR) and the "PS5 connected" callout (renderStall) open. Each text is whole sentences, so
+  // the page translates it.
+  const para = (...texts) => texts.map(t => `<p>${t}</p>`).join('');
+  const quote = t => `<q>${t}</q>`;                 // a message the page shows, word for word
+  const howList = list => `<ol class="how">${list.map(([lead, more]) => `<li><strong>${lead}</strong>${more ? `<div class="path">${more}</div>` : ''}</li>`).join('')}</ol>`;
+  // a command to copy: left to right in every language, never translated
+  const codeBox = (id, label, text) => `<div class="codebox"><div class="codebox-head"><span data-no-i18n>${label}</span>
+      <button class="btn small quiet" type="button" data-act="copy-code" data-code="${id}" aria-describedby="${id}">${ic('copy')}Copy</button></div>
+    <pre id="${id}" dir="ltr" data-no-i18n>${esc(text)}</pre></div>`;
+  // the firewall rule from docs/transfer-network.md, for an administrator PowerShell in the Windows download's folder
+  const PS_RULE = "$program = (Resolve-Path -LiteralPath '.\\app\\python\\python.exe' -ErrorAction Stop).Path\n"
+    + "New-NetFirewallRule -DisplayName 'Save Garage PS5 data TCP 1005' -Direction Inbound -Action Allow -Program $program -Profile Private -Protocol TCP -LocalPort 1005 -RemoteAddress LocalSubnet";
+  const PS_UNDO = "Remove-NetFirewallRule -DisplayName 'Save Garage PS5 data TCP 1005'";
+  const LINUX_PORTS = 'sudo sysctl -w net.ipv4.ip_unprivileged_port_start=1004\nsudo sysctl -w net.ipv4.ip_unprivileged_port_start=1024';
+  const osSteps = () => `<dl class="os-steps">${[['Windows', IPV6_HOW.win32], ['Mac', IPV6_HOW.darwin], ['Linux', IPV6_HOW.linux]]
+    .map(([os, how]) => `<div><dt data-no-i18n>${os}</dt><dd>${how}</dd></div>`).join('')}</dl>`;
+  // what to check when sending back fails with NW-102248-7 or NW-102264-5, or sits at "PS5 connected", in this order:
+  // [the step, what Help says under it]. The callout under the job box lists the steps alone.
+  const NW_CHECKS = [
+    ['Update Save Garage.', para('Click Check for updates at the bottom of the page. An earlier update fixed NW-102248-7 on some consoles.')],
+    ['Turn off any VPN or proxy on this computer, including the “TUN” and “system proxy” modes of proxy apps.',
+      para('If you need it to reach GarlicSaves, set it to bypass the local network (LAN) instead.')],
+    ['Keep the PS5 and this computer on the same home network, not guest Wi-Fi.',
+      para('Check for guest Wi-Fi or client isolation. Connecting both to a phone’s hotspot is a quick test: if it works there, the router is the cause.')],
+    ['Turn IPv6 on for the network adapter this computer uses.', osSteps()],
+    ['On Windows, set the network to Private and allow Python through the firewall.',
+      para('When Windows Firewall asks about Python, allow it on private networks. Or add this rule: open PowerShell as administrator in the Save Garage folder, the one with Start Save Garage.bat, and run:')
+      + codeBox('ps-rule', 'PowerShell', PS_RULE) + para('To remove the rule later, run:') + codeBox('ps-undo', 'PowerShell', PS_UNDO)],
+    ['If a security suite is installed, add an exception for Save Garage instead of turning it off.']];
+  const AGAIN = 'Keep this page open. Search again on the PS5 and select Save Garage.';
+  const AFTER_DELETE = `${PS5_DELETE}, then pick Grand Theft Auto VI.`;
+  // [group, heading, icon, mirrored right to left, [[answer id, question, answer], ...]]
+  const HELP = [
+    ['connect', 'Connecting and pairing', 'console', 0, [
+      ['not-found', 'Find my PS5 finds nothing', para('Check that the PS5 is on and that both devices are on the same home network, not a guest Wi-Fi network.',
+        'Then type the PS5’s IP address instead. To find it on the PS5, open Settings, then Network, then Connection Status, then View Connection Status.',
+        'When Windows Firewall asks about Python, allow it on private networks.')],
+      ['not-listed', 'The PS5 doesn’t list Save Garage Pairing',
+        para('Check that the PS5 and this computer are on the same network, and that your firewall allows TCP ports 1004 and 1005 and UDP port 1006 from the PS5.')],
+      ['permission', 'Pairing or sending fails at once with a permission error',
+        para('On Linux, ports below 1024 need permission. Allow them while you use Save Garage, and set them back afterwards:') + codeBox('linux-ports', 'Linux', LINUX_PORTS)],
+      ['ports', quote('Ports 1004 to 1006 are already in use.'), para('Close any other save-transfer tool or another copy of Save Garage.')]]],
+    ['signin', 'Signing in to GarlicSaves', 'sign-in', 1, [
+      ['code-expired', quote('The code expired before the sign-in was approved.'),
+        para('Click Sign in to GarlicSaves again for a new code, and enter it on GarlicSaves before the time shown runs out.')],
+      ['refused', quote('GarlicSaves sign-in refused'),
+        para('It may have been turned off, or it may have expired. Click Sign in again and approve Save Garage on GarlicSaves once more, then try again.')],
+      ['offline', quote('Decryption service offline'), para('Check your internet connection, then try again. GarlicSaves may also be down for a while.')]]],
+    ['download', 'Downloading', 'download', 0, [
+      ['power', quote('The power-button wait timed out.'),
+        para('Download again. When this page asks, hold the PS5 power button for about one second, then let go. It beeps after you let go. Holding it longer turns the PS5 off. You have about 5 minutes.')],
+      ['key-busy', quote('GarlicSaves’ key service didn’t answer in time.'),
+        para('The GarlicSaves consoles that work out the transfer keys were busy. Before the power prompt, Save Garage tries once more by itself. If that fails too, wait a minute and download again. Nothing is wrong with your PS5 or Save Garage.')],
+      ['limited', quote('GarlicSaves is getting too many requests right now, so it is briefly limiting them.'),
+        para('GarlicSaves takes only so many requests a minute from each sign-in. Before the power prompt, Save Garage waits as long as GarlicSaves asks, about a minute, and tries once more by itself. If that is limited too, wait a minute and try again. Nothing is wrong with your PS5 or Save Garage.')],
+      ['no-answer', quote('The PS5 didn’t answer.'), para('Go back to the PS5 home screen, make sure no other tool is using Data Transfer, and try again.')],
+      ['unreadable', 'Some saves couldn’t be read',
+        para('GarlicSaves now and then sends back a damaged copy of a save. Save Garage asks for it again twice. Saves that are still damaged are left out. They stay on the PS5 as they are, and you can edit the other saves as usual. Downloading again later may help.')]]],
+    ['edit', 'Editing', 'gauge', 0, [
+      ['not-in-game', 'My edits don’t show when the game starts',
+        para('Each save keeps its own values, and the game starts on the Autosave: it’s the one Continue loads. An edit to another save doesn’t show there.',
+          'Load the save you edited in the game, or copy your edits to the Autosave:')
+        + howList([['Click Copy to other saves in the bar at the bottom of the page.'], ['Tick the saves you want, or click Pick all, then click Copy edits.'], ['Save them all in one go.']])
+        + para('Each edit goes to the same thing in each save, up to what that save allows.')],
+      ['cheats', 'How do I use the cheats?',
+        para('On the Completion tab, open Cheats and click Unlock all 61 cheats. Then save your edits and send the save back. The list there shows each cheat’s buttons, and an option lets you use them before the story ends.',
+          'To use a cheat, press up on the D-pad to take out the phone, then hold L1 and R1 and press its buttons.',
+          'Using a cheat in the game turns off trophies and saving for the rest of that session. The game has one more, Super Jump, that can’t be unlocked here yet.')],
+      ['zero', 'A balance of 0 can’t be edited', para('The game doesn’t store an empty balance. Get a little money in the game, save, and download again.')],
+      ['ammo', 'An ammo type isn’t listed', para('Only ammo a character is carrying is listed. Pick some up in the game, save, and download again.')],
+      ['spend', 'Money I added can’t be spent, or the game nearly freezes when it pays',
+        para('Older versions, and the experimental option on the Money tab, put money past the bank’s own boxes in extra stacks. The game may not let you spend them, and thousands of stacks make it nearly freeze whenever it pays. On the Money tab, click Make it spendable: it sets the bank to what its own boxes hold and empties the stacks.')]]],
+    ['send', 'Sending back', 'send', 1, [
+      ['nw', 'Sending back fails with NW-102248-7, NW-102264-5 or NW-102265-6, or stops after “PS5 connected”',
+        para('This is nearly always caused by the network on this computer or at home. Check these, in this order:') + howList(NW_CHECKS)
+        + para('Running Save Garage as administrator isn’t needed. Only adding the firewall rule needs an administrator PowerShell.', AGAIN)],
+      ['ipv6', quote('This transfer needs IPv6 on the local network.'),
+        para('Some PS5 consoles fetch the save over IPv6, even when everything else uses IPv4. The page names the network adapter this computer uses for the PS5 and says how to turn IPv6 on for it. Nothing needs to change on the router.', AGAIN)],
+      ['nothing', 'The PS5 says there’s nothing to transfer',
+        para('The PS5 still has a GTA VI save, so it has nothing to receive. Delete the save on the PS5, then open Data Transfer again.') + `<p class="path">${AFTER_DELETE}</p>`
+        + para('If PS Plus auto-sync is on for GTA VI, it can put the save back from cloud storage after you delete it. Turn off auto-sync for GTA VI until you know the edited save works.')],
+      ['user-data', 'The PS5 asks what to transfer', para('Pick user data. It’s the right option for sending your saves back.')],
+      ['wont-load', 'If the save won’t load',
+        howList([['Delete the GTA VI save on the PS5 again.', AFTER_DELETE], ['On the Send back step, click Put the originals back.', 'This swaps your untouched saves back in.'], ['Send the saves to the PS5 again.']])
+        + para('Then try fewer edits, starting with ones labelled Tested on PS5.')]]],
+    ['updates', 'Updates', 'refresh', 0, [
+      ['update', 'How do I update Save Garage?',
+        para('You don’t have to. Save Garage downloads new versions in the background, checks their signature and installs them the next time you start it. When an update is ready, Restart now at the bottom of the page installs it straight away.',
+          'Updates never touch your saves, your backups or your sign-in. The version you have is shown at the bottom of the page.')],
+      ['update-failed', 'The bottom of the page says “Update failed”',
+        para('Nothing changed, and Save Garage stays on the version you have. A download that didn’t finish or failed a check is tried again at the next check, or when you click Check for updates. The file update/update.log in the data folder says what happened.')],
+      ['github', quote('Couldn’t reach GitHub to check for updates.'),
+        para('Save Garage keeps working on the version you have. It checks again when it starts and every 6 hours, or when you click Check for updates.')]]]];
+
+  function viewHelp() {
+    const toc = HELP.map(([g, name, icon, flip]) => `<li><a href="#help-${g}">${ic(icon, flip)}<span>${name}</span></a></li>`).join('');
+    const groups = HELP.map(([g, name, icon, flip, list]) => `
+        <section class="help-group" id="help-${g}" aria-labelledby="help-${g}-h">
+          <h2 id="help-${g}-h" tabindex="-1"><span class="porthole" aria-hidden="true">${ic(icon, flip)}</span>${name}</h2>
+          <div class="qa-list">${list.map(([id, q, a]) => `
+            <details class="qa" id="help-${id}" data-keep="help-${id}" ${S.keep['help-' + id] ? 'open' : ''}><summary><span class="qa-q">${q}</span>${ic('chevron-down')}</summary>
+              <div class="qa-a">${a}</div></details>`).join('')}</div>
+        </section>`).join('');
+    return `
+      <section class="title-card"><h1>Help</h1>
+        <p>Find the message or the problem you see. When a step fails, Show details lists what happened.</p></section>
+      <div class="help">
+        <nav class="help-toc" aria-label="Help"><ol>${toc}</ol></nav>
+        <div class="help-groups">${groups}
+          <p class="note help-more">More answers are on the Save Garage website: <a href="https://savegarage.dev/guide#troubleshooting" target="_blank" rel="noopener noreferrer" data-no-i18n>savegarage.dev</a></p>
+          <div class="row"><button class="btn primary" data-act="go" data-view="back">Continue${ic('arrow-right', 1)}</button></div>
+        </div>
+      </div>`;
+  }
+
+  // a Help link: the Help view at a group, with one answer open; text: "Help" on an error, "More help" in a callout
+  const helpLink = (group, entry, text = 'Help') => `<button class="link help-link" type="button" data-act="go" data-view="help" data-help="${group}"${entry ? ` data-entry="${entry}"` : ''}>${ic('help', 1)}${text}</button>`;
+  // the Help an error has: [group, answer], by its code (a permission error on Linux has its own)
+  const HELP_ERR = {
+    console_not_found: ['connect', 'not-found'], pair_failed: ['connect', 'not-listed'], port_in_use: ['connect', 'ports'],
+    garlic_unreachable: ['signin', 'offline'], key_disabled: ['signin', 'refused'], garlic_key_disabled: ['signin', 'refused'],
+    power_timeout: ['download', 'power'], key_timeout: ['download', 'key-busy'], key_rate_limited: ['download', 'limited'], garlic_rate_limited: ['download', 'limited'],
+    console_timeout: ['download', 'no-answer'], decrypt_bad: ['download', 'unreadable'], download_failed: ['download'], upload_failed: ['send', 'nw']};
+  const errHelp = (code, perm) => { const t = perm ? ['connect', 'permission'] : HELP_ERR[code]; return t ? `<div class="row">${helpLink(...t)}</div>` : ''; };
+  // the Help view's group, with the answer open, scrolled to and focused
+  function helpGo(group, entry) {
+    const d = entry && document.getElementById('help-' + entry), sec = document.getElementById('help-' + group);
+    if (d) d.open = true;
+    const to = d || sec;
+    if (!to) return;
+    to.scrollIntoView({block: 'start', behavior: motionOK() ? 'smooth' : 'auto'});
+    (d ? d.querySelector('summary') : sec.querySelector('h2')).focus({preventScroll: true});
+  }
+
   const changeLabel = c => c.label || ({bank: 'Bank account', savings: 'Family Savings', cash: 'Cash'})[c.kind] || c.kind;
   // a saved save's changes (slot.changes) as the Send back step lists them: the engine names each cheat it unlocked
   // ("Cheat unlocked: Drunk", docs/API.md), up to 61 lines, so those are one line with their count
@@ -1952,17 +2110,29 @@
       return `<div class="callout ipv6" role="status"><strong>The PS5 connected, but the IPv6 data connection has not reached TCP port 1005.</strong>
         <div>Use the same home network on both devices. Check for guest Wi-Fi or client isolation.</div>
         ${hint.platform === 'win32' ? '<div>On Windows, see app/docs/transfer-network.md for the private-network firewall repair.</div>' : ''}
-        <div>Keep this page open. Search again on the PS5 and select Save Garage.</div></div>`;
+        <div>Keep this page open. Search again on the PS5 and select Save Garage.</div>
+        <div class="row">${helpLink('send', 'nw', 'More help')}</div></div>`;
     }
     if (hint?.code !== 'local_ipv6') return '';
-    const steps = hint.platform === 'win32'
-      ? 'Press Win + R, open ncpa.cpl, open the adapter properties and check Internet Protocol Version 6 (TCP/IPv6).'
-      : hint.platform === 'darwin'
-        ? 'Open System Settings → Network → your connection → Details → TCP/IP. Set Configure IPv6 to Automatically or Link-local only.'
-        : 'Open the settings for this network connection and enable automatic or link-local IPv6.';
+    const steps = IPV6_HOW[hint.platform] || IPV6_HOW.linux;
     return `<div class="callout ipv6" role="status"><div><strong>This transfer needs IPv6 on the local network.</strong>
       ${hint.adapter ? `<div><span>Network adapter</span>: <b data-no-i18n>${esc(hint.adapter)}</b></div>` : ''}
-      <div>${esc(steps)}</div><div>Keep this page open. Search again on the PS5 and select Save Garage.</div></div></div>`;
+      <div>${esc(steps)}</div><div>Keep this page open. Search again on the PS5 and select Save Garage.</div>
+      <div class="row">${helpLink('send', 'ipv6', 'More help')}</div></div></div>`;
+  }
+
+  // the upload has sat at "PS5 connected" for about a minute (trackStall): the PS5 has most likely shown NW-102248-7 or
+  // NW-102264-5, which the network on this computer or at home nearly always causes. The checklist goes once the
+  // transfer moves on.
+  const STALL_MS = 60000;
+  function renderStall() {
+    const on = !!S.stall && Date.now() - S.stall.since >= STALL_MS;
+    const html = on ? `<div class="callout stall"><strong>The PS5 connected, but the transfer hasn’t started.</strong>
+        <div>If the PS5 shows NW-102248-7 or NW-102264-5, check these, in this order:</div>
+        <ol>${NW_CHECKS.map(([lead]) => `<li>${lead}</li>`).join('')}</ol>
+        <div>${AGAIN}</div>
+        <div class="row">${helpLink('send', 'nw', 'More help')}</div></div>` : '';
+    for (const box of $$('[data-stall]')) if (box.dataset.html !== html) { box.innerHTML = html; box.dataset.html = html; }
   }
 
   function renderJob() {
@@ -1974,7 +2144,7 @@
       const err = S.localError;
       let html = '';
       if (err) {
-        html = `<div class="job err"><div class="stage">${esc(ERR[err.code] || ERR.internal)}</div>${err.detail ? `<div class="detail">${esc(err.detail)}</div>` : ''}${signinFix(err.code, kinds[0])}</div>`;
+        html = `<div class="job err"><div class="stage">${esc(ERR[err.code] || ERR.internal)}</div>${err.detail ? `<div class="detail">${esc(err.detail)}</div>` : ''}${signinFix(err.code, kinds[0])}${errHelp(err.code)}</div>`;
       } else if (kinds.includes(job.kind) && job.status !== 'idle') {
         const stage = STAGE[job.stage] || job.stage || '';
         if (job.status === 'running') {
@@ -1991,7 +2161,8 @@
               <div class="row">${job.accounts.map(a => `<button class="btn primary" data-act="choose-account" data-owner="${esc(a.id)}">${ic('user')}<span data-no-i18n>${esc(a.name)}</span></button>`).join('')}</div>
               <div class="detail">These accounts each have a GTA VI save on this PS5.</div></div>` : ''}
             ${uploadNetworkHelp(job.hint)}
-            ${job.hint === 'console_has_save' ? '<div class="callout">The PS5 still has a GTA VI save, so it has nothing to receive. Delete the save on the PS5, then open Data Transfer again.</div>' : ''}
+            ${job.hint === 'console_has_save' ? `<div class="callout">The PS5 still has a GTA VI save, so it has nothing to receive. Delete the save on the PS5, then open Data Transfer again.
+              <div class="row">${helpLink('send', 'nothing', 'More help')}</div></div>` : ''}
             ${['waiting_console', 'pair_waiting_console', 'connecting', 'key_retry', 'key_rate_wait', 'need_power', 'choose_account'].includes(job.stage) ? '<div class="row"><button class="link" data-act="cancel">Cancel</button></div>' : ''}
             ${logBlock(job)}</div>`;
         } else if (job.status === 'error') {
@@ -2000,7 +2171,7 @@
           const perm = /PermissionError/.test(detail);
           html = `<div class="job err"><div class="stage">${esc(ERR[code] || ERR.internal)}</div>
             ${perm ? '<div class="detail">This computer isn’t allowed to use ports 1004 to 1006. On Linux, run sudo sysctl -w net.ipv4.ip_unprivileged_port_start=1004 in a terminal, then try again.</div>' : ''}
-            ${detail && !perm ? `<div class="detail">${esc(detail)}</div>` : ''}${signinFix(code, job.kind)}${logBlock(job)}</div>`;
+            ${detail && !perm ? `<div class="detail">${esc(detail)}</div>` : ''}${signinFix(code, job.kind)}${errHelp(code, perm)}${logBlock(job)}</div>`;
         } else if (job.status === 'done') {
           html = `<div class="job ok"><div class="stage">${esc(stage)}</div></div>`;
         }
@@ -2011,6 +2182,7 @@
         if (open && box.querySelector('details')) box.querySelector('details').open = true;
       }
     }
+    renderStall();
   }
 
   // for an error a sign-in fixes: GarlicSaves refused the sign-in (Sign in again), or there is none yet; kind: the job's
@@ -2033,7 +2205,8 @@
     return `<ol class="stages">${list.map((k, i) => `<li${i < at ? ' class="done"' : i === at ? ' aria-current="step"' : ''}>${esc(STAGE[k])}</li>`).join('')}</ol>`;
   }
 
-  const logBlock = job => (job.log || []).length ? `<details class="log"><summary>Show details</summary><pre>${esc(job.log.map(l => l.m).join('\n'))}</pre></details>` : '';
+  // tabindex: a long log scrolls inside its box, so the keyboard can scroll it too
+  const logBlock = job => (job.log || []).length ? `<details class="log"><summary>Show details</summary><pre tabindex="0">${esc(job.log.map(l => l.m).join('\n'))}</pre></details>` : '';
 
   // ------------------------------------------------------------ pending bar
   // ---- copying one save's edits to others (issue #27): the server matches each edit to the same thing in each save
@@ -2248,11 +2421,21 @@
     if (b.tagName === 'A') return;
     e.preventDefault();
     if (a === 'go') {
-      if (b.dataset.view === 'credits' && S.manualView !== 'credits') S.beforeCredits = S.manualView;
-      S.localError = null; S.manualView = b.dataset.view === 'back' ? S.beforeCredits || null : b.dataset.view; if (b.dataset.view !== 'signin') S.signinFor = null; S.mainKey = '';
+      const v = b.dataset.view;
+      if (SIDE.includes(v) && !SIDE.includes(S.manualView)) S.sideFrom = S.manualView;   // Image credits and Help come back to this step
+      S.localError = null; S.manualView = v === 'back' ? S.sideFrom || null : v; if (v !== 'signin') S.signinFor = null; S.mainKey = '';
       renderRoute(); renderMain(); renderSigninLeft(); renderJob(); renderPending();
-      const top = !!b.closest('.foot') || b.dataset.view === 'back';   // Image credits and back: from the bottom of the page to the top
+      if (v === 'help' && b.dataset.help) { helpGo(b.dataset.help, b.dataset.entry); return; }   // a Help link: its answer, open
+      const top = !!b.closest('.foot') || v === 'back';   // Image credits, Help and back from the footer: from the bottom of the page to the top
       if (top) window.scrollTo({top: 0}); main.focus({preventScroll: !top}); return;
+    }
+    if (a === 'copy-code') {                    // a command in Help: to the clipboard, else selected for Ctrl+C
+      const pre = document.getElementById(b.dataset.code), text = pre?.textContent || '';
+      const done = () => toast('Copied.', 'ok');
+      const select = () => { const r = document.createRange(); r.selectNodeContents(pre); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+        try { if (document.execCommand('copy')) done(); } catch { /* left selected */ } };
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(done, select); else select();
+      return;
     }
     if (a === 'discover') {
       S.searching = true; S.consoles = null; renderMain();

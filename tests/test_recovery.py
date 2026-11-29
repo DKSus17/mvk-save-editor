@@ -272,3 +272,17 @@ class RecoveryWindowTests(unittest.TestCase):
             # the oldest by when it was made goes, though its folder changed last
             self.assertEqual(app.recovery_copies(session), [new, old[0], old[1]])
             self.assertFalse(old[2].exists())
+
+
+class DownloadTests(unittest.TestCase):
+    def test_a_download_that_saved_no_files_ends_as_download_failed(self):
+        # the PS5 listed the save but sent none of its files: no save folder at all, which transfer_files can't list
+        entry = {'owner': OWNER, 'title': TITLE, 'id': 111}
+        tried = {'entries': [entry], 'users': [], 'nosave': False, 'err': None, 'files': 0, 'chosen': None, 'stage': 'downloading'}
+        with tempfile.TemporaryDirectory() as folder, patch.object(app, 'DATA', Path(folder)), \
+                patch.dict(app.STATE, {'console': CONSOLE, 'paired': True}), patch.dict(app.JOB), \
+                patch.object(app.G, 'reachable', return_value=True), patch.object(app, 'relay'), \
+                patch.object(app, 'download_try', return_value=tried):
+            with self.assertRaises(app.Fail) as failure:
+                app.job_download()
+        self.assertEqual((failure.exception.code, failure.exception.detail), ('download_failed', 'no files'))

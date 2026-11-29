@@ -205,7 +205,7 @@ backups or GarlicSaves sign-in.
 - [savegarage.dev](https://savegarage.dev): the website, with the step-by-step guide, the FAQ, safety and how
   to check a download, and the changelog.
 - [GTA 6 hash database](https://github.com/NotHGM/gta6-hash-database): every name Save Garage has decoded (stats, items,
-  vehicles, missions, save keys) with the evidence for each, plus 1.1 million GTA VI hashes from the community's name
+  vehicles, missions, save keys) with the evidence for each, plus 2.39 million GTA VI hashes from the community's name
   lists, as searchable text tables.
 
 ## Good to know

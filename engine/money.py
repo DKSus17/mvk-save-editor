@@ -61,7 +61,9 @@ BIG_BOXES = ((0xa61b8949, joaat('slotid_currency_cash_400000'), 400000),
 # mega save shared by slaysohard on Discord, and the "100%" save, both re-saved by the game) has its money in slot
 # 0x33aff5cf, and the game's own spendable figure (stat 262) counts the third box's 400,000 and exactly 1,500,000 of
 # the fourth: the first row of each box (plus the 0x72151ac3 money, not an own box). A box that already holds more
-# in its first row counts as that much.
+# in its first row counts as that much. Only the 85,000 box takes stacks (STACK_BOX): rows after the first under the
+# other own boxes are never spent (those two saves have 665 and 666 under the fourth, which BuckMe shows as a
+# "$1,000,000,000 limit"), so any bank edit empties them, and none is ever added.
 CHECKING_BOXES = ((0x26457c8e, 0x006854cf, 15000),
                   (0x33894998, 0x81cc2559, 85000),
                   (0x00fc0216, 0x9e5f7b71, 400000),
@@ -72,9 +74,7 @@ TIERS = ('standard', 'silver', 'gold', 'black')         # the highest own box th
 # no game-written save seen so far has a second row under the box, and Save Garage's stacks were never tested on a PS5:
 # a player on 1.30.0 with about $2,000,000 in the bank couldn't make a phone payment with them (GitHub issue #8). So they
 # may not be spendable: scan's 'max' is the own boxes, and patch only goes past them, up to 'maxStacks', for a change
-# that asks with 'stacks': True. No other box gets stacks: rows after the first under the other own boxes (the third-
-# party saves above have 665 and 666 under the fourth, shown in BuckMe's balance as a "$1,000,000,000 limit" but not
-# spendable) are emptied by any bank edit. Every new row needs an Items entry, and an inventory's Items array holds at most 4,095,
+# that asks with 'stacks': True. Every new row needs an Items entry, and an inventory's Items array holds at most 4,095,
 # so ITEM_RESERVE entries are always left free for items the game adds later. BANK_CEILING keeps the signed 32-bit
 # ledger and stats far from overflowing. Rows emptied by a lower balance stay in place (at 0) and are filled again first.
 STACK_BOX, STACK_SLOT, STACK_MAX = 0x33894998, 0x81cc2559, 85000

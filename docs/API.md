@@ -114,6 +114,15 @@ has this counter too. The `cards` category adds `turnedIn` and `turnedInSum` (ca
 fifth column, `turnedInCounts`), `setsTurnedIn` and `soldDollars`; `tables.turnedIn` counts turned-in entries in the
 whole table. Turned-in entries are never changed, and the column is never written.
 
+`compendium.counters.animals` and `.weapons` have `listedCounting` (listed entries known to count), `listed` and
+`consistent` (the counter is between the two: a complete save counts a few entries no table names). The two animal
+counters aren't always equal: a complete save has 255 and 232, and 232 (`animals.tabs`) is the total of the
+compendium's tabs, so adding animals stops the second counter there. In `vehicles`, `pageSumConsistent` is gone: the
+page counters' sum is studied.vehicles plus the tools only in older saves, so `pageSum` reports `pages`, `vehicles`,
+`tools` and `excess`, and `pagesConsistent` says whether every page counter equals its listed vehicles. In `gangs`, a
+location cleared in all three places with no successful hit counted is in step (`inSync`). In `fencing`, Tyrone is
+among the jewelry `buyers`.
+
 `cheats` is GTA VI's 61 story-mode cheats (engine/cheatdata.py, the mapping from EizoVoid's GTA-VI-61-CheatCodes-Unlocker).
 `cheats.cheats` lists them in that order, each `{"name": "Drunk", "id": "1dbf68a3", "tracker": "731194da", "buttons":
 ["UP", "LEFT", "RIGHT", "UP", "UP", "LEFT", "RIGHT", "UP", "LEFT", "RIGHT"], "effect": "Instantly makes you and your

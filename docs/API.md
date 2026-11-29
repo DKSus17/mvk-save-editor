@@ -144,6 +144,15 @@ off, and those caps and flags are read-only themselves; the skill slots of a cha
 slot 24 to 100; an armour part's fArmour goes up to its fMaxArmour, and fMaxArmour up to 150. FogOfWar is read-only
 (the World tab reveals the map), and so is ScriptCharacterPhysique (the World tab sets the levels in it).
 
+## Download reuse
+
+A download fetches fresh images unless the client explicitly sends a boolean `reuse: true`.
+With this option, the source download date is returned in `reuseSummary.sourceDate`.
+Returning a save invalidates matching download markers. Reused sessions are never automatically restored.
+The versioned per-slot and signed-image caches live under the console data folder, with hashed account paths,
+private directories (0700 on POSIX), and a 512 MiB file budget per cache. Old caches may be removed while
+the application is closed. Original backups live separately.
+
 ## POST endpoints
 
 | Path | Body | What it does |

@@ -305,8 +305,9 @@ def download(options, reuse_save=None):
         def download_rows(selected_rows):
             for index, (entry_id, path, _, _) in enumerate(selected_rows, 1):
                 emit("status", step=4, message=f"Downloading entry {entry_id} ({index}/{len(selected_rows)}).")
-                if reuse_save and reuse_save(output, entry_id, path):
-                    emit("reused", entryId=entry_id)
+                source = reuse_save(output, entry_id, path) if reuse_save else None
+                if source:
+                    emit("reused", entryId=entry_id, sourceDate=source)
                     continue
                 download_entry(data, entry_id, output, package_only=path.startswith("/user/app/"))
             index_downloaded_manifests(output)

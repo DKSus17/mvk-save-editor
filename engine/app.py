@@ -663,7 +663,7 @@ def copy_to_user(sess, lib, entry_id, target):
     work.mkdir(parents=True)
     out = []
     fresh = []
-    account_cache = sess.parent.parent / 'resigned-cache' / owner / title / target / account
+    account_cache = console_dir() / 'resigned-cache' / 'v2' / slotreuse.account_key(owner) / title / slotreuse.account_key(target) / slotreuse.account_key(account)
     for i, src in enumerate(sources):
         with LOCK:
             JOB['progress'] = {'files': i, 'total': len(sources)}
@@ -707,7 +707,7 @@ def copy_to_user(sess, lib, entry_id, target):
             raise Fail('resign_failed', 'the copy is still signed for another account')
     for src, cachefile in fresh:
         try:
-            cachefile.parent.mkdir(parents=True, exist_ok=True)
+            slotreuse.private_dir(cachefile.parent)
             with tempfile.TemporaryDirectory(dir=cachefile.parent) as tmp:
                 staged = Path(tmp) / 'image'
                 shutil.copyfile(src, staged)
@@ -715,6 +715,7 @@ def copy_to_user(sess, lib, entry_id, target):
                 checksum.write_text(slotreuse.digest(staged), 'ascii')
                 os.replace(staged, cachefile)
                 os.replace(checksum, cachefile.with_suffix('.sha256'))
+            slotreuse.prune_cache(console_dir() / 'resigned-cache' / 'v2')
         except OSError:
             log('Could not cache a re-signed slot.')
     new_id = register_copy(lib, entry_id, entry, target, title, out)
@@ -980,7 +981,7 @@ def restore_session():
         age = time.time() - time.mktime(time.strptime(sess.name, '%Y%m%d-%H%M%S'))
     except ValueError:
         return
-    if age > RESTORE_HOURS * 3600 or (sess / 'uploaded').exists():
+    if not 0 <= age <= RESTORE_HOURS * 3600 or (sess / 'uploaded').exists() or (sess / 'reused-from.txt').exists():
         return
     lib = sess / 'lib'
     db = sqlite3.connect((lib / 'Transfer-Metadata' / 'metadata.db').as_uri() + '?mode=ro', uri=True)
@@ -1083,6 +1084,7 @@ def download_try(opts):
             at('downloading', accounts=None)
         elif t == 'reused':
             r.setdefault('reusedEntries', []).append(ev['entryId'])
+            r.setdefault('reuseDates', {})[ev['entryId']] = ev.get('sourceDate')
         elif t == 'owner':
             r['chosen'] = ev.get('owner')
         elif t == 'nosave':
@@ -1128,7 +1130,7 @@ def pause(seconds):
             JOB['wait'] = None
 
 
-def job_download(reuse=True):
+def job_download(reuse=False):
     c = STATE['console']
     if not STATE['paired']:
         raise Fail('not_paired')
@@ -1195,7 +1197,10 @@ def job_download(reuse=True):
     for f in imgs:
         shutil.copyfile(f, sess / 'orig' / f.name)
     try:
-        slotreuse.remember_download(sess, e['id'], owner, e['title'])
+        if e['id'] not in r.get('reusedEntries', []):
+            slotreuse.remember_download(sess, e['id'], owner, e['title'])
+        else:
+            (sess / 'reused-from.txt').write_text(r['reuseDates'][e['id']], 'ascii')
     except (OSError, ValueError, KeyError, sqlite3.Error):
         log('This download has no reusable metadata snapshot.')
     reused = 0
@@ -1204,15 +1209,15 @@ def job_download(reuse=True):
     for f in imgs:
         if SLOT_RE.fullmatch(f.name):
             try:
-                cache = slotreuse.scope(sess, owner, e['title'], f.name)
+                cache = slotreuse.scope(console_dir(), owner, e['title'], f.name)
                 dest = sess / 'dec' / f.name
                 try:
                     if slotreuse.cached_dec(cache, f, dest) and not damaged(f.name, dest):
                         slots.append(read_slot(f.name, dest))
                         reused += 1
                         continue
-                except (OSError, ValueError, KeyError, money.SaveError):
-                    pass
+                except Exception as exc:
+                    log('Reading the cached slot failed; retrying the downloaded image: %r' % exc)
                 if dest.exists():
                     shutil.rmtree(dest)
                 slot = load_slot(sess, f.name, f)
@@ -1232,7 +1237,7 @@ def job_download(reuse=True):
     slots.sort(key=lambda s: s['file'])
     with LOCK:
         STATE['reuseSummary'] = {'decrypted': reused, 'total': len(slots) + len(skipped),
-                                'localGroup': e['id'] in r.get('reusedEntries', [])}
+                                'sourceDate': r.get('reuseDates', {}).get(e['id']), 'localGroup': e['id'] in r.get('reusedEntries', [])}
         STATE.update(session=str(sess), user={'id': owner, 'name': uname}, entryId=e['id'], title=e['title'], slots=slots, skipped=skipped,
                      users=ps5_users(lib), readyToUpload=False, fileCount=len(imgs))
     stage('ready')
@@ -1327,7 +1332,7 @@ def job_patch(slot_file, edits):
 
 
 def encrypt_and_import(sess, slot, mod):
-    cache = slotreuse.scope(sess, STATE['user']['id'], STATE['title'], slot['file'])
+    cache = slotreuse.scope(console_dir(), STATE['user']['id'], STATE['title'], slot['file'])
     try:
         saved = slotreuse.cached_image(cache, mod, slot['account'])
     except (OSError, ValueError):
@@ -1407,7 +1412,7 @@ def job_upload(target=None):
     if MAC:     # a Mac on Wi-Fi often misses the console's search broadcast, so the source announces itself
         env['DT_CONSOLE_IP'] = c['host']
     t0 = time.monotonic()
-    slotreuse.invalidate_group(sess, user['id'], STATE['title'])
+    slotreuse.invalidate_group(console_dir() / 'sessions', user['id'], STATE['title'])
     p = spawn(['poc.dt_source'], env=env)
     stage('waiting_console')
     files = 0; finished = False
@@ -1686,7 +1691,7 @@ class H(BaseHTTPRequestHandler):
             if path == '/api/pair':
                 return self._send(200, {'job': start_job('pair', job_pair)})
             if path == '/api/download':
-                return self._send(200, {'job': start_job('download', lambda: job_download(body.get('reuse', True) is not False))})
+                return self._send(200, {'job': start_job('download', lambda: job_download(body.get('reuse') is True))})
             if path == '/api/choose-account':
                 choose_account(body.get('owner'))
                 return self._send(200, {'ok': True})

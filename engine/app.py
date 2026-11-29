@@ -973,9 +973,20 @@ def summarize(plog):
 RESTORE_HOURS = float(os.environ.get('SAVEGARAGE_RESTORE_HOURS', 6))
 
 
+def restorable(made, snapshot):
+    """Whether the automatic restore after a restart may pick up a download (snapshot), or a recovery made from it: made,
+    when it was downloaded or recovered (Unix time), at most RESTORE_HOURS ago and not later than now (a clock that went
+    back); not sent back since; not an earlier download used again (reused-from.txt, pull request #33)."""
+    return (0 <= time.time() - made <= RESTORE_HOURS * 3600 and not (snapshot / 'uploaded').exists()
+            and not (snapshot / 'reused-from.txt').exists())
+
+
 def restore_session(selected_session=None):
-    """After a restart, pick up the latest download so the power button doesn't have to be pressed again. Reads local files only.
-    Skips downloads already sent back or older than RESTORE_HOURS: the player may have saved new progress since."""
+    """After a restart, pick up the latest download so the power button doesn't have to be pressed again, or the recovery
+    made from one that was in use (active-recovery.txt). Reads local files only. That automatic restore skips what
+    restorable() rules out: the player may have saved new progress since; a recovery's window starts when it was made.
+    selected_session: a download ("YYYYMMDD-HHMMSS") or a recovery ("YYYYMMDD-HHMMSS/<id>") the player picked, opened
+    whatever its age (the page warns about older and already sent downloads). True once a session is restored."""
     sessions = sorted(p for p in (console_dir() / 'sessions').glob('*') if p.is_dir() and re.fullmatch(r'[0-9]{8}-[0-9]{6}', p.name))
     recovery = None
     automatic = not selected_session
@@ -986,6 +997,8 @@ def restore_session(selected_session=None):
         selected_session = source_snapshot(recovery).name
     elif not selected_session:
         recovery = resolve_recovery(active_recovery(), snapshot_history())
+        if recovery and not restorable(recovery_made(recovery), source_snapshot(recovery)):
+            recovery = None                     # too old, sent back or from a reused download: the latest download decides
         if recovery:
             selected_session = source_snapshot(recovery).name
     if selected_session:
@@ -994,11 +1007,10 @@ def restore_session(selected_session=None):
         return
     sess = sessions[-1]
     try:
-        age = time.time() - time.mktime(time.strptime(sess.name, '%Y%m%d-%H%M%S'))
+        made = time.mktime(time.strptime(sess.name, '%Y%m%d-%H%M%S'))
     except ValueError:
         return
-    if automatic and not recovery and (not 0 <= age <= RESTORE_HOURS * 3600 or (sess / 'uploaded').exists()
-                                       or (sess / 'reused-from.txt').exists()):
+    if automatic and not recovery and not restorable(made, sess):
         return
     if recovery:
         sess = recovery
@@ -1512,13 +1524,26 @@ def snapshot_history():
 
 
 def recovery_copies(original):
+    """A download's recovery copies, the newest first, by when each was made."""
     root = original / 'recoveries'
     if root.is_symlink() or not root.is_dir():
         return []
     return sorted((p for p in root.iterdir() if re.fullmatch('[0-9a-f]{24}', p.name)
                    and not p.is_symlink() and p.resolve().parent == root.resolve()
                    and (p / 'before-recovery').is_dir() and (p / 'lib').is_dir()),
-                  key=lambda p: p.stat().st_mtime_ns, reverse=True)
+                  key=recovery_made, reverse=True)
+
+
+def recovery_made(path):
+    """When a recovery copy was made (Unix time): "created" in its recovery-source.json. A copy without one, from a build
+    of pull request #34 before its merge, falls back to when its folder last changed (which a send-back changes too)."""
+    try:
+        made = json.loads((path / 'recovery-source.json').read_text('utf-8'))['created']
+        if isinstance(made, (int, float)) and not isinstance(made, bool) and math.isfinite(made):
+            return float(made)
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return path.stat().st_mtime
 
 
 def recovery_key(path):
@@ -1707,8 +1732,9 @@ def job_recover(name, selection_id, data):
             slots = [dict(recovered, modified=True, recovered=True) if s['file'] == name else dict(s) for s in STATE['slots']]
             for s in slots:
                 s['dir'] = str(final / 'dec' / s['file'])
-            (dest / 'recovery-source.json').write_text(json.dumps({
-                'from': hashlib.sha256(str(sess).encode()).hexdigest()[:24], 'slot': name}), encoding='utf-8')
+            (dest / 'recovery-source.json').write_text(json.dumps({     # created: when, for the restore window and the order
+                'from': hashlib.sha256(str(sess).encode()).hexdigest()[:24], 'slot': name, 'created': round(time.time(), 3)}),
+                encoding='utf-8')
             dest.rename(final)
             remember_recovery(final)
             CACHE.clear()
@@ -2072,7 +2098,7 @@ class H(BaseHTTPRequestHandler):
         if path == '/api/local-history':
             with LOCK:
                 history = snapshot_history()
-                recoveries = [{'id': recovery_key(copy), 'date': date, 'created': int(copy.stat().st_mtime)}
+                recoveries = [{'id': recovery_key(copy), 'date': date, 'created': int(recovery_made(copy))}
                                   for date in sorted(history, reverse=True) for copy in recovery_copies(history[date])]
                 return self._send(200, {'sessions': sorted(history, reverse=True), 'recoveries': recoveries,
                                             'sent': [k for k, p in history.items() if (p / 'uploaded').exists()]})

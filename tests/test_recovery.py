@@ -1,13 +1,58 @@
 import json
+import os
+import sqlite3
 import struct
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'engine'))
 import app
+
+CONSOLE = {'hostId': 'C0151B94DE35', 'host': '192.0.2.10', 'name': 'PS5', 'firmware': '14230000'}
+OWNER, TITLE, SLOT = '1447854c', 'PPSA01547', 'sdimg_SAVEDATASARC0001'
+
+
+def make_session(sess, image=bytes(64)):
+    """The files restore_session and job_recover read from a download: its transfer data, one story save in the library,
+    its decrypted folder and its original."""
+    saves = sess / 'lib' / 'Saves' / OWNER / TITLE
+    saves.mkdir(parents=True)
+    (saves / SLOT).write_bytes(image)
+    (sess / 'lib' / 'Transfer-Metadata').mkdir()
+    db = sqlite3.connect(str(sess / 'lib' / 'Transfer-Metadata' / 'metadata.db'))
+    db.execute('CREATE TABLE dir_entry_info_tbl (id INTEGER, path TEXT)')
+    db.execute('CREATE TABLE user_info_tbl (user_id INTEGER, user_name TEXT, login_id TEXT, online_id TEXT)')
+    db.execute('INSERT INTO dir_entry_info_tbl VALUES (111, ?)', ('/user/home/%s/savedata_prospero/%s/' % (OWNER, TITLE),))
+    db.execute('INSERT INTO user_info_tbl VALUES (?, ?, ?, ?)', (int(OWNER, 16), 'Player', '', ''))
+    db.commit()
+    db.close()
+    (sess / 'dec' / SLOT).mkdir(parents=True)
+    (sess / 'dec' / SLOT / 'SARC0001').write_bytes(b'JSAV')
+    (sess / 'orig').mkdir()
+    (sess / 'orig' / SLOT).write_bytes(image)
+
+
+def make_copy(session, name, created=None, mtime=None):
+    """A recovery copy of session (a download), made at created (Unix time; None: a copy without the time)."""
+    copy = session / 'recoveries' / name
+    make_session(copy)
+    (copy / 'before-recovery').mkdir()
+    (copy / 'before-recovery' / SLOT).write_bytes(b'old')
+    source = {'from': 'f' * 24, 'slot': SLOT}
+    if created is not None:
+        source['created'] = created
+    (copy / 'recovery-source.json').write_text(json.dumps(source))
+    if mtime is not None:
+        os.utime(copy, (mtime, mtime))
+    return copy
+
+
+def stamp(seconds_ago):
+    return time.strftime('%Y%m%d-%H%M%S', time.localtime(time.time() - seconds_ago))
 
 
 class RecoveryTests(unittest.TestCase):
@@ -146,3 +191,84 @@ class RecoveryTests(unittest.TestCase):
             self.assertIsNone(app.STATE['reuseSummary'])
             app.close_decrypted(app.STATE['selectionId'])
             self.assertEqual(app.STATE['reuseSummary'], summary)
+
+
+class RecoveryWindowTests(unittest.TestCase):
+    """After a restart the recovery in use comes back as a download does: within RESTORE_HOURS (6) of when it was made,
+    not once it was sent back, and not from a download used again (pull request #33). One the player picks opens
+    whatever its age."""
+    HOUR = 3600
+
+    def restored(self, download_age, made, picked=False, sent=False):
+        """What restore_session picks up: 'recovery', 'download' or None."""
+        with tempfile.TemporaryDirectory() as folder, patch.object(app, 'DATA', Path(folder)), \
+                patch.dict(app.STATE, {'console': CONSOLE, 'session': None, 'localEdit': False}), patch.dict(app.JOB), \
+                patch.object(app, 'damaged', return_value=None), \
+                patch.object(app, 'read_slot', side_effect=lambda name, top: {'file': name, 'inner': 'SARC0001', 'dir': str(top)}):
+            console = Path(folder) / 'consoles' / CONSOLE['hostId']
+            session = console / 'sessions' / stamp(download_age)
+            make_session(session)
+            copy = make_copy(session, 'a' * 24, made)
+            (console / 'active-recovery.txt').write_text(app.recovery_key(copy))
+            if sent:
+                (session / 'uploaded').touch()
+            app.restore_session(app.recovery_key(copy) if picked else None)
+            return {str(copy): 'recovery', str(session): 'download'}.get(app.STATE['session'])
+
+    def test_a_recovery_comes_back_within_six_hours_of_when_it_was_made(self):
+        self.assertEqual(self.restored(3 * self.HOUR, time.time() - self.HOUR), 'recovery')
+        # made from an older download (opened from the list of earlier downloads): the window starts at the recovery
+        self.assertEqual(self.restored(30 * self.HOUR, time.time() - self.HOUR), 'recovery')
+
+    def test_an_old_recovery_does_not_come_back(self):
+        self.assertIsNone(self.restored(30 * self.HOUR, time.time() - 7 * self.HOUR))
+        # nor one made later than now (a clock that went back); the latest download decides instead
+        self.assertEqual(self.restored(self.HOUR, time.time() + self.HOUR), 'download')
+        self.assertEqual(self.restored(self.HOUR, time.time() - 7 * self.HOUR), 'download')
+
+    def test_a_recovery_sent_back_does_not_come_back(self):
+        self.assertIsNone(self.restored(self.HOUR, time.time() - 60, sent=True))
+
+    def test_a_recovery_the_player_picks_opens_whatever_its_age(self):
+        self.assertEqual(self.restored(30 * self.HOUR, time.time() - 29 * self.HOUR, picked=True), 'recovery')
+
+    def test_the_recovered_copy_date_and_the_order_come_from_when_each_was_made(self):
+        with tempfile.TemporaryDirectory() as folder:
+            session = Path(folder) / stamp(60)
+            make_session(session)
+            now = time.time()
+            # the folders' times run the other way round: sending a recovery back changes its folder
+            a = make_copy(session, 'a' * 24, now - 100, mtime=now - 3000)
+            b = make_copy(session, 'b' * 24, now - 200, mtime=now - 2000)
+            c = make_copy(session, 'c' * 24, None, mtime=now - 1000)      # no time kept: its folder's
+            self.assertEqual(app.recovery_made(a), now - 100)
+            self.assertAlmostEqual(app.recovery_made(c), now - 1000, delta=1)
+            self.assertEqual(app.recovery_copies(session), [a, b, c])
+
+    def test_a_recovery_keeps_when_it_was_made_and_the_three_latest(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(app, 'DATA', Path(folder)), patch.dict(app.JOB), \
+                patch.dict(app.STATE):
+            session = Path(folder) / 'consoles' / CONSOLE['hostId'] / 'sessions' / stamp(60)
+            make_session(session)
+            now = time.time()
+            old = [make_copy(session, c * 24, now - age, mtime=now - 9000 + age) for c, age in (('a', 100), ('b', 200), ('c', 300))]
+            slot = {'file': SLOT, 'inner': 'SARC0001', 'dir': str(session / 'dec' / SLOT), 'modified': False}
+            app.STATE.update(console=CONSOLE, session=str(session), selectionId='s' * 24, user={'id': OWNER, 'name': 'Player'},
+                             title=TITLE, entryId=111, slots=[slot], localEdit=False)
+
+            def packaged(dest, recovered, folder):          # stands in for GarlicSaves' encrypt and the import
+                image = dest / 'lib' / 'Saves' / OWNER / TITLE / SLOT
+                image.write_bytes(b'recovered')
+                return image
+            with patch.object(app, 'validate_recovery'), patch.object(app, 'backup_ready', return_value=True), \
+                    patch.object(app, 'read_slot', side_effect=lambda name, top: dict(slot, dir=str(top))), \
+                    patch.object(app, 'encrypt_and_import', side_effect=packaged), patch.object(app, 'stage'), \
+                    patch.object(app, 'log'):
+                t0 = time.time()
+                app.job_recover(SLOT, 's' * 24, b'JSAV recovered')
+            new = Path(app.STATE['session'])
+            made = json.loads((new / 'recovery-source.json').read_text())['created']
+            self.assertTrue(t0 - 1 <= made <= time.time())
+            # the oldest by when it was made goes, though its folder changed last
+            self.assertEqual(app.recovery_copies(session), [new, old[0], old[1]])
+            self.assertFalse(old[2].exists())

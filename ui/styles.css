@@ -667,9 +667,10 @@ input.ip { width: 11.5rem; font-weight: 600; direction: ltr; }
 .ga-pick-nm .nm { font-weight: 600; overflow-wrap: anywhere; }
 .ga-pick-nm .sub, .ga-list .sub, .ga-prop-list .sub, .ga-ed-txt .sub { color: var(--sg-text-3); font-size: var(--sg-text-label); }
 .ga-pick-ctl { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: flex-end; gap: .5rem var(--sg-space-3); }
-.ga-sel { display: grid; gap: .2rem; font-size: var(--sg-text-label); color: var(--sg-text-2); min-width: 0; }
+.ga-sel { display: grid; grid-template-columns: minmax(0, 1fr); gap: .2rem; font-size: var(--sg-text-label); color: var(--sg-text-2); min-width: 0; max-width: 100%; }
 .ga-sel select {
-  appearance: none; -webkit-appearance: none; max-width: 100%; min-height: var(--sg-control-h-sm); padding: 0 2.2rem 0 .75rem; border-radius: var(--sg-radius-sm);
+  appearance: none; -webkit-appearance: none; width: 100%; max-width: 100%; min-height: var(--sg-control-h-sm); padding: 0 2.2rem 0 .75rem; border-radius: var(--sg-radius-sm);
+  text-overflow: ellipsis;
   border: 1px solid var(--sg-input-border); background-color: var(--sg-input-bg); color: var(--sg-text-1); font: 600 var(--sg-text-small)/1.2 var(--sg-font-text); cursor: pointer;
   background-image: linear-gradient(45deg, transparent 50%, var(--sg-text-2) 50%), linear-gradient(135deg, var(--sg-text-2) 50%, transparent 50%);
   background-position: calc(100% - 16px) 52%, calc(100% - 10px) 52%; background-size: 6px 6px; background-repeat: no-repeat;

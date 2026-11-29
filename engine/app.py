@@ -1423,12 +1423,15 @@ def job_upload(target=None):
             key = (match[1], match[3])
             if expected.get(key) != int(match[2]):
                 raise Fail('upload_incomplete')
-            if key not in completed and drain_until is not None:
-                drain_until = time.monotonic() + UPLOAD_RECEIPT_WAIT
-            completed.add(key)
-            files = len(completed)
-            if files == 1 and not closed:
-                stage('transferring', hint=None)
+            if key not in completed:
+                completed.add(key)
+                files = len(completed)
+                if closed and not (finished and files == total):
+                    if drain_until is None:     # the first file since a close with none: that close's hint goes
+                        stage('waiting_receipts', hint=None)
+                    drain_until = time.monotonic() + UPLOAD_RECEIPT_WAIT
+                elif files == 1:
+                    stage('transferring', hint=None)
             with LOCK:
                 JOB['progress'] = {'files': files, 'total': total}
         elif 'response complete cmd=0xb3' in low:

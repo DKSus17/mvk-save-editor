@@ -3,6 +3,8 @@ import json
 from pathlib import Path
 import socket
 import sys
+import threading
+import time
 from tempfile import TemporaryDirectory
 from contextlib import ExitStack
 from types import SimpleNamespace
@@ -160,6 +162,36 @@ class LocalIPv6Tests(unittest.TestCase):
                                     'response complete cmd=0xb3'])
         self.assertIn(('waiting_receipts',), [c.args for c in calls])
         self.assertEqual(calls[-1].args, ('uploaded',))
+
+    def test_a_file_after_an_empty_close_clears_its_hint(self):
+        # the PS5 closed before any file was confirmed, then the receipts came late: "The PS5 stopped before any file
+        # arrived" goes, and the job waits for the rest as after any close
+        calls = self.upload_stages(['response complete cmd=0x94', 'GFP5 file complete id=1 bytes=8 path=save0',
+                                    'GFP5 file complete id=1 bytes=8 path=save1', 'response complete cmd=0xb3'], count=2)
+        hint = next(i for i, c in enumerate(calls) if c.kwargs.get('hint') == 'upload_no_files_yet')
+        self.assertEqual((calls[hint + 1].args, calls[hint + 1].kwargs), (('waiting_receipts',), {'hint': None}))
+        self.assertEqual(calls[-1].args, ('uploaded',))
+
+    def test_the_last_file_after_an_empty_close_clears_its_hint(self):
+        calls = self.upload_stages(['response complete cmd=0xb3', 'response complete cmd=0x94',
+                                    'GFP5 file complete id=1 bytes=8 path=save0'])
+        hint = next(i for i, c in enumerate(calls) if c.kwargs.get('hint') == 'upload_no_files_yet')
+        self.assertEqual([(c.args, c.kwargs) for c in calls[hint + 1:]], [(('transferring',), {'hint': None}), (('uploaded',), {})])
+
+    def test_the_wait_after_a_late_first_file_runs_out(self):
+        gate = threading.Event()
+
+        def stream():                   # the PS5 sends nothing more after the first file
+            yield 'response complete cmd=0x94'
+            yield 'GFP5 file complete id=1 bytes=8 path=save0'
+            gate.wait(10)
+        t0 = time.monotonic()
+        try:
+            with patch.object(app, 'UPLOAD_RECEIPT_WAIT', 0.2):
+                self.upload_stages(stream(), ended=False, error='upload_incomplete', count=2)
+        finally:
+            gate.set()
+        self.assertLess(time.monotonic() - t0, 5)
 
     def test_eof_before_console_close_preserves_retry(self):
         self.upload_stages(['GFP5 file complete id=1 bytes=8 path=save0', 'response complete cmd=0xb3'],

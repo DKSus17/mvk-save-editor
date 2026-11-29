@@ -318,6 +318,15 @@ def apply(b, edits):
         except Exception as e:                       # a path that no longer exists, for example
             raise SaveError('stale_item') from e
         log += rlog
+    if edits.get('garage'):                          # vehicles and properties, garage.py's choice ({'add': [...], 'properties':
+        import garage                                # {'give': [...]}, 'experimental': bool}); before the Completion parts too
+        try:
+            b, glog = garage.apply(b, edits['garage'])
+        except SaveError:
+            raise
+        except (KeyError, ValueError, TypeError, IndexError) as e:
+            raise SaveError('bad_request') from e
+        log += glog
     if edits.get('guns'):                            # before the Completion parts: its compendium entries count there too
         import guns
         try:

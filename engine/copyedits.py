@@ -11,17 +11,21 @@ somewhere else in another save, so each edit is matched by what it is, not where
   * stats: the same stat (its base, qualifier and owner hashes), set to the same value.
   * World and Completion choices ("12:00", "full", "all", a level) and guns the other save can still take (by id) are
     copied as they are; a part that save can't take is left out.
+  * items (the Wardrobe and gear section): the entries that save can still take; what its character has already is
+    dropped, and an entry it refuses (a part for a gun it hasn't got, say) is left out with the reason.
   * Save data browser edits (raw) are not copied: they name one save's own structure.
 
-Before returning, each save's edits are applied to a copy of it (savedit.apply, nothing written). If that fails, every
-part is tried on its own and the parts that fail are left out, each with the reason.
+Before returning, each save's edits are applied to a copy of it (savedit.apply, nothing written), and for the Autosave
+the result must stay within savedit.AUTOSAVE_MAX (autosave_too_big). If that fails, every part is tried on its own and the
+parts that fail are left out, each with the reason.
 """
 import copy
+from collections import Counter
 
 import money
 import savedit
 
-PARTS = ('money', 'ammo', 'stats', 'world', 'completion', 'guns')
+PARTS = ('money', 'ammo', 'stats', 'world', 'completion', 'guns', 'items')
 
 
 def _stat_index(b):
@@ -125,10 +129,30 @@ def _guns(dst, choice, skipped):
     return out
 
 
-def _try(dst, edits):
-    """None when savedit.apply takes these edits on that save, else the refusal's code."""
+def _items(dst, choice, skipped):
+    """The entries of an items choice that save can still take."""
+    if not choice:
+        return {}
+    import items
     try:
-        savedit.apply(dst, edits)
+        entries, res = items.classify(dst, choice)
+    except money.SaveError as e:
+        skipped.append({'part': 'items', 'label': 'Items', 'why': str(e) or 'refused'})
+        return {}
+    keep = [{'owner': w, 'item': '%08x' % i, **({'gun': '%08x' % g} if g is not None else {})}
+            for (w, i, g), r in zip(entries, res) if r == 'add']
+    for why, n in sorted(Counter(r for r in res if r not in ('add', 'has')).items()):
+        skipped.append({'part': 'items', 'label': 'Items', 'why': why, 'count': n})
+    return {'add': keep} if keep else {}
+
+
+def _try(dst, edits, limit=None):
+    """None when savedit.apply takes these edits on that save (and the result stays within `limit` bytes), else the
+    refusal's code."""
+    try:
+        out, _ = savedit.apply(dst, edits)
+        if limit is not None and len(out) > limit:
+            return 'autosave_too_big'
         return None
     except money.SaveError as e:
         return str(e) or 'refused'
@@ -136,9 +160,10 @@ def _try(dst, edits):
         return type(e).__name__
 
 
-def translate(src, dst, edits):
+def translate(src, dst, edits, limit=None):
     """edits as /api/patch takes them, made on the save `src` (bytes) -> (the same edits for the save `dst`, skipped).
-    skipped: [{part, label, why}] for each edit or part left out."""
+    skipped: [{part, label, why}] for each edit or part left out. limit: the most bytes the result may have (the Autosave's
+    savedit.AUTOSAVE_MAX), or None."""
     skipped = []
     out = {'money': _money(src, dst, edits.get('money'), skipped),
            'ammo': _ammo(src, dst, edits.get('ammo'), skipped),
@@ -150,15 +175,19 @@ def translate(src, dst, edits):
     g = _guns(dst, edits.get('guns'), skipped)
     if g:
         out['guns'] = g
+    it = _items(dst, edits.get('items'), skipped)
+    if it:
+        out['items'] = it
     for c in edits.get('raw') or []:
         skipped.append({'part': 'raw', 'label': _label(c, 'Save data'), 'why': 'raw'})
-    if _try(dst, out) is None:
+    if _try(dst, out, limit) is None:
         return out, skipped
     # something doesn't fit that save: try each part on its own and leave out the ones it refuses
     pieces = [('money', i) for i in range(len(out['money']))] + [('ammo', i) for i in range(len(out['ammo']))]
     pieces += [('stats', None)] if out['stats'] else []
     pieces += [('world', k) for k in (out.get('world') or {})] + [('completion', k) for k in (out.get('completion') or {})]
     pieces += [('guns', None)] if out.get('guns') else []
+    pieces += [('items', None)] if out.get('items') else []
     bad = []
     for part, k in pieces:
         if part in ('money', 'ammo'):
@@ -167,7 +196,7 @@ def translate(src, dst, edits):
             one = {part: {k: out[part][k]}}
         else:
             one = {part: out[part]}
-        why = _try(dst, one)
+        why = _try(dst, one, limit)
         if why:
             bad.append((part, k, why))
     for part, k, why in sorted(bad, key=lambda x: (x[0], -(x[1] if isinstance(x[1], int) else 0))):
@@ -178,12 +207,12 @@ def translate(src, dst, edits):
             out[part].pop(k, None)
             skipped.append({'part': part, 'label': k, 'why': why})
         else:
-            out.pop(part, None) if part == 'guns' else out.__setitem__(part, [])
+            out.pop(part, None) if part in ('guns', 'items') else out.__setitem__(part, [])
             skipped.append({'part': part, 'label': part, 'why': why})
     for part in ('world', 'completion'):
         if part in out and not out[part]:
             out.pop(part)
-    if _try(dst, out) is not None:
+    if _try(dst, out, limit) is not None:
         raise money.SaveError('copy_failed')
     return out, skipped
 
@@ -196,4 +225,5 @@ def count(edits):
             len(v or {}) if k in ('lucia', 'jason') and isinstance(v, dict) else 1
     n += len(edits.get('completion') or {})
     n += sum(len(v or []) for v in (edits.get('guns') or {}).values())
+    n += len((edits.get('items') or {}).get('add') or [])
     return n

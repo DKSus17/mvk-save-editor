@@ -25,6 +25,11 @@ import statnames
 
 M32 = 0xffffffff
 joaat = money.joaat
+# The Autosave (sdimg_sce_sdmemory) goes back into a chives.dat of a fixed 2 MiB slot, which a re-pack without
+# compression (as GarlicSaves has done for some manual saves, about 0.4% over memory.dat) fills at about 2,088,000 bytes of
+# memory.dat. app.py refuses an Autosave edit whose memory.dat would pass AUTOSAVE_MAX (autosave_too_big); manual saves
+# have no fixed slot. research_scratch/megasave/notes/inventory.md 9.4.
+AUTOSAVE_FILE, AUTOSAVE_MAX = 'sdimg_sce_sdmemory', 2080000
 
 
 class SaveError(money.SaveError):
@@ -300,8 +305,9 @@ def _apply_ammo(txt, changes):
 
 # ---------------------------------------------------------------- whole-file
 def apply(b, edits):
-    """edits: {'money': [...], 'ammo': [...], 'stats': [...], 'guns': {...}, 'completion': {...}, 'world': {...}} applied to
-    the original file -> (bytes, log). 'guns' is guns.py's choice ({'lucia': [...], 'jason': [...]}); 'completion' holds
+    """edits: {'money': [...], 'ammo': [...], 'stats': [...], 'guns': {...}, 'items': {...}, 'completion': {...}, 'world': {...}}
+    applied to the original file -> (bytes, log). 'guns' is guns.py's choice ({'lucia': [...], 'jason': [...]}); 'items' is
+    items.py's ({'add': [{'owner', 'item', 'gun'}]}, the Wardrobe and gear section); 'completion' holds
     one choice per Completion part, 'cheats' (challenges.apply_cheats: {'cheats': 'all' | [ids], 'story_flag': bool}, or
     the older {'trackers': ...}) among them; 'world' holds world.py's time, health
     and armour, player.py's 'lucia', 'jason' and 'relationship', levels.py's 'levels', growth.py's 'growth' and fog.py's
@@ -327,6 +333,15 @@ def apply(b, edits):
         except (KeyError, ValueError, TypeError, IndexError) as e:
             raise SaveError('bad_request') from e
         log += glog
+    if edits.get('items'):                           # after the guns (a gun both add is the guns' one) and before Completion, for the compendium
+        import items
+        try:
+            b, ilog = items.apply(b, edits['items'])
+        except SaveError:
+            raise
+        except (KeyError, ValueError, TypeError, IndexError) as e:
+            raise SaveError('bad_request') from e
+        log += ilog
     comp = edits.get('completion') or {}
     if comp:
         import compendium, discovery, challenges, gyms, activities, checklist, robberies, fencing, activities2, hoops, vehicles_compendium

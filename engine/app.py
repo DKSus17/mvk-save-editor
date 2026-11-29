@@ -778,6 +778,7 @@ def read_slot(name, top):
         ammo = []
     return {'file': name, 'inner': inner, 'subtitle': sfo.get('SUBTITLE', ''), 'revision': sfo.get('SAVEDATA_REVISION', b'').hex() if isinstance(sfo.get('SAVEDATA_REVISION'), bytes) else '',
             'dir': str(top), 'account': sfo['_account'], 'items': info['items'], 'ledger': info['ledger'], 'ammo': ammo,
+            'size': len(data), 'sizeLimit': savedit.AUTOSAVE_MAX if name == savedit.AUTOSAVE_FILE else None,
             'modified': False, 'changes': [], 'applied': None}
 
 
@@ -817,11 +818,14 @@ def completion_preview(slot, body):
     compendium, which the checklist counts). Nothing is written."""
     import checklist
     c = body.get('completion') or {}
-    if not isinstance(c, dict) or not isinstance(body.get('stats') or [], list) or not isinstance(body.get('guns') or {}, dict):
-        raise ValueError('completion and guns must be objects and stats a list')
+    if not isinstance(c, dict) or not isinstance(body.get('stats') or [], list) or not isinstance(body.get('guns') or {}, dict) \
+            or not isinstance(body.get('items') or {}, dict):
+        raise ValueError('completion, guns and items must be objects and stats a list')
     edits = {'stats': body.get('stats') or [], 'completion': {k: c[k] for k in savedit.COMPLETION_KEYS if c.get(k)}}
     if body.get('guns'):
         edits['guns'] = body['guns']
+    if body.get('items'):
+        edits['items'] = body['items']
     b = slot_bytes(slot)
     try:
         nb, _ = savedit.apply(b, edits)
@@ -832,11 +836,12 @@ def completion_preview(slot, body):
                 savedit.apply(b, {'completion': {k: v}})
             except Exception:
                 failed.append(k)
-        if edits.get('guns'):
-            try:
-                savedit.apply(b, {'guns': edits['guns']})
-            except Exception:
-                failed.append('guns')
+        for part in ('guns', 'items'):
+            if edits.get(part):
+                try:
+                    savedit.apply(b, {part: edits[part]})
+                except Exception:
+                    failed.append(part)
         if edits['stats']:
             try:
                 savedit.apply(b, {'stats': edits['stats']})
@@ -880,6 +885,27 @@ def slot_guns(slot):
     return cached(('guns', slot['file']), build)
 
 
+def slot_items(slot):
+    """What each character has of the item catalogue (items.py), for the Wardrobe and gear section."""
+    def build():
+        import items
+        out = items.read(slot_bytes(slot))
+        out['sizeLimit'] = slot.get('sizeLimit')
+        return out
+    return cached(('items', slot['file']), build)
+
+
+ITEM_CATALOG = {}
+
+
+def item_catalog():
+    """The item catalogue as JSON bytes, built once."""
+    if 'b' not in ITEM_CATALOG:
+        import items
+        ITEM_CATALOG['b'] = json.dumps(items.catalog(), ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+    return ITEM_CATALOG['b']
+
+
 def slot_detail(slot):
     guns, err = slot_guns(slot)
     return {'file': slot['file'], 'featured': slot_featured(slot), 'ammo': slot.get('ammo') or [], 'weapons': slot_weapons(slot),
@@ -918,7 +944,7 @@ def summarize(plog):
         elif w == 'ammo':
             out.append({'kind': 'ammo', 'label': '%s (%s)' % (x.get('label') or x['type'] + ' ammo', 'Lucia' if x['inv'] == 0 else 'Jason'),
                         'from': x['from'], 'to': x['to']})
-        elif w in ('world', 'raw', 'completion', 'guns'):
+        elif w in ('world', 'raw', 'completion', 'guns', 'items'):
             label = str(x.get('label') or _completion_label(x))
             same = next((c for c in out if c.get('kind') == 'stat' and c['label'] == label), None)
             if same and w == 'completion':
@@ -1204,6 +1230,10 @@ def patch_edits(body):
         if not isinstance(body['guns'], dict):
             raise ValueError('guns must be an object')
         edits['guns'] = body['guns']
+    if body.get('items'):
+        if not isinstance(body['items'], dict):
+            raise ValueError('items must be an object')
+        edits['items'] = body['items']
     if body.get('raw'):
         if not isinstance(body['raw'], list):
             raise ValueError('raw must be a list')
@@ -1234,7 +1264,8 @@ def job_patch_many(items):
 
 
 def job_patch(slot_file, edits):
-    """edits: what savedit.apply takes (money, ammo, stats, guns, completion, world, raw), always applied to the original slot."""
+    """edits: what savedit.apply takes (money, ammo, stats, guns, items, completion, world, raw), always applied to the
+    original slot. An Autosave whose memory.dat would pass savedit.AUTOSAVE_MAX is refused (save_autosave_too_big)."""
     sess = Path(STATE['session'])
     slot = slot_by_file(slot_file)
     if not slot:
@@ -1247,6 +1278,9 @@ def job_patch(slot_file, edits):
         raise Fail('save_' + str(e))
     if not plog:
         raise Fail('no_change')
+    if slot['file'] == savedit.AUTOSAVE_FILE and len(data) > savedit.AUTOSAVE_MAX:
+        # the Autosave goes back into a fixed 2 MiB chives.dat; past this it may not fit a re-pack without compression
+        raise Fail('save_autosave_too_big', '%d bytes, at most %d' % (len(data), savedit.AUTOSAVE_MAX))
     mod = sess / 'mod' / Path(slot['dir']).name
     if mod.exists():
         shutil.rmtree(mod)
@@ -1522,6 +1556,19 @@ class H(BaseHTTPRequestHandler):
                     out[key], errors[key] = None, repr(e)[:200]
             out['errors'] = errors
             return self._send(200, out)
+        if path == '/api/items/catalog':               # every item the Wardrobe and gear section can add (static)
+            try:
+                return self._send(200, raw=item_catalog())
+            except Exception as e:
+                return self._send(500, {'error': 'internal', 'detail': repr(e)[:300]})
+        if path == '/api/items':                       # what each character of this save has of the catalogue
+            slot = slot_by_file((parse_qs(url.query).get('file') or [''])[0]) if STATE['session'] else None
+            if not slot:
+                return self._send(404, {'error': 'no_slot'})
+            try:
+                return self._send(200, slot_items(slot))
+            except Exception as e:
+                return self._send(500, {'error': 'internal', 'detail': repr(e)[:300]})
         if path in ('/api/slot', '/api/stats'):       # detail data for the editor
             slot = slot_by_file((parse_qs(url.query).get('file') or [''])[0]) if STATE['session'] else None
             if not slot:
@@ -1654,7 +1701,8 @@ class H(BaseHTTPRequestHandler):
                 results = {}
                 for t in to:
                     try:
-                        out, skipped = copyedits.translate(sb, slot_bytes(slot_by_file(t)), edits)
+                        out, skipped = copyedits.translate(sb, slot_bytes(slot_by_file(t)), edits,
+                                                           limit=savedit.AUTOSAVE_MAX if t == savedit.AUTOSAVE_FILE else None)
                         results[t] = {'edits': out, 'count': copyedits.count(out), 'skipped': skipped}
                     except money.SaveError as e:
                         results[t] = {'error': str(e) or 'copy_failed'}

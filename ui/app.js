@@ -23,7 +23,7 @@
     pair: ['texture-sunset-palms-1600.webp', '50% 50%'], download: ['extra-vice-city-sign-1600.webp', '40% 70%'],
     edit: ['texture-night-city-1600.webp', '50% 62%'], send: ['place-port-gellhorn-1600.webp', '30% 40%']};
   // the Edit step's sections, as round buttons: [tab, name, icon]; Overview shows Lucia, Jason and the bank
-  const SECTIONS = [['overview', 'Overview', 'gauge'], ['money', 'Money', 'cash'], ['ammo', 'Ammo', 'ammo'], ['stats', 'Stats', 'stats'],
+  const SECTIONS = [['overview', 'Overview', 'gauge'], ['money', 'Money', 'cash'], ['ammo', 'Ammo', 'ammo'], ['wardrobe', 'Wardrobe and gear', 'shirt'], ['stats', 'Stats', 'stats'],
     ['completion', 'Completion', 'checklist'], ['world', 'World', 'world'], ['all', 'All stats', 'search'], ['data', 'Save data', 'data'], ['trophies', 'Trophies', 'trophy']];
   // weapon and vehicle pictures (art/pictures.js, from the art manifests; credited in the Credits view and art/CREDITS.md)
   const ART = window.SG_ART || {weapons: {}, vehicles: {}, credits: {weapons: [], vehicles: []}};
@@ -100,9 +100,15 @@
     save_relationship_disabled: 'The game has switched the relationship off at this point in the story, so it can’t be changed.',
     save_no_vest: 'This character wears no armour and has no vest in the wardrobe to put on.',
     save_guns_layout: 'This character’s inventory doesn’t look the way Save Garage expects, so no guns are added.',
-    save_inventory_damaged: 'This character’s inventory already breaks a rule the game keeps, such as an item listed twice, so guns are left alone to keep it safe.',
-    save_item_limit: 'There isn’t room in the inventory for these guns, because Save Garage always leaves 300 slots free.',
-    save_not_offered: 'That gun can’t be added to this character. Reload the page and try again.',
+    save_inventory_damaged: 'This character’s inventory already breaks a rule the game keeps, such as an item listed twice, so it is left alone to keep it safe.',
+    save_item_limit: 'There isn’t room in the inventory for all of these. Save Garage fills a character’s inventory up to 4,422 slots, the most the game has been seen to save. Pick fewer.',
+    save_not_offered: 'That item can’t be added to this character. Reload the page and try again.',
+    save_items_layout: 'This character’s inventory doesn’t look the way Save Garage expects, so no items are added.',
+    save_gun_not_owned: 'A part or kit is for a gun this character doesn’t have. Pick the gun under Weapons too.',
+    save_no_base_kit: 'A part is for a gun with no standard kit to fit it on. Pick the gun’s standard kit too.',
+    save_guid_overflow: 'This save has no room left for new item IDs, so nothing is added.',
+    // the Autosave goes back into a fixed 2 MiB file: an edit that makes it bigger than this is refused (app.py)
+    save_autosave_too_big: 'The Autosave would get too big to send back: at most 2,080,000 bytes fit. Make these edits on a manual save instead, or add fewer items.',
     save_cheats_layout: 'This save’s cheat lists don’t look the way Save Garage expects, so they are left alone.',
     save_read_only: 'That part of the save is read-only.',
     save_not_editable: 'Only numbers and true/false values can be changed.',
@@ -151,7 +157,7 @@
   const S = {
     state: null, failures: 0, offline: false, manualView: null, consoles: null, searching: false, mainKey: '',
     slot: null, tab: 'overview', detail: {}, stats: {}, comp: {}, world: {}, sd: {}, stuntSel: {}, stuntKeys: {}, drafts: {}, sig: '', deleted: false, reviewOpen: false,
-    preview: {}, compExp: {}, keep: {},
+    preview: {}, compExp: {}, keep: {}, items: {}, catalog: null, wd: {who: 'lucia', cat: 'tops', q: '', gun: null, game: false, limit: 120},
     find: {q: '', varies: true, named: false, game: false, limit: 150}, lastJob: '', localError: null,
     restarting: null, updAuto: null, signinFor: null, lastSignin: null, copyOpen: false, copyBusy: false, copyTo: {}, sideFrom: null, stall: null};
 
@@ -239,7 +245,7 @@
     const jobKey = job.id + ':' + job.status;
     const sig = slotsSig(st);
     if (sig !== S.sig) {                         // new download: forget per-save data
-      S.sig = sig; S.detail = {}; S.stats = {}; S.comp = {}; S.world = {}; S.sd = {}; S.stuntSel = {}; S.stuntKeys = {}; S.drafts = {};
+      S.sig = sig; S.detail = {}; S.stats = {}; S.comp = {}; S.world = {}; S.sd = {}; S.stuntSel = {}; S.stuntKeys = {}; S.drafts = {}; S.items = {};
       const slots = sortedSlots(st);
       S.slot = slots.length ? slots[0].file : null;
     }
@@ -430,7 +436,7 @@
     const job = st.job || {};
     const s = slotOf(S.slot);
     const key = view === 'help' ? 'help' : [view, view === 'credits' ? flowView(st) : '', st.console?.host, st.paired, st.hasSession, S.sig, st.readyToUpload,   // Help never changes, so its open answers stay open
-      view === 'edit' ? [S.slot, S.tab, S.detail[S.slot] ? 1 : 0, S.stats[S.slot] ? 1 : 0, s?.modified, JSON.stringify(s?.applied || null)].join(',') : '',
+      view === 'edit' ? [S.slot, S.tab, S.detail[S.slot] ? 1 : 0, S.stats[S.slot] ? 1 : 0, S.items[S.slot] ? 1 : 0, S.catalog ? 1 : 0, s?.modified, JSON.stringify(s?.applied || null)].join(',') : '',
       view === 'connect' ? [S.searching, JSON.stringify(S.consoles)].join(',') : '',
       view === 'send' ? [job.kind === 'upload' && job.stage === 'uploaded', (st.slots || []).map(x => x.modified).join(''),
         (st.users || []).map(u => u.id).join(' '), S.sendTo || ''].join(',') : '',
@@ -454,7 +460,7 @@
   // a selector that finds the same control again after a re-render: its id, or its action and the data it acts on
   function focusKey(el) {
     if (el.id && !/^f[a-z0-9]{7}$/.test(el.id)) return '#' + CSS.escape(el.id);
-    const keys = ['act', 'tab', 'view', 'what', 'who', 'file', 'key', 'world', 'edit', 'feature', 'value', 'line', 'group', 'gun', 'id'];
+    const keys = ['act', 'tab', 'view', 'what', 'who', 'file', 'key', 'world', 'edit', 'feature', 'value', 'line', 'group', 'gun', 'id', 'cat', 'wdItem', 'wdGun'];
     const attrs = keys.filter(k => el.dataset[k] != null).map(k => `[data-${k.replace(/[A-Z]/g, c => '-' + c.toLowerCase())}="${CSS.escape(el.dataset[k])}"]`);
     return attrs.length ? el.tagName.toLowerCase() + attrs.join('') : null;
   }
@@ -612,7 +618,7 @@
   // the figure after the edits picked so far, once the app has worked it out
   function afterOf(s) {
     const P = S.preview[s.file], d = S.drafts[s.file];
-    if (!P?.data?.ok || P.busy || !d || (!Object.keys(checklistPicks(d.completion)).length && !Object.keys(d.stats || {}).length && !gunCount(d.guns))) return null;
+    if (!P?.data?.ok || P.busy || !d || (!Object.keys(checklistPicks(d.completion)).length && !Object.keys(d.stats || {}).length && !gunCount(d.guns) && !wdCount(d.items))) return null;
     return P.data.overall.computed;
   }
 
@@ -654,6 +660,7 @@
     if (!SECTIONS.some(([id]) => id === S.tab) || S.tab === 'overview') return panelOverview(s);
     if (S.tab === 'trophies') return panelTrophies();
     if (S.tab === 'money') return panelMoney(s);
+    if (S.tab === 'wardrobe') return S.catalog?.failed ? failed(S.catalog.failed) : S.items[s.file]?.failed ? failed(S.items[s.file].failed) : panelWardrobe(s);
     const d = S.detail[s.file];
     if (!d) return loading('Reading this save…');
     if (d.failed) return failed(d.failed);
@@ -737,8 +744,9 @@
   // ---- drafts: what the user wants each save to look like, always relative to the original save
   function seedDraft(s) {
     if (S.drafts[s.file]) return;
-    const d = {money: {}, ammo: {}, stats: {}, world: {}, raw: {}, completion: {}, guns: {}, stacksOn: {}, repairOn: {}};
+    const d = {money: {}, ammo: {}, stats: {}, world: {}, raw: {}, completion: {}, guns: {}, items: {}, stacksOn: {}, repairOn: {}};
     const a = s.applied || {};
+    for (const p of a.items?.add || []) d.items[wdKey(p.owner, p.item, p.gun)] = p;
     if (a.world) d.world = JSON.parse(JSON.stringify(a.world));
     if (a.completion) d.completion = JSON.parse(JSON.stringify(a.completion));
     if (a.guns) d.guns = JSON.parse(JSON.stringify(a.guns));
@@ -754,13 +762,14 @@
   }
 
   const rawKey = (sec, path) => sec + ':' + JSON.stringify(path);
-  const draftOf = file => S.drafts[file] || (S.drafts[file] = {money: {}, ammo: {}, stats: {}, world: {}, raw: {}, completion: {}, guns: {}, stacksOn: {}, repairOn: {}});
+  const draftOf = file => S.drafts[file] || (S.drafts[file] = {money: {}, ammo: {}, stats: {}, world: {}, raw: {}, completion: {}, guns: {}, items: {}, stacksOn: {}, repairOn: {}});
   // the bank's experimental extra stacks, ticked for this bank field ("inv:idx"); its changes then carry stacks: true
   const stacksOn = (file, key) => !!draftOf(file).stacksOn?.[key];
   // the BuckMe limit fix for this bank field: its change carries repair: true, and stays a change at the same amount
   const repairOn = (file, key) => !!draftOf(file).repairOn?.[key];
   const draftList = d => ({money: Object.values(d.money), ammo: Object.values(d.ammo), stats: Object.values(d.stats), world: {...(d.world || {})},
-                           raw: Object.values(d.raw || {}), completion: JSON.parse(JSON.stringify(d.completion || {})), guns: JSON.parse(JSON.stringify(d.guns || {}))});
+                           raw: Object.values(d.raw || {}), completion: JSON.parse(JSON.stringify(d.completion || {})), guns: JSON.parse(JSON.stringify(d.guns || {})),
+                           ...(wdCount(d.items) ? {items: {add: Object.values(d.items)}} : {})});
   // the Completion parts the 100% checklist counts, one change each
   const COMP_PARTS = ['compendium', 'discovery', 'challenges', 'gyms', 'activities', 'robberies', 'fencing', 'activities2', 'hoops', 'vehicles', 'collectibles'];
   const partCount = c => COMP_PARTS.filter(k => c && c[k]).length;
@@ -784,12 +793,13 @@
   // guns to add: {lucia: [weapon ids], jason: [...]}, each gun one change
   const gunCount = g => Object.values(g || {}).reduce((n, v) => n + (v || []).length, 0);
   const editCount = (d, file) => Object.keys(d.money).length + Object.keys(d.ammo).length + Object.keys(d.stats).length + worldCount(d.world)
-                         + Object.keys(d.raw || {}).length + compCount(d.completion, file) + gunCount(d.guns);
+                         + Object.keys(d.raw || {}).length + compCount(d.completion, file) + gunCount(d.guns) + wdCount(d.items);
   const stable = v => v && typeof v === 'object' && !Array.isArray(v) ? `{${Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',')}}` : JSON.stringify(v);
   const worldKey = w => stable(w || {});
   const gunsKey = g => stable(Object.fromEntries(Object.entries(g || {}).filter(([, v]) => (v || []).length).map(([k, v]) => [k, [...v].sort()])));
+  const itemsKey = it => (it?.add || []).map(p => wdKey(p.owner, p.item, p.gun)).sort().join(',');
   const norm = e => JSON.stringify(['money', 'ammo', 'stats'].map(k => (e?.[k] || []).map(c => [c.inv, c.idx, c.group, c.row, c.newValue]).sort())) + worldKey(e?.world)
-    + JSON.stringify((e?.raw || []).map(c => [rawKey(c.section, c.path), c.newValue]).sort()) + worldKey(e?.completion) + gunsKey(e?.guns);
+    + JSON.stringify((e?.raw || []).map(c => [rawKey(c.section, c.path), c.newValue]).sort()) + worldKey(e?.completion) + gunsKey(e?.guns) + '|' + itemsKey(e?.items);
   const dirty = s => norm(draftList(draftOf(s.file))) !== norm(s.applied);
 
   // a numeric input cell. kind: money|ammo|stat; init = value shown in the field
@@ -936,7 +946,7 @@
     const amount = kind => known.find(g => g.name === `weaponspec_thrown_${kind}_default`)?.ammo;
     const amounts = [amount('grenade'), amount('bomb')].filter(x => x != null);
     const head = `<div class="group guns"><div class="section-head"><h2>Guns</h2>${riskTag('tested')}
-        <p>Adds guns a character doesn’t have yet, each with the kit and default parts the game gives a gun you buy. Tested on a PS5: they show up in the loadout, as guns you buy do. Only guns whose parts Save Garage has seen the game write are offered, and nothing a character already has is changed. Each gun takes a few inventory slots, and ${nf.format(G?.itemReserve ?? 300)} are always left free.</p>
+        <p>Adds guns a character doesn’t have yet, each with the kit and default parts the game gives a gun you buy. Tested on a PS5: they show up in the loadout, as guns you buy do. Only guns whose parts Save Garage has seen the game write are offered, and nothing a character already has is changed. Each gun takes a few inventory slots, up to ${nf.format(G?.itemMax ?? 4422)} in all: the most the game has been seen to save.</p>
         <p>Guns come without ammo: buy some in the game, or pick some up, and refill it here next time.${amounts.length === 2 ? ` Grenades and sticky bombs come with ${nf.format(amounts[0])} and ${nf.format(amounts[1])}, as many as the game gave when they were bought.` : ''} A gun the compendium doesn’t list yet is added to it too, as the game does, which can raise STANDARD ISSUE WEAPONS and the 100% figure.</p></div>`;
     if (!G) return head + '<div class="callout">This part of the save can’t be read yet.</div></div>';
     const rows = G.characters.map(c => {
@@ -951,6 +961,7 @@
             <button class="btn small quiet" data-act="guns-none" data-who="${c.key}" ${picked.size ? '' : 'disabled'}>Clear</button></div>`;
       }
       if (c.left?.length) help += ` ${c.left.length === 1 ? '1 is' : `${nf.format(c.left.length)} are`} left alone: the character has its ammo without the weapon, which no save has shown.`;
+      if (c.items > (G.itemLimit ?? 4095)) help += ` ${esc(`More than the ${nf.format(G.itemLimit ?? 4095)} slots most saves stay under. The game itself has saved up to ${nf.format(G.itemMax ?? 4422)}, but it hasn’t been tested on a PS5.`)}`;   // a long Items array: over the usual size, not damaged
       return `<div class="field gunfield"><div class="name">${person(c.key, c.name)}<span class="help">${help}</span></div><div class="inputs">${ctl}</div></div>`;
     }).join('');
     const offered = new Set(known.map(g => g.id));       // a gun one character can't be given but the other can isn't listed
@@ -973,6 +984,320 @@
     if (all && c) all.disabled = cur.size === c.offered.length;
     if (none) none.disabled = !cur.size;
     renderPending(); renderCounts();
+  }
+
+  // ---- Wardrobe and gear: add items from the item catalogue (engine/items.py) to Lucia's or Jason's inventory. The
+  // catalogue (GET /api/items/catalog) is read once; what each character has (GET /api/items) per save. Lists show a page
+  // of rows at a time, so a category of 1,000 items never puts 1,000 rows on the page. Item names are the game's.
+  const WD_CATS = [['tops', 'Tops', 1], ['bottoms', 'Bottoms', 1], ['shoes', 'Shoes', 1], ['hats', 'Hats and masks', 1], ['glasses', 'Glasses', 1],
+    ['jewellery', 'Jewellery and watches', 1], ['underwear', 'Underwear and swimwear', 1], ['bags', 'Bags and gloves', 1], ['other', 'Other clothing', 1],
+    ['cosmetics', 'Makeup, nails and grillz'], ['piercings', 'Piercings'], ['hair', 'Hair'], ['tattoos', 'Tattoos'], ['phone', 'Phone cases and mods'],
+    ['weapons', 'Weapons'], ['gear', 'Weapon parts']];
+  // Other parts of this section plug in here, each a category of its own after Weapon parts, shown for the character picked
+  // above: {id, name, count: (s, who) => number, main: (s, who) => html}. A Garage part (vehicles, garages) goes here; its
+  // edits travel in their own draft key and edit kind, like items do. Empty for now
+  const WD_MORE = [];
+  const WD_TAG = {game: 'Game save', edited: 'Edited saves only', edition: 'Edition or bonus', story: 'Story item'};
+  const WD_LEGEND = {game: 'Seen in a game-written save.', edited: 'Only seen in edited saves: the game may drop it.', edition: 'Edition or bonus item.',
+    story: 'Story item: adding it before its mission may clash.'};
+  const WD_PAGE = 120, WD_PART = ['attachment', 'camo', 'finish'], WD_ORDER = {weapon: 0, weapon_kit: 1, attachment: 2, camo: 2, finish: 2};
+  const WD_STRIP = /^(garment_s01_|weaponmod_[a-z]+_[a-z0-9]+_|weaponkit_[a-z]+_[a-z0-9]+_|weaponspec_|phone_mod_)/;
+  let WDX = null;                                // the catalogue, indexed once it has come
+  const wdKey = (who, id, gun) => `${who}|${id}|${gun || ''}`;
+  const whoName = who => who === 'jason' ? 'Jason' : 'Lucia';
+
+  // an item's name: the game's text, else its type and numbers (garments) or its id without the prefix, else its hash
+  function wdName(e, types) {
+    if (e.t) return e.t;
+    const n = e.n || '', g = /^garment_s01_([a-z]+)_(?:fr1|mr1)_\d{3}_\d{3}$/.exec(n);
+    if (g) return types[g[1]] || g[1];
+    if (n) { const x = n.replace(WD_STRIP, '').replace(/_/g, ' '); return x.charAt(0).toUpperCase() + x.slice(1); }
+    return '0x' + e.id.toUpperCase();
+  }
+  function wdIndex() {
+    if (WDX || !S.catalog || S.catalog.failed) return WDX;
+    const C = S.catalog, byId = new Map(), byCat = {}, fits = {};
+    for (const e of C.items) {
+      e.name = wdName(e, C.types);
+      const g = /^garment_s01_[a-z]+_(?:fr1|mr1)_(\d{3})_(\d{3})$/.exec(e.n || '');
+      e.sub = g ? `${g[1]} · ${g[2]}` : e.t && e.n ? e.n : e.t ? '0x' + e.id.toUpperCase() : '';   // several Golf Clubs: the hash tells them apart
+      e.text = `${e.name} ${e.sub} ${e.n || ''} ${e.id} 0x${e.id}`.toLowerCase();
+      byId.set(e.id, e);
+      (byCat[e.cat] ||= []).push(e);
+      for (const g2 of e.g || []) (fits[g2] ||= []).push(e);
+    }
+    const rank = e => e.k === 'weapon_kit' ? (e.b ? 0 : 1) : e.k === 'camo' ? 2 : e.k === 'finish' ? 3 : 4;
+    const anon = e => !e.t && !e.n ? 1 : 0;           // items known only by their hash go after the named ones
+    for (const l of Object.values(byCat)) l.sort((a, b) => anon(a) - anon(b) || a.name.localeCompare(b.name) || a.sub.localeCompare(b.sub) || a.id.localeCompare(b.id));
+    for (const l of Object.values(fits)) l.sort((a, b) => rank(a) - rank(b) || anon(a) - anon(b) || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+    return (WDX = {byId, byCat, fits, guns: C.guns, max: C.itemMax, limit: C.itemLimit});
+  }
+  // what a character has (GET /api/items), with sets for the lookups
+  function wdChar(file, who) {
+    const c = (S.items[file]?.characters || []).find(x => x.key === who);
+    if (c && !c._have) c._have = new Set(c.have || []);
+    return c;
+  }
+  const wdPicks = (file, who) => Object.values(draftOf(file).items || {}).filter(p => p.owner === who);
+  const wdCount = items => Object.keys(items || {}).length;
+  // guns that will be there after the edit: owned, picked here as weapons, or picked on the Ammo tab
+  function wdGuns(file, who) {
+    const c = wdChar(file, who), out = new Set(Object.keys(c?.guns || {}));
+    for (const p of wdPicks(file, who)) if (WDX.byId.get(p.item)?.k === 'weapon') out.add(p.item);
+    for (const id of draftOf(file).guns?.[who] || []) out.add(id);
+    return out;
+  }
+  // gear one gun can still take: its parts, camos, finishes and editions; the base kit only while the gun lacks one
+  function wdGear(file, who, gun) {
+    const c = wdChar(file, who), have = c?.guns?.[gun], rec = WDX.guns[gun] || {};
+    const factory = new Set((rec.p || []).map(p => p[0]));
+    return (WDX.fits[gun] || []).filter(e => {
+      if (!have) return !(e.b || factory.has(e.id));        // a gun being added comes with its kit and default parts
+      if (e.k === 'weapon_kit') return e.b ? !have.base && !have.kits.includes(e.id) : !have.kits.includes(e.id);
+      return !have.parts.includes(e.id) && !(!have.base && factory.has(e.id));
+    });
+  }
+  // the items a category offers this character, without what it has already
+  function wdOffered(file, who, cat, gun) {
+    const c = wdChar(file, who), code = who === 'jason' ? 'J' : 'L';
+    if (!c || c.problem) return [];
+    if (cat === 'gear') return gun ? wdGear(file, who, gun) : [];
+    if (cat === 'weapons') return (WDX.byCat.weapons || []).filter(e => !(e.id in (c.guns || {})) && !(c.ammoOnly || []).includes(e.id));
+    return (WDX.byCat[cat] || []).filter(e => e.c.includes(code) && !c._have.has(e.id));
+  }
+  // what the list shows: the search, and with the filter on only items seen in a game-written save
+  function wdFiltered(file, who, cat, gun) {
+    const words = S.wd.q.toLowerCase().split(/\s+/).filter(Boolean);
+    let list = wdOffered(file, who, cat, gun);
+    if (S.wd.game) list = list.filter(e => e.tg[0] === 'game');
+    return words.length ? list.filter(e => words.every(w => e.text.includes(w))) : list;
+  }
+
+  // the rows and bytes the picks add, worked out as items.py lays them out (to within a few bytes a row)
+  function wdEstimate(file, who) {
+    const c = wdChar(file, who), R = S.items[file];
+    const out = {rows: 0, bytes: 0, picks: 0};
+    if (!c || c.problem || !R?.guidDigits) return out;
+    const picks = wdPicks(file, who).map(p => ({p, e: WDX.byId.get(p.item)})).filter(x => x.e)
+      .sort((a, b) => (WD_ORDER[a.e.k] ?? 3) - (WD_ORDER[b.e.k] ?? 3));
+    const dg = id => String(parseInt(id, 16)).length, n = {...c.rows}, D = c.indexDigits || {};
+    let parents = c.parents;
+    const entry = li => String(((n[li]++) * 16) | li).length;
+    const row = (li, item, slot, pd, eq = false, qty = 1) => { out.rows++; out.bytes += R.guidDigits + pd + dg(item) + dg(slot) + String(qty).length + (eq ? 4 : 5) + entry(li) + (li === 4 ? 9 : 7); };
+    const parent = () => { out.bytes += R.guidDigits + 1; return String(parents++).length; };   // a new ParentGuids entry, and its index's digits
+    const guns = {};
+    for (const [w, h] of Object.entries(c.guns || {})) guns[w] = {base: h.base, parts: new Set(h.parts), kits: new Set(h.kits), old: true};
+    for (const w of draftOf(file).guns?.[who] || []) {   // picked on the Ammo tab: guns.py adds it with its kit and default parts
+      const g = WDX.guns[w];
+      if (g && !guns[w]) guns[w] = {base: !!g.kit, parts: new Set(g.p.map(x => x[0])), kits: new Set(g.kit ? [g.kit] : [])};
+    }
+    for (const {e} of picks) {
+      const g = WDX.guns[e.id];
+      if (e.k === 'weapon') {
+        if (guns[e.id]) continue;
+        out.picks++; out.rows++;
+        out.bytes += R.guidDigits + (D.container || 2) + dg(e.id) + dg(g.u ? '1d2757a5' : '7a78c04d') + 57 + entry(3);   // 14 columns, the Items entry
+        const G = guns[e.id] = {base: false, parts: new Set(), kits: new Set()};
+        if (g.kit) {
+          const pk = parent();
+          row(1, g.kit, g.ks, pk, true);
+          G.base = true; G.kits.add(g.kit);
+          if (g.p.length) { const pp = parent(); for (const [x, sl] of g.p) { row(1, x, sl, pp, true); G.parts.add(x); } }
+        }
+        if (g.ammo) row(1, g.ammo[0], 'b0117842', D.root || 1, false, g.ammo[1]);
+        out.bytes += (g.u ? 0 : 23) + 13;                   // the history entry, the compendium entry
+      }
+    }
+    for (const {p, e} of picks) {
+      if (e.k === 'weapon') continue;
+      out.picks++;
+      if (e.k === 'weapon_kit' || WD_PART.includes(e.k)) {
+        const G = guns[p.gun];
+        if (!G) continue;
+        const slot = e.gs?.[p.gun] || e.s, pd = String(c.parents).length;
+        if (e.k === 'weapon_kit') {
+          if (G.kits.has(e.id) || (e.b && G.base)) { out.picks--; continue; }
+          row(1, e.id, slot, pd, false); G.kits.add(e.id);
+          if (e.b) { G.base = true; const rec = WDX.guns[p.gun]; if (rec?.p?.length) { const pp = parent(); for (const [x, sl] of rec.p) { row(1, x, sl, pp, true); G.parts.add(x); } } }
+          else out.bytes += 13;
+        } else {
+          if (G.parts.has(e.id)) { out.picks--; continue; }
+          if (!G.base) continue;
+          row(1, e.id, slot, pd); G.parts.add(e.id);
+        }
+        continue;
+      }
+      row(e.l, e.id, e.s, (e.cat === 'phone' ? D.phone : D.wardrobe) || 1);
+    }
+    return out;
+  }
+  // the size of the whole save after every pick (both characters), and the inventory slots this character would use
+  function wdSize(file) {
+    const R = S.items[file];
+    const add = ['lucia', 'jason'].reduce((a, w) => a + wdEstimate(file, w).bytes, 0);
+    return {add, size: (R?.size || 0) + add + (add ? 16 : 0), limit: R?.sizeLimit ?? null};
+  }
+  const kb = n => nf.format(n > 0 ? Math.max(1, Math.round(n / 1000)) : 0);
+  const mb = n => (n / 1e6).toFixed(2);              // 2,080,000 bytes is 2.08 MB
+
+  function panelWardrobe(s) {
+    const X = wdIndex(), R = S.items[s.file], W = S.wd;
+    if (!X || !R) return loading('Reading this save…');
+    const who = W.who, c = wdChar(s.file, who), d = draftOf(s.file);
+    const head = `<div class="section-head"><h2>Wardrobe and gear</h2>${riskTag('caution')}
+        <p>Adds clothing in every colour, makeup, piercings, hair, tattoos, phone mods, weapons, editions and weapon parts to Lucia’s or Jason’s inventory. Everything listed was seen in a save, most of it only in saves another tool had edited, so the game may drop some items. Nothing a character has already is added again, and nothing is worn or fitted: do that in the game.</p></div>
+      <div class="saves wd-who" role="group" aria-label="Whose inventory">${['lucia', 'jason'].map(k => {
+        const n = wdPicks(s.file, k).length;
+        return `<button class="save" data-act="wd-who" data-who="${k}" aria-pressed="${who === k}">${person(k, whoName(k))}${n ? `<span class="m fig">${nf.format(n)}</span>` : ''}</button>`;
+      }).join('')}</div>`;
+    if (!c || c.problem) return head + `<div class="callout danger">${esc(ERR['save_' + (c?.problem || 'items_layout')] || ERR.save_items_layout)}</div>`;
+    const gunsHere = [...wdGuns(s.file, who)].filter(g => (X.fits[g] || []).length).sort((a, b) => (X.byId.get(a)?.name || a).localeCompare(X.byId.get(b)?.name || b));
+    if (W.cat === 'gear' && !gunsHere.includes(W.gun)) W.gun = gunsHere[0] || null;
+    const count = cat => cat === 'gear' ? gunsHere.reduce((a, g) => a + wdGear(s.file, who, g).length, 0) : wdOffered(s.file, who, cat).length;
+    const picked = cat => wdPicks(s.file, who).filter(p => { const e = X.byId.get(p.item); return e && (e.cat === cat || (cat === 'gear' && e.cat === 'gear')); }).length;
+    let groupOpen = false;
+    const cats = WD_CATS.map(([id, name, clothing]) => {
+      const first = clothing && !groupOpen;
+      if (clothing) groupOpen = true;
+      const n = count(id), p = picked(id);
+      return `${first ? '<li class="wd-group" aria-hidden="true">Clothing</li>' : ''}<li><button class="wd-cat${clothing ? ' sub' : ''}" data-act="wd-cat" data-cat="${id}" aria-pressed="${W.cat === id}">
+        <span class="nm">${name}</span><span class="n fig">${p ? `<b>${nf.format(p)}</b> / ` : ''}${nf.format(n)}</span></button></li>`;
+    }).join('') + WD_MORE.map(m => `<li><button class="wd-cat" data-act="wd-cat" data-cat="${esc(m.id)}" aria-pressed="${W.cat === m.id}">
+        <span class="nm">${m.name}</span><span class="n fig">${nf.format(m.count(s, who))}</span></button></li>`).join('');
+    return head + `<div class="wd-sum" id="wd-sum" aria-live="polite">${wdSummary(s)}</div>
+      <div class="wd-layout"><nav aria-label="Categories"><ul class="wd-cats">${cats}</ul></nav>
+        <div class="wd-main" id="wd-main">${wdMain(s, gunsHere)}</div></div>
+      <div class="wd-foot"><div class="row"><button class="btn" data-act="wd-everything" data-who="${who}">${ic('plus')}${who === 'jason' ? 'Add everything for Jason' : 'Add everything for Lucia'}</button>
+        <button class="btn quiet" data-act="wd-clear-all" data-who="${who}" ${wdPicks(s.file, who).length ? '' : 'disabled'}>Clear all categories</button></div>
+        <p class="note">Picks every item in every category, and every part for the guns the character has or gets.</p></div>
+      <dl class="wd-legend">${Object.keys(WD_TAG).map(t => `<div><dt>${wdTag(t)}</dt><dd>${WD_LEGEND[t]}</dd></div>`).join('')}</dl>`;
+  }
+  const wdTag = t => `<span class="wd-tag wd-tag--${t}">${WD_TAG[t]}</span>`;
+
+  // the picks, the size they add and the inventory slots they use, with the limits
+  function wdSummary(s) {
+    const who = S.wd.who, c = wdChar(s.file, who), X = WDX;
+    if (!c || c.problem) return '';
+    const e = wdEstimate(s.file, who), z = wdSize(s.file), slots = c.items + e.rows;
+    const parts = [`<span class="lbl">Picked</span> <b class="fig">${nf.format(wdPicks(s.file, who).length)}</b>`,
+      z.add ? `<span class="lbl">Size</span> <b class="wd-val">${esc(`About ${kb(z.add)} KB more, ${mb(z.size)} MB in all`)}</b>` : '',
+      `<span class="lbl">Inventory slots</span> <b class="wd-val">${esc(`${nf.format(slots)} of ${nf.format(X.max)}`)}</b>`].filter(Boolean);   // words with numbers: not .fig, which runs left to right as a whole
+    const warn = [];
+    if (z.limit && z.add) warn.push(z.size > z.limit ? `<div class="callout danger">${esc(`The Autosave can hold at most ${mb(z.limit)} MB. That’s more than the Autosave can take. Pick fewer items, or add them to a manual save instead.`)}</div>`
+      : `<p class="note">${esc(`The Autosave can hold at most ${mb(z.limit)} MB.`)}</p>`);
+    if (slots > X.max) warn.push(`<div class="callout danger">${esc(`More than Save Garage adds: at most ${nf.format(X.max)} slots. Pick fewer items.`)}</div>`);
+    else if (slots > X.limit) warn.push(`<div class="callout">${esc(`More than the ${nf.format(X.limit)} slots most saves stay under. The game itself has saved up to ${nf.format(X.max)}, but it hasn’t been tested on a PS5.`)}</div>`);
+    return `<div class="wd-stats">${parts.map(p => `<span>${p}</span>`).join('')}</div>${warn.join('')}`;
+  }
+
+  // the category's tools and a page of its items
+  function wdMain(s, gunsHere) {
+    const W = S.wd, who = W.who, X = WDX, more = WD_MORE.find(m => m.id === W.cat);
+    if (more) return more.main(s, who);
+    gunsHere ||= [...wdGuns(s.file, who)].filter(g => (X.fits[g] || []).length);
+    if (W.cat === 'gear' && !gunsHere.length) return empty('This character has no guns yet. Pick some under Weapons first.', 'gun');
+    const list = wdFiltered(s.file, who, W.cat, W.gun), all = wdOffered(s.file, who, W.cat, W.gun);
+    const key = e => wdKey(who, e.id, W.cat === 'gear' ? W.gun : e.k === 'weapon_kit' ? e.g?.[0] : '');
+    const d = draftOf(s.file), c = wdChar(s.file, who);
+    const owned = W.cat === 'gear' ? 0 : W.cat === 'weapons' ? Object.keys(c.guns || {}).filter(g => X.byId.has(g)).length
+      : (X.byCat[W.cat] || []).filter(e => e.c.includes(who === 'jason' ? 'J' : 'L') && c._have.has(e.id)).length;
+    const pickedHere = list.filter(e => d.items[key(e)]).length;
+    const picker = W.cat === 'gear' ? `<label class="wd-gun"><span>Gun</span><select data-wd-gunpick>${gunsHere.map(g =>
+      `<option value="${esc(g)}" ${g === W.gun ? 'selected' : ''} data-no-i18n>${esc(X.byId.get(g)?.name || g)}</option>`).join('')}</select></label>` : '';
+    const tools = `${picker}<div class="finder wd-tools"><span class="search">${ic('search')}<input type="search" placeholder="Search this category" aria-label="Search items" value="${esc(W.q)}" data-wd-q></span>
+      <div class="row"><button class="btn small primary" data-act="wd-all" ${list.length && pickedHere < list.length ? '' : 'disabled'}>Add all in this category</button>
+        <button class="btn small quiet" data-act="wd-none" ${pickedHere ? '' : 'disabled'}>Clear</button></div>
+      <label class="toggle"><input type="checkbox" role="switch" data-wd-game ${W.game ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Only items seen in a game-written save</label></div>
+      ${owned ? `<p class="note">${esc(`${nf.format(owned)} already in the inventory.`)}</p>` : ''}`;
+    return tools + `<div id="wd-items">${all.length ? wdList(s, list) : empty('Everything in this category is already in the inventory.', 'check')}</div>`;
+  }
+  // a page of the category's items that match the search
+  function wdList(s, list) {
+    const W = S.wd, who = W.who, d = draftOf(s.file), ammoTab = new Set(d.guns?.[who] || []);
+    list ||= wdFiltered(s.file, who, W.cat, W.gun);
+    if (!list.length) return `<div class="empty"><p>No items match. Clear the search.</p></div>`;
+    const shown = list.slice(0, W.limit);
+    const rows = shown.map(e => {
+      const gun = W.cat === 'gear' ? W.gun : e.k === 'weapon_kit' ? e.g?.[0] : '';
+      const on = !!d.items[wdKey(who, e.id, gun)] || (e.k === 'weapon' && ammoTab.has(e.id));
+      const lock = e.k === 'weapon' && ammoTab.has(e.id);
+      const name = e.k === 'weapon_kit' && e.b ? 'Standard kit, with its default parts' : e.name;
+      return `<li class="${on ? 'on' : ''}"><label><input type="checkbox" data-wd-item="${esc(e.id)}" data-wd-gun="${esc(gun || '')}" data-wd-kind="${esc(e.k)}" ${on ? 'checked' : ''} ${lock ? 'disabled' : ''}>
+        ${e.k === 'weapon' ? `<span class="pic">${weaponPic(e.n, e.t)}</span>` : ''}<span class="txt"><span class="nm"${e.k === 'weapon_kit' && e.b ? '' : ' data-no-i18n'}>${esc(name)}</span>${e.sub ? `<span class="sub" data-no-i18n>${esc(e.sub)}</span>` : ''}${lock ? '<span class="sub">Picked on the Ammo tab</span>' : ''}</span>
+        <span class="tags">${e.tg.map(wdTag).join('')}</span></label></li>`;
+    }).join('');
+    return `<ul class="wd-list${W.cat === 'weapons' ? ' with-pics' : ''}">${rows}</ul>${list.length > shown.length ? `<div class="more"><button class="btn small" data-act="wd-more">${esc(`Show more (${nf.format(list.length - shown.length)} left)`)}</button></div>` : ''}`;
+  }
+
+  // a pick on or off; a part pulls in the gun's standard kit when the gun has none, and a gun taken out takes its parts along
+  function wdSet(file, who, e, gun, on) {
+    const d = draftOf(file), key = wdKey(who, e.id, gun);
+    d.items ||= {};
+    if (on) {
+      d.items[key] = {owner: who, item: e.id, ...(gun ? {gun} : {})};
+      const have = wdChar(file, who)?.guns?.[gun];
+      if (WD_PART.includes(e.k) && have && !have.base) {
+        const base = (WDX.fits[gun] || []).find(x => x.b);
+        if (base) d.items[wdKey(who, base.id, gun)] = {owner: who, item: base.id, gun};
+      }
+      return;
+    }
+    delete d.items[key];
+    const have = wdChar(file, who)?.guns;
+    if (e.k === 'weapon' && !have?.[e.id]) for (const [k, p] of Object.entries(d.items)) if (p.owner === who && p.gun === e.id) delete d.items[k];
+    if (e.k === 'weapon_kit' && e.b && have?.[gun] && !have[gun].base)
+      for (const [k, p] of Object.entries(d.items)) if (p.owner === who && p.gun === gun && WD_PART.includes(WDX.byId.get(p.item)?.k)) delete d.items[k];
+  }
+  // what one category lists (one gun's gear), or every item of every category (gear for every gun the character has or gets)
+  function wdAddAll(file, who, cat, gun) {
+    const add = (c, g, shown) => { for (const e of (shown ? wdFiltered : wdOffered)(file, who, c, g)) wdSet(file, who, e, c === 'gear' ? g : e.k === 'weapon_kit' ? e.g?.[0] : '', true); };
+    if (cat !== 'all') { add(cat, gun, true); return; }
+    add('weapons');
+    for (const g of wdGuns(file, who)) add('gear', g);
+    for (const [c] of WD_CATS) if (c !== 'weapons' && c !== 'gear') add(c);
+  }
+  // re-render the section after a change of picks; a click on a single box only touches its row and the counts
+  function wdRender(full) {
+    const s = slotOf(S.slot);
+    if (!s) return;
+    if (full) { S.mainKey = ''; renderMain(); }
+    else {
+      const sum = $('#wd-sum');
+      if (sum) sum.innerHTML = wdSummary(s);
+      for (const b of $$('.wd-who .save')) {
+        const n = wdPicks(s.file, b.dataset.who).length, m = b.querySelector('.m');
+        if (n && !m) b.insertAdjacentHTML('beforeend', `<span class="m fig">${nf.format(n)}</span>`); else if (m) { if (n) m.textContent = nf.format(n); else m.remove(); }
+      }
+    }
+    renderPending(); renderCounts();
+  }
+  // Add all and Clear act on what the list shows; Clear all categories on every pick of the character
+  function wdButtons(s) {
+    const W = S.wd, d = draftOf(s.file), list = wdFiltered(s.file, W.who, W.cat, W.gun);
+    const k = list.filter(x => d.items[wdKey(W.who, x.id, W.cat === 'gear' ? W.gun : x.k === 'weapon_kit' ? x.g?.[0] : '')]).length;
+    const all = $('[data-act="wd-all"]'), none = $('[data-act="wd-none"]'), clear = $('[data-act="wd-clear-all"]');
+    if (all) all.disabled = !list.length || k >= list.length;
+    if (none) none.disabled = !k;
+    if (clear) clear.disabled = !wdPicks(s.file, W.who).length;
+  }
+  function onWardrobe(el) {
+    const s = slotOf(S.slot), e = WDX?.byId.get(el.dataset.wdItem);
+    if (!s || !e) return;
+    wdSet(s.file, S.wd.who, e, el.dataset.wdGun || '', el.checked);
+    el.closest('li')?.classList.toggle('on', el.checked);
+    const auto = WD_PART.includes(e.k) && el.checked && wdChar(s.file, S.wd.who)?.guns?.[el.dataset.wdGun] && !wdChar(s.file, S.wd.who).guns[el.dataset.wdGun].base;
+    const unpick = !el.checked && e.k === 'weapon_kit' && e.b;
+    const full = auto || unpick || e.k === 'weapon';   // a gun in or out changes what Weapon parts offers
+    wdRender(full);
+    if (full) return;
+    for (const b of $$('.wd-cat')) {                // the picked counts beside the categories
+      const cat = b.dataset.cat, n = b.querySelector('.n');
+      if (!n) continue;
+      const p = wdPicks(s.file, S.wd.who).filter(x => WDX.byId.get(x.item)?.cat === cat).length;
+      const total = cat === 'gear' || WD_MORE.some(m => m.id === cat) ? null : wdOffered(s.file, S.wd.who, cat).length;
+      if (total != null) n.innerHTML = `${p ? `<b>${nf.format(p)}</b> / ` : ''}${nf.format(total)}`;
+    }
+    wdButtons(s);
   }
 
   // ---- featured stats
@@ -1206,12 +1531,12 @@
   function schedulePreview(file) {
     const P = S.preview[file] || (S.preview[file] = {});
     const d = draftOf(file);
-    const body = {file, stats: Object.values(d.stats), completion: checklistPicks(d.completion), guns: d.guns || {}};
+    const body = {file, stats: Object.values(d.stats), completion: checklistPicks(d.completion), guns: d.guns || {}, items: wdCount(d.items) ? {add: Object.values(d.items)} : {}};
     const sig = JSON.stringify(body);
     if (sig === P.want) return;
     P.want = sig;
     clearTimeout(P.t);
-    if (!Object.keys(body.completion).length && !Object.keys(d.stats).length && !gunCount(d.guns)) { P.data = null; P.sig = sig; P.busy = false; return; }
+    if (!Object.keys(body.completion).length && !Object.keys(d.stats).length && !gunCount(d.guns) && !wdCount(d.items)) { P.data = null; P.sig = sig; P.busy = false; return; }
     P.busy = true;
     P.t = setTimeout(async () => {
       let data;
@@ -1821,7 +2146,12 @@
       renderCounts();
       return;
     }
-    if (S.tab !== 'money' && S.tab !== 'trophies' && !S.detail[file]) {
+    if (S.tab === 'wardrobe' && (!S.catalog || !S.items[file])) {      // the catalogue once, then what this save has
+      if (!S.catalog) { try { S.catalog = await api('/api/items/catalog'); } catch (e) { S.catalog = {failed: e.code || 'request_failed'}; } }
+      if (!S.items[file]) { try { S.items[file] = await api('/api/items?file=' + encodeURIComponent(file)); } catch (e) { S.items[file] = {failed: e.code || 'request_failed'}; } }
+      S.mainKey = ''; renderMain(); return;
+    }
+    if (S.tab !== 'money' && S.tab !== 'trophies' && S.tab !== 'wardrobe' && !S.detail[file]) {
       try { S.detail[file] = await api('/api/slot?file=' + encodeURIComponent(file)); } catch (e) { S.detail[file] = {failed: e.code || 'request_failed', featured: [], ammo: []}; }
       S.mainKey = ''; renderMain(); return;
     }
@@ -1850,7 +2180,7 @@
     const n = {money: Object.keys(d.money).length, ammo: Object.keys(d.ammo).length + gunCount(d.guns), stats: 0, all: 0};
     const feat = new Set((S.detail[S.slot]?.featured || []).flatMap(f => f.entries.map(e => `${e.group}:${e.row}`)));
     const stunt = S.stuntKeys[S.slot] || new Set();
-    n.completion = compCount(d.completion, S.slot); n.world = worldCount(d.world); n.data = Object.keys(d.raw || {}).length;
+    n.completion = compCount(d.completion, S.slot); n.world = worldCount(d.world); n.data = Object.keys(d.raw || {}).length; n.wardrobe = wdCount(d.items);
     for (const k of Object.keys(d.stats)) n[stunt.has(k) ? 'completion' : feat.has(k) ? 'stats' : 'all']++;
     for (const el of $$('[data-count]')) el.textContent = n[el.dataset.count] || '';
   }
@@ -2279,6 +2609,8 @@
     }
     d.completion = {...(d.completion || {}), ...(e.completion || {})};
     for (const [who, ids] of Object.entries(e.guns || {})) d.guns[who] = [...new Set([...(d.guns[who] || []), ...ids])];
+    d.items ||= {};
+    for (const p of e.items?.add || []) d.items[wdKey(p.owner, p.item, p.gun)] = p;
   }
 
   function renderPending() {
@@ -2327,12 +2659,14 @@
       ...cheatReview(cp.cheats, S.comp[s.file]?.cheats)].filter(Boolean);
     const gunList = Object.entries(d.guns || {}).filter(([, v]) => (v || []).length)
       .map(([k, v]) => ({label: `Guns added (${k === 'lucia' ? 'Lucia' : 'Jason'})`, value: '', newValue: v.length}));
-    const list = [...Object.values(d.money), ...Object.values(d.ammo), ...gunList, ...Object.values(d.stats), ...worldList, ...Object.values(d.raw || {}), ...compList];
+    const itemList = ['lucia', 'jason'].map(k => [k, Object.values(d.items || {}).filter(p => p.owner === k).length]).filter(([, n]) => n)
+      .map(([k, n]) => ({label: k === 'lucia' ? 'Items added (Lucia)' : 'Items added (Jason)', value: '', newValue: n}));
+    const list = [...Object.values(d.money), ...Object.values(d.ammo), ...gunList, ...itemList, ...Object.values(d.stats), ...worldList, ...Object.values(d.raw || {}), ...compList];
     const html = !n && s.modified && !isDirty
       ? `<div class="sum"><span id="pending-title">Edits waiting to be sent</span><small><span data-no-i18n>${esc(missionName(s))}.</span> They were saved earlier. Send them to the PS5, or undo them on the Send back step.</small></div>
          <div class="row"><button class="btn primary" data-act="go" data-view="send">${ic('send', 1)}Go to send back</button></div>`
       : isDirty
-      ? `<div class="sum"><span id="pending-title">${n === 1 ? '1 change not saved yet' : `${n} changes not saved yet`}</span><small><span data-no-i18n>${esc(missionName(s))}.</span> Saving encrypts the save through GarlicSaves and gets it ready to send.</small></div>
+      ? `<div class="sum"><span id="pending-title">${n === 1 ? '1 change not saved yet' : `${nf.format(n)} changes not saved yet`}</span><small><span data-no-i18n>${esc(missionName(s))}.</span> Saving encrypts the save through GarlicSaves and gets it ready to send.</small></div>
          <div class="row"><button class="btn quiet" data-act="review" aria-expanded="${S.reviewOpen}">${S.reviewOpen ? 'Hide list' : 'Review'}</button>
            <button class="btn quiet" data-act="discard">Discard</button>${copyButton(st)}${saveAllButton(st, busy)}
            <button class="btn primary" data-act="save" ${busy ? 'disabled' : ''}${busy && st.job.kind === 'patch' ? ' aria-busy="true"' : ''}>${ic(busy && st.job.kind === 'patch' ? 'spinner' : 'save')}${busy && st.job.kind === 'patch' ? 'Saving…' : 'Save edits to this save'}</button></div>`
@@ -2653,6 +2987,24 @@
       S.mainKey = ''; renderMain(); renderPending(); renderCounts();
       return;
     }
+    if (a.startsWith('wd-')) {                  // Wardrobe and gear
+      const s = slotOf(S.slot), W = S.wd, d = draftOf(S.slot);
+      if (!s || !WDX) return;
+      if (a === 'wd-who') { W.who = b.dataset.who; W.limit = WD_PAGE; W.q = ''; wdRender(true); return; }
+      if (a === 'wd-cat') { W.cat = b.dataset.cat; W.limit = WD_PAGE; W.q = ''; wdRender(true); return; }
+      if (a === 'wd-more') { W.limit += WD_PAGE * 3; const m = $('#wd-items'); if (m) m.innerHTML = wdList(s); return; }
+      if (a === 'wd-all') { wdAddAll(s.file, W.who, W.cat, W.gun); wdRender(true); return; }
+      if (a === 'wd-everything') { wdAddAll(s.file, b.dataset.who, 'all'); wdRender(true); return; }
+      const drop = p => { for (const [k, x] of Object.entries(d.items || {})) if (p(x)) delete d.items[k]; };
+      if (a === 'wd-none') {
+        const ids = new Set(wdFiltered(s.file, W.who, W.cat, W.gun).map(e => e.id));
+        drop(x => x.owner === W.who && ids.has(x.item) && (W.cat !== 'gear' || x.gun === W.gun));
+        if (W.cat === 'weapons') for (const id of ids) wdSet(s.file, W.who, WDX.byId.get(id), '', false);
+      }
+      if (a === 'wd-clear-all') drop(x => x.owner === b.dataset.who);
+      wdRender(true);
+      return;
+    }
     if (a === 'sd-home') { S.sd[S.slot].cur = null; S.sd[S.slot].node = null; S.mainKey = ''; renderMain(); return; }
     if (a === 'sd-open') { sdOpen(S.slot, b.dataset.section, JSON.parse(b.dataset.path), b.dataset.label, false); return; }
     if (a === 'sd-more') { const c = S.sd[S.slot].cur; sdOpen(S.slot, c.section, c.path, null, true); return; }
@@ -2708,7 +3060,8 @@
       }
       return;
     }
-    if (a === 'reload') { const f = S.slot; delete S.detail[f]; delete S.stats[f]; delete S.comp[f]; delete S.world[f]; delete S.sd[f]; delete S.preview[f]; S.mainKey = ''; renderMain(); return; }
+    if (a === 'reload') { const f = S.slot; delete S.detail[f]; delete S.stats[f]; delete S.comp[f]; delete S.world[f]; delete S.sd[f]; delete S.preview[f]; delete S.items[f];
+      if (S.catalog?.failed) S.catalog = null; S.mainKey = ''; renderMain(); return; }
     if (a === 'more') { S.find.limit += 300; $('#allrows').innerHTML = allRows(slotOf(S.slot)); return; }
     if (a === 'review') { S.reviewOpen = !S.reviewOpen; renderPending(); return; }
     if (a === 'discard') {
@@ -2744,7 +3097,7 @@
     if (a === 'save') {
       const s = slotOf(S.slot);
       const d = draftList(draftOf(s.file));
-      const none = !d.money.length && !d.ammo.length && !d.stats.length && !Object.keys(d.world).length && !d.raw.length && !compCount(d.completion, s.file) && !gunCount(d.guns);
+      const none = !d.money.length && !d.ammo.length && !d.stats.length && !Object.keys(d.world).length && !d.raw.length && !compCount(d.completion, s.file) && !gunCount(d.guns) && !d.items?.add?.length;
       if (none && !s.modified) return;
       if (none) {
         if (confirm(T('You removed every edit for this save. Put its original back instead?'))) act('/api/restore', {}, () => { S.drafts = {}; });
@@ -2799,6 +3152,11 @@
     if (el.dataset.edit && el.type !== 'checkbox') onEdit(el);
     if (el.dataset.world) onWorld(el);
     if (el.dataset.raw && el.type !== 'checkbox') onRaw(el);
+    if (el.dataset.wdQ !== undefined) {
+      S.wd.q = el.value; S.wd.limit = WD_PAGE;
+      clearTimeout(S.wdT);
+      S.wdT = setTimeout(() => { const m = $('#wd-items'), s = slotOf(S.slot); if (m && s) { m.innerHTML = wdList(s); wdButtons(s); } }, 160);
+    }
     if (el.dataset.find === 'q') {
       S.find.q = el.value; S.find.limit = 150;
       clearTimeout(S.findT);
@@ -2809,6 +3167,9 @@
   document.addEventListener('change', e => {
     const el = e.target;
     if (el.dataset.gun && el.type === 'checkbox') onGun(el);
+    if (el.dataset.wdItem !== undefined && el.type === 'checkbox') onWardrobe(el);
+    if (el.dataset.wdGame !== undefined) { S.wd.game = el.checked; S.wd.limit = WD_PAGE; const m = $('#wd-main'), s = slotOf(S.slot); if (m && s) m.innerHTML = wdMain(s); $('[data-wd-game]')?.focus(); }
+    if (el.dataset.wdGunpick !== undefined) { S.wd.gun = el.value; S.wd.limit = WD_PAGE; S.wd.q = ''; const m = $('#wd-main'), s = slotOf(S.slot); if (m && s) m.innerHTML = wdMain(s); $('[data-wd-gunpick]')?.focus(); }
     if (el.id === 'cheat-flag') onCheatFlag(el);
     if (el.dataset.stacks && el.type === 'checkbox') onStacks(el);
     if (el.dataset.edit && el.type === 'checkbox') onEdit(el);

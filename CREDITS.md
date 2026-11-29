@@ -32,7 +32,7 @@ and issues.
 - **ShujiJaeger**: the strength, cardio and focus levels and the capacity bars
   ([HelloMoon-1/save-garage#4](https://github.com/HelloMoon-1/save-garage/issues/4),
   [#22](https://github.com/NotHGM/save-garage/pull/22)).
-- **slaysohard** (on Discord): the fully unlocked save used to research garages, clothing, properties and the bank tier.
+- **slaysohard** (on Discord): the fully unlocked save used to research garages, clothing, properties, the bank tier and the full map.
 
 ## Changes in Save Garage
 
@@ -64,7 +64,8 @@ Modified from the projects above, November 2026:
 
 - **slaysohard** (on Discord) provided a GTA VI save with nearly everything in the game unlocked: full garages with
   upgraded vehicles, every clothing item, all properties and the bank's top tier. Decrypting and studying it shows
-  where the game keeps these, which is what editing them in Save Garage builds on.
+  where the game keeps these, which is what editing them in Save Garage builds on: the Black tier's fourth money box
+  ($2,000,000), and the last 167 of the map's 889 regions, which its game-written map list holds.
 
 ## Services and assets
 

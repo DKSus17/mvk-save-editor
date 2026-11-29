@@ -663,7 +663,8 @@ def copy_to_user(sess, lib, entry_id, target):
     work.mkdir(parents=True)
     out = []
     fresh = []
-    account_cache = console_dir() / 'resigned-cache' / 'v2' / slotreuse.account_key(owner) / title / slotreuse.account_key(target) / slotreuse.account_key(account)
+    account_cache = slotreuse.cache_scope(console_dir(), 'resigned-cache', slotreuse.account_key(owner), title,
+                                         slotreuse.account_key(target), slotreuse.account_key(account))
     for i, src in enumerate(sources):
         with LOCK:
             JOB['progress'] = {'files': i, 'total': len(sources)}

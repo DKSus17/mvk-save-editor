@@ -1476,16 +1476,231 @@ def update_state():
     return u
 
 
+# ---------------- Xbox-format saves: EXPERIMENTAL, not tested on an Xbox yet (docs/API.md, "Xbox saves") ----------------
+# engine/xboxsave.py reads and writes the game's own save container. The /api/xbox/ endpoints answer this computer only,
+# send nothing anywhere (the one download, the key file, happens only when the user asks for it), and keep their files
+# in the data folder's xbox/ folder. Save Garage has no key values of its own: the user gives them (xbox_install_keys).
+import xboxsave
+
+XBOX_KEEP = 20                                  # imports kept in the data folder; the oldest go first
+XBOX_ID_RE = re.compile(r'[0-9a-f]{24}')
+XBOX_NOTE = '''GTA VI story save in the Xbox Series format, made by Save Garage {version}.
+
+EXPERIMENTAL: NOT TESTED ON AN XBOX. Keep a copy of anything you replace with it.
+
+{slot}/Save Game Data      the save: the game's ASAV container, version 2 (Xbox), "{title}"
+{slot}/Save Game Header    the 296-byte header the game keeps next to it
+
+On an Xbox the game keeps these two blobs in a connected-storage container named {slot}. There is no known way to copy
+a save to or from a retail Xbox Series console, so this is for tools that can, now or later.
+'''
+
+
+def xbox_dir():
+    return DATA / 'xbox'
+
+
+def xbox_keys():
+    """The key values the user gave (xbox/keys.json in the data folder, mode 600), or None."""
+    try:
+        return xboxsave.parse_keys((xbox_dir() / 'keys.json').read_bytes())
+    except (OSError, xboxsave.XboxSaveError):
+        return None
+
+
+def xbox_imports():
+    """The imports kept, newest first."""
+    out = []
+    for d in (xbox_dir() / 'imports').glob('*'):
+        if XBOX_ID_RE.fullmatch(d.name) and (d / 'info.json').is_file():
+            try:
+                info = json.loads((d / 'info.json').read_text('utf-8'))
+            except ValueError:
+                continue
+            out.append({k: info.get(k) for k in ('id', 'name', 'slot', 'title', 'platform', 'created')})
+    return sorted(out, key=lambda i: i.get('created') or 0, reverse=True)
+
+
+def xbox_status():
+    return {'experimental': True, 'tested': False, 'keys': xbox_keys() is not None, 'keysSource': xboxsave.KEYS_SOURCE_URL,
+            'keysSourceSha256': xboxsave.KEYS_SOURCE_SHA256, 'maxBytes': xboxsave.MAX_FILE, 'imports': xbox_imports()}
+
+
+def xbox_install_keys(data):
+    """Keep the four values of a key file the user gave, once they match xboxsave.KEYS_FINGERPRINT (nothing in the file
+    runs: the values are read as text)."""
+    keys = xboxsave.parse_keys(data)
+    xbox_dir().mkdir(parents=True, exist_ok=True)
+    write_private(xbox_dir() / 'keys.json', xboxsave.keys_json(keys))
+
+
+def xbox_fetch_keys():
+    """Only when the user asks on the page: download the published file once (HTTPS, at most 256 KiB, through the proxy
+    Save Garage uses) and keep its values when it is exactly that file. Nothing about the user or the saves goes out."""
+    try:
+        data = updater.Fetcher(G.proxy).get(xboxsave.KEYS_SOURCE_URL, xboxsave.MAX_KEY_FILE, 60, accept='text/plain')
+    except updater.UpdateError as e:
+        raise Fail('xbox_keys_download', e.code)
+    if hashlib.sha256(data).hexdigest() != xboxsave.KEYS_SOURCE_SHA256:
+        raise Fail('xbox_keys_unknown', 'the downloaded file is not the one expected')
+    xbox_install_keys(data)
+
+
+def xbox_import(data):
+    """An Xbox-format save file (the "Save Game Data" blob; a PS5 container or a GarlicSaves chives.dat holding one is read
+    the same way) -> its JSAV, kept under xbox/imports/<id> in the data folder with the container it came in, and what
+    the page shows (docs/API.md)."""
+    info = xboxsave.detect(data)
+    fmt = info.get('format')
+    if fmt == 'jsav':
+        raise Fail('xbox_already_decoded')              # open it as a local file instead
+    if fmt not in ('asav', 'slayer'):
+        raise Fail(info.get('why') or 'xbox_not_a_save')
+    if fmt == 'slayer':
+        data = xboxsave.unwrap_slayer(data)
+    jsav, h = xboxsave.decode(data, xbox_keys())
+    root = xbox_dir() / 'imports'
+    iid = secrets.token_hex(12)
+    d = root / iid
+    d.mkdir(parents=True)
+    (d / 'source.asav').write_bytes(data[:h.end])
+    (d / 'save.jsav').write_bytes(jsav)
+    menu = xboxsave.ps5_menu_fields(h)
+    out = dict(xboxsave.describe(h), id=iid, created=int(time.time()), source=fmt, experimental=True, tested=False,
+               ps5={'subtitle': menu['SUBTITLE'], 'listParam': menu['SAVEDATA_LIST_PARAM'].hex()})
+    (d / 'info.json').write_text(json.dumps(out), 'utf-8')
+    kept = sorted((p for p in root.glob('*') if XBOX_ID_RE.fullmatch(p.name)), key=lambda p: p.stat().st_mtime, reverse=True)
+    for p in kept[XBOX_KEEP:]:
+        shutil.rmtree(p, ignore_errors=True)
+    return out
+
+
+def xbox_import_dir(iid):
+    d = xbox_dir() / 'imports' / str(iid)
+    if not isinstance(iid, str) or not XBOX_ID_RE.fullmatch(iid) or not (d / 'info.json').is_file():
+        raise Fail('xbox_no_import')
+    return d
+
+
+def xbox_export_import(iid, jsav=None):
+    """An import as an Xbox "Save Game Data" blob: as it came when jsav is None or unchanged (a PS5 container converted
+    1 to 1), else jsav packed into a new container that keeps the import's header (title, slot, time, percentage)."""
+    d = xbox_import_dir(iid)
+    src = (d / 'source.asav').read_bytes()
+    if jsav is None or jsav == (d / 'save.jsav').read_bytes():
+        if xboxsave.parse_header(src).version == xboxsave.XBOX:
+            return src
+        return xboxsave.convert(src, xbox_keys(), xboxsave.XBOX)
+    return xboxsave.encode(jsav, src, xbox_keys(), xboxsave.XBOX)
+
+
+def xbox_export_slot(slot_file):
+    """A slot of the PS5 download as an Xbox "Save Game Data" blob: as the game wrote it (its container from chives.dat,
+    converted 1 to 1 and checked against the decrypted copy), or, once Save Garage edited it, the edited JSAV packed
+    into a new container that keeps the slot's header."""
+    slot = slot_by_file(slot_file) if STATE['session'] else None
+    if not slot:
+        raise Fail('no_slot')
+    chives = Path(slot['dir']) / 'chives.dat'
+    ps5 = xboxsave.unwrap_slayer(chives.read_bytes()) if chives.is_file() else None
+    if ps5 is None:
+        raise Fail('xbox_no_container')                 # GarlicSaves sent no chives.dat with this slot
+    edited = Path(STATE['session']) / 'mod' / Path(slot['dir']).name / slot['inner']
+    if slot.get('modified') and edited.is_file():
+        return xboxsave.encode(edited.read_bytes(), ps5, xbox_keys(), xboxsave.XBOX)
+    return xboxsave.convert(ps5, xbox_keys(), xboxsave.XBOX, expect=slot_bytes(slot))
+
+
+def xbox_zip(data):
+    """The two blobs of an Xbox slot's container and a note, as a zip: (bytes, file name)."""
+    import io
+    h = xboxsave.parse_header(data)
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as z:
+        z.writestr('%s/%s' % (h.slot, xboxsave.BLOB_DATA), data)
+        z.writestr('%s/%s' % (h.slot, xboxsave.BLOB_HEADER), xboxsave.save_game_header(data))
+        z.writestr('README.txt', XBOX_NOTE.format(version=VERSION, slot=h.slot, title=h.title))
+    return buf.getvalue(), '%s-xbox.zip' % h.slot
+
+
 class H(BaseHTTPRequestHandler):
     server_version = "SaveGarage"
 
     def log_message(self, *a):
         pass
 
-    def _send(self, code, obj=None, raw=None, ctype='application/json; charset=utf-8'):
+    def _send(self, code, obj=None, raw=None, ctype='application/json; charset=utf-8', headers=None):
         body = raw if raw is not None else json.dumps(obj, ensure_ascii=False).encode('utf-8')
         self.send_response(code); self.send_header('Content-Type', ctype); self.send_header('Content-Length', str(len(body)))
+        for k, v in (headers or {}).items():
+            self.send_header(k, v)
         self.send_header('Cache-Control', 'no-store'); self.end_headers(); self.wfile.write(body)
+
+    def _octets(self, n, limit=xboxsave.MAX_FILE, empty=False):
+        """The request body as raw bytes: application/octet-stream, at most limit bytes."""
+        if self.headers.get_content_type() != 'application/octet-stream' or not (0 if empty else 1) <= n <= limit:
+            raise Fail('xbox_bad_upload', 'application/octet-stream, 1 to %d bytes' % limit)
+        data = self.rfile.read(n) if n else b''
+        if len(data) != n:
+            raise Fail('xbox_bad_upload', 'the upload ended early')
+        return data
+
+    def _xbox(self, method, url, n=0):
+        """The /api/xbox/ endpoints (docs/API.md, "Xbox saves"). This computer only, whatever SAVEGARAGE_ALLOW says."""
+        path, q = url.path, parse_qs(url.query)
+        try:
+            try:
+                local = ipaddress.ip_address(self.client_address[0]).is_loopback
+            except ValueError:
+                local = False
+            if not local:
+                return self._send(403, {'error': 'forbidden'})
+            if method == 'GET' and path == '/api/xbox/status':
+                return self._send(200, xbox_status())
+            if method == 'GET' and path == '/api/xbox/jsav':          # an import's JSAV, for the local-file editor
+                d = xbox_import_dir((q.get('id') or [''])[0])
+                name = json.loads((d / 'info.json').read_text('utf-8'))['name']
+                return self._send(200, raw=(d / 'save.jsav').read_bytes(), ctype='application/octet-stream',
+                                  headers={'Content-Disposition': 'attachment; filename="%s"' % name})
+            if method == 'POST' and path == '/api/xbox/inspect':      # what a file is; no key needed, nothing kept
+                return self._send(200, xboxsave.detect(self._octets(n)))
+            if method == 'POST' and path == '/api/xbox/import':
+                return self._send(200, xbox_import(self._octets(n)))
+            if method == 'POST' and path == '/api/xbox/export':
+                if q.get('slot'):                                     # a slot of the PS5 download
+                    if JOB['status'] == 'running':
+                        raise Fail('busy')
+                    data = xbox_export_slot(q['slot'][0])
+                elif q.get('id'):                                     # an import, unchanged or with the edited JSAV
+                    data = xbox_export_import(q['id'][0], self._octets(n, empty=True) if n else None)
+                else:
+                    raise Fail('bad_request')
+                z, name = xbox_zip(data)
+                return self._send(200, raw=z, ctype='application/zip',
+                                  headers={'Content-Disposition': 'attachment; filename="%s"' % name})
+            if method == 'POST' and path == '/api/xbox/keys':
+                if self.headers.get_content_type() == 'application/octet-stream':
+                    xbox_install_keys(self._octets(n, limit=xboxsave.MAX_KEY_FILE))
+                else:
+                    body = json.loads(self.rfile.read(n) or b'{}') if 0 < n <= 4096 else {}
+                    if not isinstance(body, dict):
+                        raise Fail('bad_request')
+                    if body.get('forget') is True:
+                        (xbox_dir() / 'keys.json').unlink(missing_ok=True)
+                    elif body.get('fetch') is True:
+                        xbox_fetch_keys()
+                    else:
+                        raise Fail('bad_request')
+                return self._send(200, xbox_status())
+            return self._send(404, {'error': 'not_found'})
+        except xboxsave.XboxSaveError as e:
+            return self._send(409, {'error': e.code, 'detail': e.detail})
+        except Fail as e:
+            return self._send(409, {'error': e.code, 'detail': str(e.detail)})
+        except (KeyError, ValueError) as e:
+            return self._send(400, {'error': 'bad_request', 'detail': repr(e)[:300]})
+        except Exception as e:
+            return self._send(500, {'error': 'internal', 'detail': scrub(repr(e))[:300]})
 
     def _local_only(self):
         try:                                    # only clients from SAVEGARAGE_ALLOW networks
@@ -1505,6 +1720,8 @@ class H(BaseHTTPRequestHandler):
             return self._send(403, {'error': 'forbidden'})
         url = urlsplit(self.path)
         path = url.path
+        if path.startswith('/api/xbox/'):
+            return self._xbox('GET', url)
         if path == '/api/state':
             LAST_SEEN['t'] = time.time()
             return self._send(200, public_state())
@@ -1592,6 +1809,8 @@ class H(BaseHTTPRequestHandler):
             return self._send(403, {'error': 'forbidden'})
         try:
             n = int(self.headers.get('Content-Length') or 0)
+            if urlsplit(self.path).path.startswith('/api/xbox/'):
+                return self._xbox('POST', urlsplit(self.path), n)
             body = json.loads(self.rfile.read(n) or b'{}') if n else {}
             path = self.path.split('?')[0]
             if path == '/api/discover':

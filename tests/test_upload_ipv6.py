@@ -1,8 +1,11 @@
+import io
 import ipaddress
 import json
 from pathlib import Path
 import socket
 import sys
+import threading
+import time
 from tempfile import TemporaryDirectory
 from contextlib import ExitStack
 from types import SimpleNamespace
@@ -62,28 +65,172 @@ class LocalIPv6Tests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'could not read Windows network adapters'):
                 dt_source.local_link_local(self.sock)
 
-    def test_repeated_control_disconnects_then_data_connection(self):
-        retry = ['[tcp] connection from console', '[compat] the PS5 asked for the newer console info',
-                 '[cmd] session ended: connection closed after 0/24 bytes']
-        lines = retry * 2 + ['[data] connection from console'] + retry * 2
-        lines += ['GFP5 file complete', 'response complete cmd=0xb3', 'response complete cmd=0x94']
+    def upload_stages(self, lines, ended=True, error='upload_failed', count=1, paths=None):
         with TemporaryDirectory() as directory, ExitStack() as stack:
+            upload = Path(directory) / 'upload'
+            upload.mkdir()
+            records = [{'path': path, 'size': 8} for path in paths or ['save' + str(i) for i in range(count)]]
+            (upload / 'generated-upload-manifest.json').write_text(json.dumps({'1': {'files': records}}))
             state = {'session': directory, 'console': {'hostId': 'id', 'host': 'example', 'firmware': '0'},
-                     'title': 'test', 'user': {'name': 'example', 'id': '1'}, 'entryId': 1}
+                     'title': 'game', 'slots': [], 'user': {'name': 'example', 'id': '1'}, 'entryId': 1}
             stack.enter_context(patch.dict(app.STATE, state))
             stack.enter_context(patch.dict(app.JOB))
-            for name in ('run_tool', 'prefix_path', 'relay', 'refused_key_request', 'log'):
+            for name in ('run_tool', 'backup_ready', 'prefix_path', 'relay', 'refused_key_request', 'log'):
                 stack.enter_context(patch.object(app, name))
             stack.enter_context(patch.object(app.time, 'sleep'))
             stack.enter_context(patch.object(app, 'spawn', return_value=SimpleNamespace(stdout=lines)))
-            stages = stack.enter_context(patch.object(app, 'stage'))
-            app.job_upload()
-        calls = stages.call_args_list
-        warnings = [i for i, call in enumerate(calls) if (call.kwargs.get('hint') or {}).get('code') == 'ipv6_data_unreached']
+            stages = stack.enter_context(patch.object(app, 'stage', wraps=app.stage))
+            if ended:
+                app.job_upload()
+            else:
+                with self.assertRaises(app.Fail) as failure:
+                    app.job_upload()
+                self.assertEqual(failure.exception.code, error)
+                self.failure = failure.exception
+                self.assertFalse((Path(directory) / 'uploaded').exists())
+        return stages.call_args_list
+
+    def test_empty_control_close_waits_without_prompting_to_delete(self):
+        close = '[cmd] response complete cmd=0x94'
+        calls = self.upload_stages([close], ended=False)
+        self.assertEqual(calls[-1].args, ('waiting_console',))
+        self.assertEqual(calls[-1].kwargs, {'hint': 'upload_no_files_yet'})
+
+    def test_empty_finished_session_still_prompts_retry(self):
+        stages = self.upload_stages(['response complete cmd=0xb3', 'response complete cmd=0x94'], ended=False)
+        self.assertEqual(stages[-1].kwargs.get('hint'), 'upload_no_files_yet')
+
+    def test_reconnect_after_finished_files_keeps_receipts(self):
+        stages = self.upload_stages(['GFP5 file complete id=1 bytes=8 path=save0',
+                                    'response complete cmd=0xb3', '[tcp] connection from console',
+                                    'response complete cmd=0x94'])
+        self.assertEqual(stages[-1].args, ('uploaded',))
+
+    def test_file_activity_clears_empty_close_hint_on_retry(self):
+        lines = ['[cmd] response complete cmd=0x94', '[data] GFP5 id=1 type=0 path=save size=8',
+                 '[data] GFP5 file complete id=1 bytes=8 path=save0', '[cmd] response complete cmd=0xb3',
+                 '[cmd] response complete cmd=0x94']
+        calls = self.upload_stages(lines)
+        self.assertTrue(any(c.args == ('transferring',) and c.kwargs == {'hint': None} for c in calls))
+        self.assertEqual(calls[-1].args, ('uploaded',))
+
+    def test_repeated_control_disconnects_then_data_connection(self):
+        retry = ['[tcp] connection from console', '[compat] the PS5 asked for the newer console info',
+                 '[cmd] session ended: connection closed after 0/24 bytes']
+        lines = retry * 2 + ['[cmd] response complete cmd=0x94', '[data] connection from console'] + retry * 2
+        lines += ['GFP5 file complete id=1 bytes=8 path=save0', 'response complete cmd=0xb3', 'response complete cmd=0x94']
+        calls = self.upload_stages(lines)
+        warnings = [i for i, call in enumerate(calls) if isinstance(call.kwargs.get('hint'), dict)
+                    and call.kwargs['hint'].get('code') == 'ipv6_data_unreached']
         self.assertEqual(len(warnings), 1)
+        self.assertFalse(any(call.kwargs.get('hint') == 'upload_no_files_yet' for call in calls))
         self.assertTrue(any(call.args == ('console_connected',) and call.kwargs == {'hint': None}
                             for call in calls[warnings[0]+1:]))
         self.assertEqual(calls[-1].args, ('uploaded',))
+
+    def test_duplicate_completion_cannot_cover_a_missing_slot(self):
+        complete = 'GFP5 file complete id=1 bytes=8 path=save0'
+        self.upload_stages([complete, complete, 'response complete cmd=0xb3', 'response complete cmd=0x94'],
+                           ended=False, error='upload_incomplete', count=2)
+
+    def test_short_file_cannot_complete_transfer(self):
+        self.upload_stages(['GFP5 file complete id=1 bytes=7 path=save0'], ended=False, error='upload_incomplete')
+
+    # a PS5 path holds the user's ID in its folders: the detail, which people paste into bug reports, names the file only
+    SAVE = '/user/home/1447854d/savedata_prospero/PPSA01547/sdimg_SAVEDATASARC000%d'
+
+    def test_incomplete_detail_names_the_file_and_its_bytes(self):
+        self.upload_stages(['GFP5 file complete id=1 bytes=7 path=' + self.SAVE % 1], ended=False, error='upload_incomplete',
+                           paths=[self.SAVE % 1])
+        self.assertEqual(self.failure.detail, 'sdimg_SAVEDATASARC0001: 7 bytes arrived, 8 expected')
+        self.upload_stages(['GFP5 file complete id=1 bytes=8 path=' + self.SAVE % 9], ended=False, error='upload_incomplete',
+                           paths=[self.SAVE % 1])
+        self.assertEqual(self.failure.detail, 'sdimg_SAVEDATASARC0009: 8 bytes arrived, not one of the files sent')
+
+    def test_incomplete_detail_names_the_missing_files(self):
+        paths = [self.SAVE % i for i in range(7)]
+        self.upload_stages(['GFP5 file complete id=1 bytes=8 path=' + paths[3], 'response complete cmd=0xb3',
+                            'response complete cmd=0x94'], ended=False, error='upload_incomplete', paths=paths)
+        self.assertEqual(self.failure.detail, '1 of 7 files arrived; missing sdimg_SAVEDATASARC0000, sdimg_SAVEDATASARC0001, '
+                                              'sdimg_SAVEDATASARC0002, sdimg_SAVEDATASARC0004 and 2 more')
+        self.upload_stages(['GFP5 file complete id=1 bytes=8 path=' + paths[0], 'response complete cmd=0xb3'], ended=False,
+                           error='upload_incomplete', paths=paths[:1])
+        self.assertEqual(self.failure.detail, '1 of 1 files arrived; the PS5 didn\'t finish the transfer')
+        self.assertNotIn('1447854d', self.failure.detail)
+
+    def test_final_file_can_be_logged_after_control_closes(self):
+        calls = self.upload_stages(['GFP5 file complete id=1 bytes=8 path=save0',
+                                    'response complete cmd=0xb3', 'response complete cmd=0x94',
+                                    'GFP5 file complete id=1 bytes=8 path=save1'], count=2)
+        self.assertEqual(calls[-1].args, ('uploaded',))
+
+    def test_retry_after_partial_transfer_verifies_a_fresh_manifest(self):
+        first = ['GFP5 file complete id=1 bytes=8 path=save0', 'response complete cmd=0x94',
+                 '[tcp] connection from console']
+        last = ['GFP5 file complete id=1 bytes=8 path=save1', 'response complete cmd=0xb3',
+                'response complete cmd=0x94']
+        self.upload_stages(first + last, ended=False, error='upload_incomplete', count=2)
+        calls = self.upload_stages(first + [first[0]] + last, count=2)
+        self.assertEqual(calls[-1].args, ('uploaded',))
+
+    def test_complete_send_does_not_wait_for_receipts(self):
+        # every file and the finish are in when the PS5 closes: no "Waiting for the remaining files" (and its Cancel)
+        # during the last seconds; the page stays on "Sending your save" until "Your save is back on the PS5"
+        calls = self.upload_stages(['GFP5 file complete id=1 bytes=8 path=save0', 'GFP5 file complete id=1 bytes=8 path=save1',
+                                    'response complete cmd=0xb3', 'response complete cmd=0x94'], count=2)
+        self.assertNotIn(('waiting_receipts',), [c.args for c in calls])
+        self.assertEqual([c.args for c in calls[-2:]], [('transferring',), ('uploaded',)])
+
+    def test_close_before_the_finish_waits_for_it(self):
+        calls = self.upload_stages(['GFP5 file complete id=1 bytes=8 path=save0', 'response complete cmd=0x94',
+                                    'response complete cmd=0xb3'])
+        self.assertIn(('waiting_receipts',), [c.args for c in calls])
+        self.assertEqual(calls[-1].args, ('uploaded',))
+
+    def test_a_file_after_an_empty_close_clears_its_hint(self):
+        # the PS5 closed before any file was confirmed, then the receipts came late: "The PS5 stopped before any file
+        # arrived" goes, and the job waits for the rest as after any close
+        calls = self.upload_stages(['response complete cmd=0x94', 'GFP5 file complete id=1 bytes=8 path=save0',
+                                    'GFP5 file complete id=1 bytes=8 path=save1', 'response complete cmd=0xb3'], count=2)
+        hint = next(i for i, c in enumerate(calls) if c.kwargs.get('hint') == 'upload_no_files_yet')
+        self.assertEqual((calls[hint + 1].args, calls[hint + 1].kwargs), (('waiting_receipts',), {'hint': None}))
+        self.assertEqual(calls[-1].args, ('uploaded',))
+
+    def test_the_last_file_after_an_empty_close_clears_its_hint(self):
+        calls = self.upload_stages(['response complete cmd=0xb3', 'response complete cmd=0x94',
+                                    'GFP5 file complete id=1 bytes=8 path=save0'])
+        hint = next(i for i, c in enumerate(calls) if c.kwargs.get('hint') == 'upload_no_files_yet')
+        self.assertEqual([(c.args, c.kwargs) for c in calls[hint + 1:]], [(('transferring',), {'hint': None}), (('uploaded',), {})])
+
+    def test_the_wait_after_a_late_first_file_runs_out(self):
+        gate = threading.Event()
+
+        def stream():                   # the PS5 sends nothing more after the first file
+            yield 'response complete cmd=0x94'
+            yield 'GFP5 file complete id=1 bytes=8 path=save0'
+            gate.wait(10)
+        t0 = time.monotonic()
+        try:
+            with patch.object(app, 'UPLOAD_RECEIPT_WAIT', 0.2):
+                self.upload_stages(stream(), ended=False, error='upload_incomplete', count=2)
+        finally:
+            gate.set()
+        self.assertLess(time.monotonic() - t0, 5)
+
+    def test_eof_before_console_close_preserves_retry(self):
+        self.upload_stages(['GFP5 file complete id=1 bytes=8 path=save0', 'response complete cmd=0xb3'],
+                           ended=False, error='upload_incomplete')
+
+    def test_quit_waits_for_the_last_receipts(self):
+        # the PS5 is still getting the last files: closing Save Garage now would cut them off
+        h = app.H.__new__(app.H)
+        h.client_address, h.path, h.command, h.request_version = ('127.0.0.1', 50000), '/api/quit', 'POST', 'HTTP/1.1'
+        h.requestline, h.headers = 'POST /api/quit HTTP/1.1', {'Host': 'localhost', 'Content-Length': '0'}
+        h.rfile, h.wfile = io.BytesIO(), io.BytesIO()
+        with patch.dict(app.JOB, status='running', stage='waiting_receipts'), patch.object(app.threading, 'Thread') as exit_later:
+            h.do_POST()
+        self.assertIn(b'"error": "busy"', h.wfile.getvalue())
+        exit_later.assert_not_called()
 
     def test_unknown_interface_and_unrelated_messages(self):
         with patch('psutil.net_if_addrs', return_value={}):

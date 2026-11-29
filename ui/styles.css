@@ -874,6 +874,11 @@ details.sr h4 { margin: var(--sg-space-5) 0 var(--sg-space-2); font-size: calc(v
 .cheat-acts { display: grid; gap: var(--sg-space-3); justify-items: start; margin-bottom: var(--sg-space-5); }
 .cheat-opt { display: grid; gap: .1rem; max-width: 64ch; }
 .cheat-opt .help { padding-inline-start: 3.45rem; font-size: var(--sg-text-small); color: var(--sg-text-2); }   /* under the label, past the switch */
+/* an option with its explanation under it, past the switch: Download's "Use an earlier download again" (pull request #33) */
+.opt { display: grid; gap: .1rem; max-width: 64ch; }
+.opt .help { padding-inline-start: 3.45rem; font-size: var(--sg-text-small); color: var(--sg-text-2); }
+.callout.reused { margin: calc(-1 * var(--sg-space-3)) 0 var(--sg-space-5); }
+.when { font-variant-numeric: tabular-nums; unicode-bidi: isolate; }
 .cheats-part > .callout { margin-bottom: var(--sg-space-4); }
 .cheat-how { margin-bottom: var(--sg-space-3); }
 .cheat-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: var(--sg-space-3); margin: 0; padding: 0; list-style: none; }
@@ -1033,7 +1038,7 @@ details.sr h4 { margin: var(--sg-space-5) 0 var(--sg-space-2); font-size: calc(v
 .credit-list .by em { font-style: normal; color: var(--sg-text-2); }
 
 /* ================================================================ help: answers for each step, built in (issue #31) */
-.help { display: grid; gap: var(--sg-space-6); align-items: start; }
+div.help { display: grid; gap: var(--sg-space-6); align-items: start; }   /* the Help view; a p or span .help is an option's explanation */
 .help-toc ol { display: flex; flex-wrap: wrap; gap: var(--sg-space-2); margin: 0; padding: 0; list-style: none; }
 .help-toc a {
   display: inline-flex; align-items: center; gap: .55rem; min-height: var(--sg-control-h-sm); padding-block: .3rem; padding-inline: .55rem .95rem; border-radius: var(--sg-radius-pill);
@@ -1098,7 +1103,7 @@ details.sr h4 { margin: var(--sg-space-5) 0 var(--sg-space-2); font-size: calc(v
 .callout.stall ol + div { margin-top: .5rem; }
 .callout.stall li::marker { color: var(--sg-sign-yellow-text); font-weight: 600; font-variant-numeric: tabular-nums; }
 @media (min-width: 1100px) {
-  .help { grid-template-columns: 17rem minmax(0, 1fr); gap: var(--sg-space-7); }
+  div.help { grid-template-columns: 17rem minmax(0, 1fr); gap: var(--sg-space-7); }
   .help-toc { position: sticky; top: var(--sg-space-5); }
   .help-toc ol { flex-direction: column; }
   .help-toc a { display: flex; }
@@ -1192,4 +1197,102 @@ details.sr h4 { margin: var(--sg-space-5) 0 var(--sg-space-2); font-size: calc(v
   main.is-entering { animation: none; }
   .callout.stall { animation: none; }
   .qa > summary .icon { transition: none; }
+}
+
+/* ================================================================ saves on this computer (pull request #34): the downloads
+   as dated cards (a porthole, what it is in a label, its date in display type, its tags), then a decrypted file or folder
+   from disk behind styled buttons; the file being edited on its own, and an edited file on its way into a save */
+.local-picker { display: grid; gap: var(--sg-space-4); min-width: 0; }
+.local-picker > * { margin: 0; min-width: 0; }
+.lp-head { display: grid; gap: .4rem; }
+.local-recent { display: grid; gap: var(--sg-space-3); min-width: 0; }
+.dl-list { display: grid; gap: var(--sg-space-2); margin: 0; padding: 0; list-style: none; min-width: 0; }
+.dl-list > li { display: grid; gap: var(--sg-space-2); min-width: 0; }
+.dl-card {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--sg-space-4); width: 100%; min-height: 4rem;
+  padding: .7rem 1rem; text-align: start; border-radius: var(--sg-radius-md); border: 1px solid var(--sg-line-2); background: var(--sg-surface-2);
+  color: var(--sg-text-1); font: inherit; cursor: pointer;
+  transition: border-color var(--sg-dur-fast) var(--sg-ease-out), background-color var(--sg-dur-fast) var(--sg-ease-out), transform var(--sg-dur-instant) var(--sg-ease-out);
+}
+.dl-card .porthole { width: 2.75rem; height: 2.75rem; color: var(--sg-text-2); }
+.dl-card .porthole .icon { width: 1.25rem; height: 1.25rem; }
+.dl-card > .icon { color: var(--sg-text-3); }
+.dl-text { display: grid; gap: .15rem; min-width: 0; }
+.dl-title { font-size: var(--sg-text-label); color: var(--sg-text-3); }
+.dl-text > .when { font: var(--sg-display-weight) calc(var(--sg-display-scale) * 1.125rem)/1.15 var(--sg-font-display); font-stretch: var(--sg-display-stretch); overflow-wrap: anywhere; }
+.dl-sub { font-size: var(--sg-text-small); color: var(--sg-text-2); }
+.dl-tags { display: flex; flex-wrap: wrap; gap: .2rem .9rem; margin-top: .15rem; }
+.dl-tag { display: inline-flex; align-items: center; gap: .4rem; font-size: var(--sg-text-label); color: var(--sg-text-2); }
+.dl-tag.sent { color: var(--sg-sign-yellow-text); }
+.dl-tag.sent::before, .dl-tag.now::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--sg-wait); }
+.dl-tag.now { color: var(--sg-text-accent); }
+.dl-tag.now::before { background: var(--sg-accent-solid); box-shadow: 0 0 6px var(--sg-coral); }
+@media (hover: hover) and (pointer: fine) { .dl-card:hover:not(:disabled) { border-color: rgb(255 255 255 / .32); background: var(--sg-surface-3); } }
+.dl-card:active:not(:disabled) { transform: scale(var(--sg-press)); }
+.dl-card:disabled { cursor: default; background: var(--sg-surface-1); }
+.dl-slots:empty { display: none; }
+.dl-slots { display: grid; gap: var(--sg-space-2); padding-inline-start: calc(2.75rem + var(--sg-space-4) + 1rem); }
+.saves.wrap { flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; }
+.dl-more > summary {
+  display: inline-flex; align-items: center; gap: .55rem; min-height: var(--sg-control-h); cursor: pointer; list-style: none; border-radius: var(--sg-radius-sm);
+  font-weight: 600; color: var(--sg-text-2);
+}
+.dl-more > summary::-webkit-details-marker { display: none; }
+.dl-more > summary::before {
+  content: ""; flex: none; width: .5rem; height: .5rem; margin-inline: .15rem .2rem; border-inline-end: 2px solid var(--sg-text-accent); border-bottom: 2px solid var(--sg-text-accent);
+  transform: rotate(-45deg); transition: transform var(--sg-dur-base) var(--sg-ease-out);
+}
+[dir="rtl"] .dl-more > summary::before { transform: rotate(45deg); }
+.dl-more[open] > summary::before { transform: rotate(45deg); }
+.dl-more .n, .other-save .n { color: var(--sg-text-3); font-weight: 400; font-variant-numeric: tabular-nums; }
+@media (hover: hover) and (pointer: fine) { .dl-more > summary:hover { color: var(--sg-text-1); } }
+/* a decrypted file or folder from disk: real file inputs, hidden behind buttons that take their focus ring */
+.file-pick {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sg-space-3) var(--sg-space-4); align-items: center;
+  padding: var(--sg-space-4); border-radius: var(--sg-radius-md); border: 1px dashed var(--sg-line-control);
+}
+.file-pick > .porthole { width: 2.75rem; height: 2.75rem; }
+.file-pick > .porthole .icon { width: 1.25rem; height: 1.25rem; }
+.fp-text { display: grid; gap: .2rem; min-width: 0; }
+.fp-text strong { font-weight: 600; }
+.fp-acts, .fp-slots { grid-column: 2; min-width: 0; }
+.fp-slots { display: grid; gap: var(--sg-space-2); }
+.fp-slots:empty { display: none; }
+.file-btn { position: relative; }
+.file-btn input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.file-btn:focus-within { outline: 2px solid var(--sg-focus); outline-offset: 3px; }
+.file-btn:has(input:disabled) { opacity: .42; cursor: not-allowed; }
+/* "Open another save", under the saves: a quiet line that opens the picker */
+.other-save { margin: calc(-1 * var(--sg-space-3)) 0 var(--sg-space-5); }
+.other-save > summary {
+  display: inline-flex; align-items: center; gap: .45rem; min-height: var(--sg-control-h); cursor: pointer; list-style: none; border-radius: var(--sg-radius-sm);
+  color: var(--sg-text-2); font-size: var(--sg-text-small); font-weight: 600;
+}
+.other-save > summary::-webkit-details-marker { display: none; }
+.other-save > summary .icon { width: 1rem; height: 1rem; transition: transform var(--sg-dur-base) var(--sg-ease-out); }
+.other-save[open] > summary .icon { transform: rotate(180deg); color: var(--sg-text-accent); }
+@media (hover: hover) and (pointer: fine) { .other-save > summary:hover { color: var(--sg-text-1); } }
+.other-save > .local-picker { margin-top: var(--sg-space-2); }
+/* a file being edited on its own, and an edited file on its way into a save of the open download */
+.local-file, .return-file { display: grid; gap: var(--sg-space-3); margin: calc(-1 * var(--sg-space-3)) 0 var(--sg-space-5); }
+.local-file > *, .return-file > * { margin: 0; min-width: 0; }
+.return-file { border-color: rgb(253 93 98 / .45); }
+.from-to { display: grid; gap: .35rem; margin: 0; }
+.from-to > div { display: grid; grid-template-columns: minmax(6rem, max-content) minmax(0, 1fr); gap: .1rem var(--sg-space-4); }
+.from-to dt { color: var(--sg-text-3); font-size: var(--sg-text-small); }
+.from-to dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.return-note { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem var(--sg-space-4); }
+.return-note > span { flex: 1 1 20rem; }
+.callout.recovered, .callout.snapshot { margin: calc(-1 * var(--sg-space-3)) 0 var(--sg-space-5); }
+.stack > .callout.snapshot { margin: 0; }
+@media (max-width: 600px) {
+  .dl-card { gap: var(--sg-space-3); padding: .65rem .8rem; }
+  .file-pick { grid-template-columns: minmax(0, 1fr); }
+  .file-pick > .porthole { display: none; }
+  .fp-acts, .fp-slots { grid-column: 1; }
+  .dl-slots { padding-inline-start: 0; }
+  .from-to > div { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dl-more > summary::before, .other-save > summary .icon { transition: none; }
 }

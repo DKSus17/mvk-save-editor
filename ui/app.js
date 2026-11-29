@@ -107,6 +107,9 @@
     save_gun_not_owned: 'A part or kit is for a gun this character doesn’t have. Pick the gun under Weapons too.',
     save_no_base_kit: 'A part is for a gun with no standard kit to fit it on. Pick the gun’s standard kit too.',
     save_guid_overflow: 'This save has no room left for new item IDs, so nothing is added.',
+    // the Garage (garage.py): the page keeps to both, so these come only from a save that changed in between
+    save_vehicle_limit: 'More than the 40 vehicles the phone lists. Pick fewer cars.',
+    save_no_free_spot: 'No free spot. Give a garage under Garages and properties first.',
     // the Autosave goes back into a fixed 2 MiB file: an edit that makes it bigger than this is refused (app.py)
     save_autosave_too_big: 'The Autosave would get too big to send back: at most 2,080,000 bytes fit. Make these edits on a manual save instead, or add fewer items.',
     save_cheats_layout: 'This save’s cheat lists don’t look the way Save Garage expects, so they are left alone.',

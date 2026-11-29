@@ -801,16 +801,18 @@ def cached(key, fn):
     return CACHE[k]
 
 
-def completion_readers(b):
-    """(key, reader) for every part of the Completion tab."""
+def completion_readers(b, parts=None):
+    """(key, reader) for every part of the Completion tab. The checklist comes last: run in order with parts = the dict
+    the results go into, it checks each line against the other parts' items (itemsAgree) without reading them again."""
     import compendium, discovery, challenges, gyms, activities, checklist, tasks, gangs, robberies, fencing, activities2, hoops, vehicles_compendium
     import collectibles2 as collectibles
     return [('stunts', lambda: savedit.stunts(savedit.section(b, money.SEC_STAT))), ('compendium', lambda: compendium.read(b)),
             ('discovery', lambda: discovery.read(b)), ('challenges', lambda: challenges.read(b)), ('gyms', lambda: gyms.read(b)),
-            ('activities', lambda: activities.read(b)), ('checklist', lambda: checklist.read(b)), ('tasks', lambda: tasks.read(b)),
+            ('activities', lambda: activities.read(b)), ('tasks', lambda: tasks.read(b)),
             ('gangs', lambda: gangs.read(b)), ('robberies', lambda: robberies.read(b)), ('fencing', lambda: fencing.read(b)),
             ('activities2', lambda: activities2.read(b)), ('hoops', lambda: hoops.read(b)), ('vehicles', lambda: vehicles_compendium.read(b)),
-            ('collectibles', lambda: collectibles.read(b)), ('cheats', lambda: challenges.read_cheats(b))]
+            ('collectibles', lambda: collectibles.read(b)), ('cheats', lambda: challenges.read_cheats(b)),
+            ('checklist', lambda: checklist.read(b, parts=parts))]
 
 
 def completion_preview(slot, body):
@@ -848,7 +850,7 @@ def completion_preview(slot, body):
             except Exception:
                 failed.append('stats')
         return {'ok': False, 'failed': failed, 'detail': repr(e)[:200]}
-    r = checklist.read(nb)
+    r = checklist.read(nb, items=False)
     return {'ok': True, 'overall': r['overall'],
             'lines': [{'key': l['key'], 'value': l.get('value'), 'of': l.get('of'), 'percent': l.get('percent'), 'done': l.get('done')} for l in r['lines']]}
 
@@ -1549,7 +1551,7 @@ class H(BaseHTTPRequestHandler):
                 return self._send(500, {'error': 'internal', 'detail': repr(e)[:300]})
             # each part on its own: one a save can't show yet (an early save lacks some records) leaves the rest working
             out, errors = {}, {}
-            for key, fn in completion_readers(b):
+            for key, fn in completion_readers(b, out):
                 try:
                     out[key] = fn()
                 except Exception as e:

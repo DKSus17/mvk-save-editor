@@ -18,8 +18,9 @@ The whole app state, polled about once a second by the UI.
   "slots": [{
     "file": "sdimg_SAVEDATASARC0001",                 // or sdimg_sce_sdmemory, the autosave
     "subtitle": "Mission name",
-    "items": [{"inv": 0, "idx": 384, "kind": "bank", "value": 85000, "max": 223844, "maxStacks": 8723844, "spendable": 85000,
-               "stuck": 0, "boxMax": 223844, "stacks": 0, "stackCap": 100, "foreignBoxes": 0, "extraLimit": 0}],
+    "items": [{"inv": 0, "idx": 384, "kind": "bank", "value": 85000, "max": 500000, "maxStacks": 9000000, "spendable": 85000,
+               "stuck": 0, "boxMax": 500000, "stacks": 0, "stackCap": 100, "foreignBoxes": 0, "extraLimit": 0,
+               "tier": "gold", "extraRows": 0}],
     "ammo": [{"inv": 0, "idx": 120, "type": "rifle", "label": "Assault rifle ammo", "value": 280, "full": 300, "max": 300}],
     "size": 1303232,                                  // the decrypted save's bytes (memory.dat or SARC000n)
     "sizeLimit": 2080000 | null,                      // the Autosave's limit (null for a manual save): see below
@@ -55,7 +56,13 @@ slot, so `sizeLimit` is `null` for them.
 
 Editor data for one save: featured stats with the exact rows to edit, ammo and the weapons each character carries.
 For the bank, `max` is what the bank's own money boxes hold at this point in the story, which shops spend from; an edit
-goes no higher unless it asks for the extra stacks (`stacks`, under `/api/patch` below). `maxStacks` is the limit with
+goes no higher unless it asks for the extra stacks (`stacks`, under `/api/patch` below). The game adds one own box per
+BuckMe tier, and `tier` names the highest the save has: `standard` ($15,000), `silver` ($100,000), `gold` ($500,000)
+or `black` ($2,000,000, the game's own top limit: 15,000 + 85,000 + 400,000 + 1,500,000, one money row in each box).
+The game spends only a box's first row; `extraRows` counts the rows after it under the own boxes other than the
+$85,000 box (third-party editors put hundreds under the Black box, which BuckMe shows as a $1,000,000,000 limit). Any
+bank edit empties them, so setting the bank to `max` makes it all spendable, and no stacks are ever added there.
+`maxStacks` is the limit with
 them: a $85,000 stack under the bank's $85,000 box for every inventory slot left above the 300 kept free, at most
 `stackCap` (100) stacks in all, and equal to `max` when the save has no $85,000 box yet. The stacks are experimental
 and may not be spendable (issue #8), and thousands of them made the game nearly freeze whenever it paid (issue #21);
@@ -157,6 +164,52 @@ Everything the Completion tab shows, one key per part: `stunts`, `compendium`, `
 `vehicles`, `collectibles` and `cheats`. A part a save can't show yet (an early save lacks some records) is `null`, and
 `errors` says why, so the other parts still work.
 
+Each checklist line also says whether the item data behind it agrees with it, so a line set on its own (by a
+third-party editor, the stats editor or a counter-only edit) doesn't pass for a played one: `itemsAgree` is `true`
+when the records, map flags, per-item rows or lists the line's module reads support its counter or percentage,
+`false` when they contradict it, and `null` when no reader can tell (card sets, WAiNK, flamingos and playlists, or a
+part the save can't show). `itemsSource` names the part that was read (`tasks`, `robberies`, `activities2`, …) and
+`itemsDetail` holds the numbers compared, for example `{"counter": 397, "completed": 34}` for stunts or
+`{"counter": 22, "typesMin": 2, "typesMax": 2, "locationsConsistent": true}` for bank jobs. `checklist.items` sums
+them up: `{"agree": 15, "disagree": ["gangs", "bankjobs", …], "unknown": ["cardsets", …]}`. The checks hold in every
+game-written save; the optional tasks counter may lag behind its records (the game recounts it when a task completes)
+but not lead them. `/api/preview` leaves them out.
+
+In `activities2`, the shooting-range and race-challenge lines read the game's medal scale, `highestmedal` 0 none,
+1 passed, 2 bronze, 3 silver, 4 gold: each item has `medal` (the stored value), `medalName` and `gold`, and the line
+has `medals` (items per medal name, e.g. `{"gold": 42}`) and `belowGold` (items `full` would still raise to gold).
+Versions 1.36 and earlier wrote 3 as gold; those items now read as silver, `consistent` is `false` while the counter
+still counts them, and `full` raises them to 4 and the counters to their recount, without counting them twice. Each
+line's `confidence` is `verified`, `inferred` or `counter_only`; shooting ranges are `verified` (the values a genuinely
+completed save holds; scores aren't written) and race challenges stay `inferred`.
+
+In `robberies`, each of the `lines` is checked against the counters it is the sum of: `typesMin` and `typesMax` (the
+same number, except for STICK UPS, which counts convenience and liquor stores, one of the story's two montage shops and
+maybe types the game-written saves never show, so it is a range), `typesConsistent` (the line within them),
+`locationsConsistent` (those counters equal the locations flagged on the map) and `itemsAgree` (both; `null` where
+neither can be told). A line set on its own, as third-party edits do, reads `false`. `itemsAgree` at the top is all
+the lines together. `vaultBanks` lists the five banks whose vault the game itself marked in a save (Fleeca - Tequesta,
+a small bank, among them) and `likelyVaults` the 13 the default marks. `locations` now also holds two gun shops, two
+delis and a kiosk (`writable` false: read only); the convenience stores' row of `types` counts fully hit kiosks
+(`kiosks`, `kiosksFullyHit`), as the game does, though a kiosk isn't one of the line's 72 stores.
+
+In `collectibles`, the `kenton` category reads the line's counter, `numcollected.collectiblesetscompleted` (`counter`,
+`counterRow`, and `counterMatches`: whether the KENTON percentage is what that counter gives), the 30 `treasures`
+(`found`, and `returned`: those the game marked returned to Kenton) and the N.S. del Ocio doubloons, and `soldDollars`
+(what Kenton paid). It stays read only: asking for it is refused with `not_offered`. The checklist's KENTON line now
+has this counter too. The `cards` category adds `turnedIn` and `turnedInSum` (cards the player turned in, the table's
+fifth column, `turnedInCounts`), `setsTurnedIn` and `soldDollars`; `tables.turnedIn` counts turned-in entries in the
+whole table. Turned-in entries are never changed, and the column is never written.
+
+`compendium.counters.animals` and `.weapons` have `listedCounting` (listed entries known to count), `listed` and
+`consistent` (the counter is between the two: a complete save counts a few entries no table names). The two animal
+counters aren't always equal: a complete save has 255 and 232, and 232 (`animals.tabs`) is the total of the
+compendium's tabs, so adding animals stops the second counter there. In `vehicles`, `pageSumConsistent` is gone: the
+page counters' sum is studied.vehicles plus the tools only in older saves, so `pageSum` reports `pages`, `vehicles`,
+`tools` and `excess`, and `pagesConsistent` says whether every page counter equals its listed vehicles. In `gangs`, a
+location cleared in all three places with no successful hit counted is in step (`inSync`). In `fencing`, Tyrone is
+among the jewelry `buyers`.
+
 `cheats` is GTA VI's 61 story-mode cheats (engine/cheatdata.py, the mapping from EizoVoid's GTA-VI-61-CheatCodes-Unlocker).
 `cheats.cheats` lists them in that order, each `{"name": "Drunk", "id": "1dbf68a3", "tracker": "731194da", "buttons":
 ["UP", "LEFT", "RIGHT", "UP", "UP", "LEFT", "RIGHT", "UP", "LEFT", "RIGHT"], "effect": "Instantly makes you and your
@@ -193,12 +246,13 @@ and `errors` says why:
   `skillChoices` (60 and 99), `profileMin` and `profileMax` (-100 and 0.25), `profileNewGame` (-25), `vestArmour` (150).
 - `levels`: `characters`, one per character (`key`, `name` and `levels`: `muscle` (strength), `cardio` and `focus`, each
   `{"value", "stat", "max"}`, counted from 0 as the save keeps them: `value` is the level the game reads, `stat` the
-  copy in the stats, `max` 4 for strength and 3 for the others); `max` and `problem` (a refusal code).
+  copy in the stats, `max` 4 for strength and 3 for the others; strength also has `progress`, its progress in quarter
+  levels, and `progressConsistent`, whether that falls inside the level); `max` and `problem` (a refusal code).
 - `growth`: `characters`, one per character (`key`, `name` and `capacities`: `healthmax`, `staminamax`,
   `meleestaminamax` and `specialabilitymax`, each `{"value", "label", "max", "consistent"}`); `max` (100) and
   `problem` (a refusal code). `consistent` says whether the save's four copies of that capacity agree.
-- `fog`: the map's fog of war. `regions` uncovered in the save (`named` and `cells`), `known` (the 722 regions Save
-  Garage knows: `knownNamed` 52, `knownCells` 670), `mapTotal` (889), `missing` (known regions the save still lacks),
+- `fog`: the map's fog of war. `regions` uncovered in the save (`named` and `cells`), `known` (the regions Save Garage
+  knows, now all 889: `knownNamed` 52, `knownCells` 837), `mapTotal` (889), `missing` (known regions the save still lacks),
   `unknown` (regions in the save that Save Garage doesn't know, kept as they are) and `problem` (a refusal code).
 
 ## GET /api/savedata?file=…[&section=…&path=…&offset=…]
@@ -240,7 +294,7 @@ slot 24 to 100; an armour part's fArmour goes up to its fMaxArmour, and fMaxArmo
 | `/api/signout` | none | Forgets the GarlicSaves sign-in on this computer: its entry in `config.json` and its key. Refused with `busy` while a task runs. Answers `state.garlic` |
 
 Each edit names the value it replaces (`value`) and the new one (`newValue`); an edit whose `value` no longer matches
-the save is refused. A money edit is `{"inv": 0, "idx": 384, "value": 85000, "newValue": 223844}`, and a value above the
+the save is refused. A money edit is `{"inv": 0, "idx": 384, "value": 85000, "newValue": 500000}`, and a value above the
 item's `max` is written as `max`. A bank edit with `"stacks": true` goes up to `maxStacks` instead, putting what is past
 the bank's own boxes in extra $85,000 stacks (experimental: the game may not let you spend them); `stacks` must be `true`
 or `false` (HTTP 400 otherwise). A lower bank balance is always written and empties the stacks it no longer needs, so an
@@ -344,8 +398,11 @@ Every key may be left out, and every edit is checked against the save before any
 - `levels` sets strength (`muscle`, 0 to 4), `cardio` and `focus` (0 to 3), counted from 0 as the save keeps them (the
   game shows them from 1). Both copies are written: the character's record in ScriptCharacterPhysique, which the game
   reads when the save loads, and `currentlevel` in the stats, with `numlevelups` for cardio and focus so that ups minus
-  downs still gives the level. A level that changes has its progress points set to 0. Refused when a record or stat
-  isn't where Save Garage expects (`levels_layout`).
+  downs still gives the level. A level that changes has its progress points set to 0. Strength's progress in quarter
+  levels (`$0x98a91935` in the same record; the level is that value divided by 4, rounded down, in every game-written
+  save) is set to 4 times the level, the start of it, unless it is already inside the level; a save an older version
+  left at strength 4 with 0 is put right when strength is set again. Refused when a record or stat isn't where Save
+  Garage expects (`levels_layout`).
 - `growth` sets a health, stamina, melee-stamina or focus capacity (0 to 100), the length of the bar rather than the
   level. All four copies are set alike: attribute slots 0-3 and their repeats at 30-33, plus the `points` and `rank`
   rows in the stats. A game save can hold different values in those copies; in that case all four are set to the
@@ -427,6 +484,22 @@ guns need it, or the wardrobe list's columns, or a container an item goes under,
 (a part, camo, finish or kit for a gun the character has not got and isn't added in the same edit), `no_base_kit` (a
 part, camo or finish for a gun without its standard kit), `guid_overflow` (no GUID left in the console's range),
 `bad_request`, `verify_failed`. In the job's error they carry the `save_` prefix.
+
+### Robberies (Completion tab)
+
+```jsonc
+"completion": {"robberies": {"lines": ["bankjobs", "vaults"], "vaults": "likely"}}
+"completion": {"robberies": {"locations": ["63149819"], "vaults": ["22c7ce5a"]}}   // single locations and banks
+```
+
+`lines` is `"all"` or a list of `bankjobs`, `paydayloans`, `smashngrabs`, `stickups`, `vaults` and `convenience`;
+`stickups` is `"convenience"` (the default) or `"convenience_liquor"`. `vaults` says which banks get their vault marked:
+`"likely"` (the default: the five banks with a vault seen in game-written saves and the other large banks, 13 in all,
+so VAULTS HIT reads 13 and the game should show 8 / 8), `"known"` (only the five), `"large"` (the name versions 1.36 and
+earlier used, now the same as `"likely"`: the large banks alone missed Fleeca - Tequesta), `"none"`, or a list of bank
+ids. A vault on its own is written as the game writes a vault job, hit and vault without the fully-hit mark; a bank
+that is also marked fully hit gets both. Kiosks, delis and gun shops are read only: asking for one is refused with
+`not_offered`.
 
 ### Cheats (Completion tab)
 

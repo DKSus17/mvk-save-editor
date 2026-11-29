@@ -942,6 +942,8 @@ def _completion_label(x):
         return 'Challenge completed: ' + str(x.get('category', '')).capitalize()
     if 'added' in x and x.get('group'):
         return 'Compendium: %s added' % x['group']
+    if x.get('step') == 'compendium_vehicles':                 # the Completion tab's vehicles, or garage cars it lacked
+        return 'Vehicle compendium'
     if 'score' in str(x.get('step', '')):
         return 'Challenge progress kept in step'
     return str(x.get('category') or x.get('feature') or 'Change')

@@ -623,7 +623,7 @@
 "September": "9月",
 "Sets the checklist count; the individual results aren’t written, since no save has one played to copy.": "チェックリストのカウントを設定します。プレイ済みのものがあるセーブデータがなくコピーできないため、個々の結果は書き込みません。",
 "Sets the count only: deck progress isn’t in the save.": "カウントのみ設定します：デッキの進行状況はセーブデータにありません。",
-"Settings, then Saved Data and Game/App Settings, then Saved Data (PS5), then Console Storage, then Delete": "設定 → セーブデータとゲーム／アプリ設定 → セーブデータ（PS5） → 本体ストレージ → 削除",
+"Settings, then Saved Data and Game/App Settings, then Saved Data (PS5), then Console Storage, then Delete": "設定 → セーブデータとゲーム／アプリ設定 → セーブデータ（PS5） → 本体ストレージからアップロードまたは削除 → 削除",
 "Settings, then System, then System Software, then Data Transfer": "設定 → システム → システムソフトウェア → データ転送",
 "Settings, then System, then System Software, then Data Transfer.": "設定 → システム → システムソフトウェア → データ転送 の順に進みます。",
 "Shooting range gold medals": "射撃場の金メダル",

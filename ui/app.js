@@ -436,7 +436,7 @@
     const view = viewFor(st);
     const job = st.job || {};
     const s = slotOf(S.slot);
-    const key = [view, view === 'credits' ? flowView(st) : '', st.console?.host, st.paired, st.hasSession, S.sig, st.readyToUpload,
+    const key = [view, view === 'credits' ? flowView(st) : '', st.backupReady, st.console?.host, st.paired, st.hasSession, S.sig, st.readyToUpload,
       view === 'edit' ? [S.slot, S.tab, S.detail[S.slot] ? 1 : 0, S.stats[S.slot] ? 1 : 0, s?.modified, JSON.stringify(s?.applied || null)].join(',') : '',
       view === 'connect' ? [S.searching, JSON.stringify(S.consoles)].join(',') : '',
       view === 'send' ? [job.kind === 'upload' && job.stage === 'uploaded', (st.slots || []).map(x => x.modified).join(''),
@@ -2383,6 +2383,13 @@
     if (b.tagName === 'A') return;
     e.preventDefault();
     if (a === 'go') {
+      if (b.dataset.view === 'send') {
+        api('/api/state?verifyBackup=1').then(st => {
+          S.localError = null; S.manualView = 'send'; S.mainKey = '';
+          onState(st); main.focus({preventScroll: true});
+        }).catch(e => toast(T(ERR[e.code] || ERR.internal)));
+        return;
+      }
       if (b.dataset.view === 'credits' && S.manualView !== 'credits') S.beforeCredits = S.manualView;
       S.localError = null; S.manualView = b.dataset.view === 'back' ? S.beforeCredits || null : b.dataset.view; if (b.dataset.view !== 'signin') S.signinFor = null; S.mainKey = '';
       renderRoute(); renderMain(); renderSigninLeft(); renderJob(); renderPending();

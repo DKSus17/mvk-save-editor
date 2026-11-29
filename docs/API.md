@@ -423,3 +423,5 @@ this build, or files missing), `network` (the download didn't finish), `disk`, `
 `start_failed` (the new version didn't answer `/api/state` within 90 s, or stopped before it did, so the old version
 was put back) or `internal`. A version that didn't start or couldn't be installed (`start_failed`, `install_failed`)
 is not tried again; the other failures are retried at the next check.
+
+The download endpoint accepts `{"reuse": false}` to force a fresh console transfer. Local cache hits are scoped to the console, user and title. A return sends every retained slot.

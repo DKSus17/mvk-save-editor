@@ -18,8 +18,9 @@ The whole app state, polled about once a second by the UI.
   "slots": [{
     "file": "sdimg_SAVEDATASARC0001",                 // or sdimg_sce_sdmemory, the autosave
     "subtitle": "Mission name",
-    "items": [{"inv": 0, "idx": 384, "kind": "bank", "value": 85000, "max": 223844, "maxStacks": 8723844, "spendable": 85000,
-               "stuck": 0, "boxMax": 223844, "stacks": 0, "stackCap": 100, "foreignBoxes": 0, "extraLimit": 0}],
+    "items": [{"inv": 0, "idx": 384, "kind": "bank", "value": 85000, "max": 500000, "maxStacks": 9000000, "spendable": 85000,
+               "stuck": 0, "boxMax": 500000, "stacks": 0, "stackCap": 100, "foreignBoxes": 0, "extraLimit": 0,
+               "tier": "gold", "extraRows": 0}],
     "ammo": [{"inv": 0, "idx": 120, "type": "rifle", "label": "Assault rifle ammo", "value": 280, "full": 300, "max": 300}],
     "modified": false,
     "changes": [{"kind": "bank", "from": 5000, "to": 85000}],
@@ -47,7 +48,12 @@ The whole app state, polled about once a second by the UI.
 
 Editor data for one save: featured stats with the exact rows to edit, ammo and the weapons each character carries.
 For the bank, `max` is what the bank's own money boxes hold at this point in the story, which shops spend from; an edit
-goes no higher unless it asks for the extra stacks (`stacks`, under `/api/patch` below). `maxStacks` is the limit with
+goes no higher unless it asks for the extra stacks (`stacks`, under `/api/patch` below). The game adds one own box per
+BuckMe tier, and `tier` names the highest the save has: `standard` ($15,000), `silver` ($100,000), `gold` ($500,000)
+or `black` ($2,000,000, the game's own top limit: 15,000 + 85,000 + 400,000 + 1,500,000, one money row in each box).
+The game spends only a box's first row; `extraRows` counts the rows after it under the own boxes other than the
+$85,000 box (third-party editors put hundreds under the Black box, which BuckMe shows as a $1,000,000,000 limit). Any
+bank edit empties them, so setting the bank to `max` makes it all spendable, and no stacks are ever added there. `maxStacks` is the limit with
 them: a $85,000 stack under the bank's $85,000 box for every inventory slot left above the 300 kept free, at most
 `stackCap` (100) stacks in all, and equal to `max` when the save has no $85,000 box yet. The stacks are experimental
 and may not be spendable (issue #8), and thousands of them made the game nearly freeze whenever it paid (issue #21);
@@ -218,7 +224,7 @@ slot 24 to 100; an armour part's fArmour goes up to its fMaxArmour, and fMaxArmo
 | `/api/signout` | none | Forgets the GarlicSaves sign-in on this computer: its entry in `config.json` and its key. Refused with `busy` while a task runs. Answers `state.garlic` |
 
 Each edit names the value it replaces (`value`) and the new one (`newValue`); an edit whose `value` no longer matches
-the save is refused. A money edit is `{"inv": 0, "idx": 384, "value": 85000, "newValue": 223844}`, and a value above the
+the save is refused. A money edit is `{"inv": 0, "idx": 384, "value": 85000, "newValue": 500000}`, and a value above the
 item's `max` is written as `max`. A bank edit with `"stacks": true` goes up to `maxStacks` instead, putting what is past
 the bank's own boxes in extra $85,000 stacks (experimental: the game may not let you spend them); `stacks` must be `true`
 or `false` (HTTP 400 otherwise). A lower bank balance is always written and empties the stacks it no longer needs, so an

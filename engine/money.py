@@ -18,9 +18,11 @@ How money is stored (each part checked on a real PS5, November 2026):
   The game's limit is the total capacity of the boxes: an amount above it is cut back when the save loads.
   Item and slot ids are joaat hashes of their names.
 
-  Checking (BuckMe) has boxes of its own, which the game adds as the story raises the limit:
-  0x26457c8e (15,000), 0x33894998 (85,000), 0x00fc0216 and 0xdb44180c. The game fills them in that order when money
-  comes in and empties them in that order when money goes out. Only money in these boxes counts as BuckMe funds:
+  Checking (BuckMe) has boxes of its own, which the game adds as the story raises the limit, one per tier:
+  0x26457c8e (15,000: STANDARD, $15,000), 0x33894998 (85,000: SILVER, $100,000), 0x00fc0216 (400,000: GOLD, $500,000)
+  and 0xdb44180c (1,500,000: BLACK, $2,000,000, the game's own top limit). The game fills them in that order
+  when money comes in and empties them in that order when money goes out, and spends only each box's first money row.
+  Only money in these boxes counts as BuckMe funds:
   the balance the game spends from (and writes to stat 262) leaves out any other box under checking, while the BuckMe
   app still shows it. So checking stays within the capacity of its own boxes. The 85,000 box can also take extra 85,000
   stacks (money rows under it), which BuckMe shows in the balance, but they may not be spendable (see STACK_BOX), so
@@ -52,20 +54,27 @@ CASH_MAX = 20000
 BIG_BOXES = ((0xa61b8949, joaat('slotid_currency_cash_400000'), 400000),
              (0x6ab81283, joaat('slotid_currency_cash_500000'), 500000),
              (0x88e64edf, joaat('slotid_currency_cash_1000000'), 1000000))
-# Checking's own boxes in the game's fill order (box item, money slot, capacity). The slot names are unknown, the ids
-# come from game-written saves. 15,000 is exact (the box sits full at 15,000). 85,000 is the capacity known so far
-# (a PS5 kept it). The third box's real capacity is unknown: 123,844 is the most natural play is known to have put in
-# it, so a box that already holds more counts as that much. The fourth own box, 0xdb44180c, has never held money in a
-# save, so its money slot and capacity are unknown; like any other box not listed here, its money is kept as it is.
+# Checking's own boxes in the game's fill order (box item, money slot, capacity), one added per BuckMe tier. The slot
+# names are unknown, the ids come from game-written saves. 15,000 is exact (the box sits full at 15,000). 85,000 is the
+# capacity known so far (a PS5 kept it). The last two are the game's own limits: its texts raise the limit to $500,000
+# at GOLD and $2,000,000 at BLACK, so 15,000 + 85,000 + 400,000 + 1,500,000. A save with the fourth box full (the
+# mega save shared by slaysohard on Discord, and the "100%" save, both re-saved by the game) has its money in slot
+# 0x33aff5cf, and the game's own spendable figure (stat 262) counts the third box's 400,000 and exactly 1,500,000 of
+# the fourth: the first row of each box (plus the 0x72151ac3 money, not an own box). A box that already holds more
+# in its first row counts as that much.
 CHECKING_BOXES = ((0x26457c8e, 0x006854cf, 15000),
                   (0x33894998, 0x81cc2559, 85000),
-                  (0x00fc0216, 0x9e5f7b71, 123844))
+                  (0x00fc0216, 0x9e5f7b71, 400000),
+                  (0xdb44180c, 0x33aff5cf, 1500000))
+TIERS = ('standard', 'silver', 'gold', 'black')         # the highest own box the save has: BuckMe's tier (read only)
 # Checking's 85,000 box takes any number of stacks: every money row under it holds up to 85,000 and the game counts them
 # all, in the balance and in the limit. GarlicSaves' GTA VI editor fills a bank this way (reported tested in game), but
 # no game-written save seen so far has a second row under the box, and Save Garage's stacks were never tested on a PS5:
 # a player on 1.30.0 with about $2,000,000 in the bank couldn't make a phone payment with them (GitHub issue #8). So they
 # may not be spendable: scan's 'max' is the own boxes, and patch only goes past them, up to 'maxStacks', for a change
-# that asks with 'stacks': True. Every new row needs an Items entry, and an inventory's Items array holds at most 4,095,
+# that asks with 'stacks': True. No other box gets stacks: rows after the first under the other own boxes (the third-
+# party saves above have 665 and 666 under the fourth, shown in BuckMe's balance as a "$1,000,000,000 limit" but not
+# spendable) are emptied by any bank edit. Every new row needs an Items entry, and an inventory's Items array holds at most 4,095,
 # so ITEM_RESERVE entries are always left free for items the game adds later. BANK_CEILING keeps the signed 32-bit
 # ledger and stats far from overflowing. Rows emptied by a lower balance stay in place (at 0) and are filled again first.
 STACK_BOX, STACK_SLOT, STACK_MAX = 0x33894998, 0x81cc2559, 85000
@@ -305,6 +314,10 @@ def scan(b):
                 item['boxMax'] = _box_limit(boxes)        # above this, the balance goes into new 85,000 stacks
                 item['stacks'] = sum(len(x['rows'][1:]) for x in boxes if x['box'] == STACK_BOX)
                 item['stackCap'] = STACK_CAP              # the most extra stacks maxStacks counts
+                have = [i for i, (box, _, _) in enumerate(CHECKING_BOXES) if any(x['box'] == box for x in boxes)]
+                item['tier'] = TIERS[max(have)] if have else None     # BuckMe's tier: the highest own box
+                item['extraRows'] = sum(len(x['rows'][1:]) for x in boxes  # rows after the first under the other own boxes:
+                                        if x['cap'] is not None and x['box'] != STACK_BOX)   # not spent, emptied by an edit
                 foreign = [x for x in boxes if x['foreign']]  # Family Savings boxes an old version put under the bank
                 caps = {box: cap for box, _, cap in ACCOUNTS['savings'][1]}
                 item['foreignBoxes'] = len(foreign)
@@ -379,9 +392,12 @@ def _set_account(txt, nth, kind, target):
         raise SaveError('out_of_range')
     v = _inventory(txt, nth)
     zero = {r: (v['qty'][r], 0) for x in boxes if x['foreign'] for r in x['rows'] if v['qty'][r]}
+    own = _checking_caps(boxes) if kind == 'bank' else None
+    if own is not None:         # only a box's first row is spent: extra rows under an own box (not the 85,000 box's stacks) are emptied
+        zero.update({r: (v['qty'][r], 0) for x in boxes if x['box'] in own and x['box'] != STACK_BOX
+                     for r in x['rows'][1:] if v['qty'][r]})
     if zero:
         txt = _set_many(txt, _qty_span(txt, nth), zero)
-    own = _checking_caps(boxes) if kind == 'bank' else None
     for box, slot, cap in table:
         if own is not None:
             if box not in own:

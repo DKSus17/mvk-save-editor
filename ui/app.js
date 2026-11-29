@@ -459,10 +459,10 @@
     const view = viewFor(st);
     const job = st.job || {};
     const s = slotOf(S.slot);
-    const key = view === 'help' ? 'help' : [view, view === 'credits' ? flowView(st) : '', st.backupReady, st.console?.host, st.paired, st.hasSession, S.sig, st.readyToUpload,
+    const key = view === 'help' ? 'help' : [view, view === 'credits' ? flowView(st) : '', st.console?.host, st.paired, st.hasSession, S.sig, st.readyToUpload,
       view === 'edit' ? [S.slot, S.tab, job.kind === 'recover' && job.status === 'done', S.detail[S.slot] ? 1 : 0, S.stats[S.slot] ? 1 : 0, s?.modified, JSON.stringify(s?.applied || null)].join(',') : '',
       view === 'connect' ? [S.searching, JSON.stringify(S.consoles)].join(',') : '',
-      view === 'send' ? [job.kind === 'upload' && job.stage === 'uploaded', (st.slots || []).map(x => x.modified).join(''),
+      view === 'send' ? [st.backupReady, job.kind === 'upload' && job.stage === 'uploaded', (st.slots || []).map(x => x.modified).join(''),
         (st.users || []).map(u => u.id).join(' '), S.sendTo || ''].join(',') : '',
       ['signin', 'pair', 'download'].includes(view) ? signinKey(st) : ''].join('|');
     if (key === S.mainKey) return;

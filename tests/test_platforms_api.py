@@ -269,6 +269,21 @@ class PlatformApi(unittest.TestCase):
         code, e = self.call('POST', '/api/platform/export', {'file': 'nope', 'target': 'xbox'})
         self.assertEqual((code, e['error']), (409, 'no_slot'))
 
+    def test_the_player_says_where_a_save_is_from(self):
+        self.with_keys()
+        # a title-folder backup reads as Whiplash's, but it may be VIctory's data folder: the player says so
+        info = self.inspect('7952987A.zip', zip_of(self.entries, '7952987A/'))
+        self.assertEqual((info['platform'], sorted(info['platforms'])), ('whiplash', ['victory', 'whiplash', 'xbox']))
+        code, st = self.call('POST', '/api/platform/open', {'id': info['id'], 'save': 0, 'platform': 'victory'})
+        self.assertEqual(code, 200, st)
+        self.assertEqual((st['platform']['source'], st['platform']['kind']), ('victory', 'backup'))
+        app.close_decrypted(st['selectionId'])
+        # only a platform the upload could be from: a PS5 file stays a PS5 file
+        info = self.inspect('SARC0003', self.jsav)
+        code, e = self.call('POST', '/api/platform/open', {'id': info['id'], 'save': 0, 'platform': 'xbox'})
+        self.assertEqual((code, e['error']), (409, 'bad_request'))
+        self.assertFalse(app.STATE.get('localEdit'))
+
     def test_saves_edited_here_open_again_with_their_platform(self):
         self.with_keys()
         info, st = self.open('export.zip', zip_of(self.entries))
@@ -276,6 +291,7 @@ class PlatformApi(unittest.TestCase):
         app.close_decrypted(st['selectionId'])
         code, lib = self.call('GET', '/api/local-library')
         entry = lib['files'][0]
+        self.assertEqual(entry['platform'], 'victory')          # the page shows where it came from
         code, st2 = self.call('POST', '/api/local-reopen', {'id': entry['id']})
         self.assertEqual(code, 200, st2)
         self.assertEqual((st2['platform']['source'], st2['platform']['slot']), ('victory', 'SARC0003'))

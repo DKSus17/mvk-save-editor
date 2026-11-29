@@ -1502,10 +1502,17 @@ def backup_slots(session):
 
 
 def local_edit_files():
+    """The files edited on their own: {'id', 'name', 'modified', 'platform'}, platform being where a save opened from
+    another platform came from (its platform/info.json), else None."""
     entries = []
     for f in (DATA / 'decrypted-edits').glob('*/edited/*'):
         if re.fullmatch(r'SARC[0-9]{4}|memory\.dat', f.name) and re.fullmatch('[0-9a-f]{24}', f.parents[1].name):
-            entries.append({'id': f.parents[1].name, 'name': f.name, 'modified': int(f.stat().st_mtime)})
+            try:
+                source = json.loads((f.parents[1] / 'platform' / 'info.json').read_text('utf-8')).get('source')
+            except (OSError, ValueError, AttributeError):
+                source = None
+            entries.append({'id': f.parents[1].name, 'name': f.name, 'modified': int(f.stat().st_mtime),
+                            'platform': source if source in ('ps5', 'xbox', 'victory', 'whiplash') else None})
     return sorted(entries, key=lambda e: e['modified'], reverse=True)
 
 
@@ -2423,12 +2430,18 @@ def platform_from_backup(folder, name, data, subtitle):
     return {'info': platform_public(got, {'fileName': name}), 'container': container, 'base': None}
 
 
-def platform_open(uid, save_id):
-    """Open one save of an upload in the editor, as a local file with its platform."""
+def platform_open(uid, save_id, source=None):
+    """Open one save of an upload in the editor, as a local file with its platform. source: where the player says it
+    comes from, one of the upload's platforms (the file alone can't tell an Xbox, VIctory or Whiplash save apart: a
+    title-folder backup may be VIctory's as well as Whiplash's); else the one inspect gives."""
     if JOB['status'] == 'running' or STATE.get('localEdit'):
         raise Fail('busy')                          # a file open on its own is closed first, as for every local file
     data, info = platform_upload(uid)
     got = platforms.extract(info.get('fileName') or '', data, save_id, xbox_keys())
+    if source is not None:
+        if source not in got['platforms']:
+            raise Fail('bad_request')
+        got['platform'] = source
     base = data if got.get('profile') is not None else None
     public = platform_public(got, info, base)
     open_decrypted(got['name'], got['jsav'], got.get('title') or '', {'info': public, 'container': got.get('container'), 'base': base})
@@ -2655,7 +2668,7 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, platform_store((q.get('name') or [''])[0], self._octets(n, limit=platforms.MAX_UPLOAD)))
             if method == 'POST' and path == '/api/platform/open':        # one save of an upload, in the editor
                 body = self._json_body(n)
-                platform_open(body.get('id'), body.get('save'))
+                platform_open(body.get('id'), body.get('save'), body.get('platform'))
                 return self._send(200, public_state())
             if method == 'POST' and path == '/api/platform/export':      # the save written for a platform
                 return self._send(200, platform_export(self._json_body(n)))

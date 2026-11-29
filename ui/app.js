@@ -250,7 +250,9 @@
     const sig = slotsSig(st);
     if (sig !== S.sig) {                         // new download: forget per-save data
       S.copyOpen = false; S.copyTo = {}; S.deleted = false;
-      S.sig = sig; S.detail = {}; S.stats = {}; S.comp = {}; S.world = {}; S.sd = {}; S.stuntSel = {}; S.stuntKeys = {}; S.drafts = {};
+      const keepDrafts = st.recoveredFrom && st.recoveredFrom === S.state?.draftSession
+        ? Object.fromEntries(Object.entries(S.drafts).filter(([file]) => file !== st.recoveredSlot)) : {};
+      S.sig = sig; S.detail = {}; S.stats = {}; S.comp = {}; S.world = {}; S.sd = {}; S.stuntSel = {}; S.stuntKeys = {}; S.drafts = keepDrafts;
       const slots = sortedSlots(st);
       S.slot = slots.length ? slots[0].file : null;
     }
@@ -263,7 +265,7 @@
     }
     if (returnFile && !st.localEdit && sig !== S.returnSession) {
       S.returnSession = sig;
-      returnTarget = st.slots?.find(x => x.inner === returnFile.name && !x.excluded)?.file || null;
+      returnTarget = st.slots?.find(x => x.inner === returnFile.name)?.file || null;
       if (returnTarget) S.slot = returnTarget;
     }
     S.state = st;
@@ -520,11 +522,11 @@
       const backups = history.sessions || history.backups || [];
       const files = library.files || [];
       const multipleDevices = new Set(backups.filter(id => id.includes('/')).map(id => id.split('/')[0])).size > 1;
-      const backup = (id, latest) => {
-        const sent = history.sent?.includes(id) || false;
-        const date = backupDate(id);
-        const title = latest ? T(st.console ? 'Continue from latest download' : 'Open latest downloaded backup') : '';
-        return `<button class="btn backup-card" data-act="choose-backup" data-sent="${sent}" data-older="${!latest}" data-id="${esc(id)}">
+      const backup = (id, latest, recovery) => {
+        const sent = history.sent?.includes(recovery?.date || id) || false;
+        const date = backupDate(recovery?.date || id);
+        const title = recovery ? T('Recovered copy') + ' · ' + new Date(recovery.created * 1000).toLocaleString() : latest ? T(st.console ? 'Continue from latest download' : 'Open latest downloaded backup') : '';
+        return `<button class="btn backup-card" data-act="choose-backup" data-date="${esc(date)}" data-sent="${sent}" data-older="${!latest}" data-id="${esc(id)}">
           <span class="backup-caption">${title ? `<strong>${esc(title)}</strong>` : ''}
             <time datetime="${esc(date.replace(' ', 'T'))}">${esc(date)}</time>
             ${multipleDevices ? `<small>PS5 · ${esc(id.split('/')[0].slice(-4))}</small>` : ''}
@@ -533,6 +535,7 @@
       const edit = f => `<button class="btn" data-act="saved-edit" data-id="${esc(f.id)}">${esc(slotLabel(f.name))} · ${esc(new Date(f.modified * 1000).toLocaleString())}</button>`;
       box.innerHTML = (backups.length ? backup(backups[0], true) : '') +
         (backups.length > 1 ? `<details><summary>${esc(T('Earlier downloads'))}</summary><div class="backup-list">${backups.slice(1).map(id => backup(id, false)).join('')}</div></details>` : '') +
+        (history.recoveries?.length ? `<details><summary>${esc(T('Recovered copies'))}</summary><div class="backup-list">${history.recoveries.map(r => backup(r.id, r.date === backups[0], r)).join('')}</div></details>` : '') +
         (files.length ? `<details ${backups.length ? '' : 'open'}><summary>${esc(T('Saved local edits'))}</summary><div class="row">${files.map(edit).join('')}</div></details>` : '') +
         (!files.length && !backups.length ? `<p class="note">${esc(T('No saves here yet. Download from your PS5 or import a backup below.'))}</p>` : '') +
         '<div data-backup-slots aria-live="polite"></div>';
@@ -562,9 +565,16 @@
     if (!slot || !saveFilename(file.name)) return false;
     const from = slotLabel(file.name) + ' (' + file.name + ')';
     const to = slotLabel(slot.inner) + ' · ' + missionName(slot) + ' (' + slot.inner + ')';
-    if (!confirm(T('Replace the destination slot?') + '\n' + from + ' → ' + to)) return false;
+    if (!confirm(T('The destination keeps its original mission title on the PS5. Replace its story progress?') + '\n' + from + ' → ' + to)) return false;
     return (file.name === 'memory.dat') === (slot.inner === 'memory.dat') ||
       confirm(T('This moves progress between an autosave and a manual save. Continue loads the autosave. Proceed?') + '\n' + from + ' → ' + to);
+  }
+
+  function recoverIntoSlot(file, slot, selectionId) {
+    if (!confirmDestination(file, slot)) return;
+    const query = new URLSearchParams({file: slot.file, source: file.name, selectionId});
+    if ((file.name === 'memory.dat') !== (slot.inner === 'memory.dat')) query.set('confirmTypeChange', '1');
+    act('/api/recover-slot?' + query, file);
   }
 
   function snapshotNote(st) {
@@ -2024,6 +2034,12 @@
     const allList = all.length ? `<div class="panel"><h2 class="h3">All ${total} saves are sent back</h2>
       <p class="detail">Everything the PS5 had for ${esc(st.user?.name || 'this account')} in GTA VI goes back, not only the save you edited. Edited saves carry your changes. The others are sent exactly as downloaded.</p>
       <ul class="review" style="max-height:none">${all.map(x => `<li><span>${esc(label(x))}: ${esc(missionName(x))}</span><span>${x.modified ? 'edited' : 'unchanged'}</span></li>`).join('')}${total > all.length ? `<li><span>${total - all.length} other file${total - all.length > 1 ? 's' : ''}</span><span>unchanged</span></li>` : ''}</ul></div>` : '';
+    if (job.kind === 'restore' && job.status === 'running')
+      return `<section class="title-card"><h1>Undo all edits</h1></section>${jobBox('restore')}`;
+    if (st.backupReady === false)
+      return `<section class="title-card"><h1>Send your save back</h1><p>${esc(T(ERR.incomplete_backup))}</p>
+        <div class="row"><button class="btn" data-act="restore" ${running() ? 'disabled' : ''}>Undo all edits</button>
+        <button class="btn" data-act="go" data-view="download">Download save</button></div></section>${jobBox('restore')}`;
     if (done) {
       return `<section class="title-card"><span class="chip">Done</span><h1>Your save is back on the PS5</h1>
           <p>Start GTA VI and load the save you edited. Check the values in the game before you play on.</p></section>
@@ -2037,7 +2053,6 @@
           ${jobBox('restore')}
         </div>`;
     }
-    if (!st.backupReady) return empty(ERR.incomplete_backup, 'save');
     if (!st.readyToUpload && !target) {
       return `<section class="title-card"><span class="chip">Step ${stepNo('send', st)}</span><h1>Nothing to send yet</h1><p>Save some edits first. They’ll wait here until you send them.</p></section>
         <div class="stack"><div class="row"><button class="btn primary" data-act="go" data-view="edit">Edit a save</button></div>${accountChoice(st)}${jobBox('restore upload')}${stallSlot}</div>`;
@@ -2055,6 +2070,7 @@
           <li><strong>Click Send save to PS5, then start the transfer on the PS5.</strong><span class="path">${PS5_TRANSFER}, then pick “Save Garage” and choose Start Transfer.</span></li>
         </ol>
         ${snapshotNote(st)}
+        ${st.slots.some(slot => slot.recovered) ? `<p class="callout">${esc(T('Recovered slots keep their original mission titles on the PS5.'))}</p>` : ''}
         <div class="row"><button class="btn primary" data-act="upload" ${S.deleted && !running() ? '' : 'disabled'}>${ic('send', 1)}Send save to PS5</button>
           <button class="btn danger" data-act="restore" ${running() ? 'disabled' : ''}>${ic('restore')}Undo all edits</button></div>
         ${jobBox('upload restore')}${stallSlot}
@@ -2618,7 +2634,7 @@
       const id = b.dataset.id;
       if (S.state.console) {
         if ((b.dataset.sent === 'true' || b.dataset.older === 'true') &&
-            !confirm(backupDate(id) + '\n' + T('Sending this backup replaces all GTA VI saves on the PS5 with the versions from this download. Open it?'))) return;
+            !confirm(b.dataset.date + '\n' + T('Sending this backup replaces all GTA VI saves on the PS5 with the versions from this download. Open it?'))) return;
         if (dirtySlots(S.state).length && !confirm(T('Continue using the last saved version?'))) return;
         api('/api/open-history', {session: id}).then(st => { S.manualView = 'edit'; onState(st); })
           .catch(e => toast(T(ERR[e.code] || ERR.internal)));
@@ -2639,8 +2655,7 @@
     if (a === 'attach-local' && returnFile) {
       if (mustSignIn(S.state)) { goSignIn('edit'); return; }
       const target = slotOf(S.slot);
-      if (returnTarget === target?.file && confirmDestination(returnFile, target))
-        act('/api/recover-slot?' + new URLSearchParams({file: target.file, selectionId: S.state.selectionId}), returnFile);
+      if (returnTarget === target?.file) recoverIntoSlot(returnFile, target, S.state.selectionId);
       return;
     }
     if (a === 'download') { act('/api/download'); return; }

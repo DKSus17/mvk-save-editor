@@ -160,6 +160,12 @@ slot 24 to 100; an armour part's fArmour goes up to its fMaxArmour, and fMaxArmo
 | `/api/patch-many` | `{"items": [{"slot": "…", "money": [...], …}, …]}` | Saves several saves' edits in one job, one save after the other (at most 32, each save once). Each item is what `/api/patch` takes. While it runs, `job.slotFile`, `job.slotIndex` and `job.slotCount` say which save it is on. A save whose edits change nothing is passed over; any other refusal stops the job there (its `detail` ends with `(save n of N: file)`), and the saves before it stay saved |
 | `/api/copy-edits` | `{"from": "…", "to": ["…", …], "edits": {"money": [...], …}}` | Matches one save's edits to other saves, without writing anything: `{"results": {"<file>": {"edits": {...}, "count": 3, "skipped": [{part, label, why}]}}}`, or `{"error": "<code>"}` for a save it can't do. Each edit goes to the same thing in the other save: a money edit to the same account or wallet, at most that save's `max` (its extra stacks and the BuckMe limit fix only where it has them); an ammo edit to the same ammo type of the same character, at most its full load; a stat edit to the same stat (its base, qualifier and owner hashes). World and Completion choices are copied as they are, and guns only the ones that save offers. Save data (`raw`) edits are never copied. Each save's edits are tried on a copy of it, and a part it refuses is left out, named in `skipped` with the reason |
 | `/api/restore` | none | Puts the original saves back, ready to send |
+| `/api/local-open?name=…` | Raw decrypted JSAV, up to 32 MiB | Open a manual slot or autosave offline |
+| `/api/local-reopen` | `{"id":"…"}` | Reopen a saved local edit |
+| `/api/local-close` | `{"selectionId":"…"}` | Close the offline editor |
+| `/api/open-history` | `{"session":"…"}` | Open an original download or recovery ID from local history |
+| `/api/open-backup-slot` | `{"backup":"…","name":"…"}` | Open a decrypted slot from an indexed backup |
+| `/api/recover-slot?file=…&source=…&selectionId=…` | Raw decrypted JSAV | Start a `recover` job for the selected destination |
 | `/api/upload` | none | Starts sending the save back to the PS5 |
 | `/api/cancel` | none | Stops the current task |
 | `/api/quit` | none | Closes Save Garage (refused while a transfer is running) |
@@ -394,11 +400,18 @@ is no longer read.
 
 ## Local decrypted files
 
-`POST /api/local-open?name=SARC0000` accepts raw application/octet-stream JSAV data (up to 32 MiB); `memory.dat` is also accepted. The response is the editor state with `localEdit: true`. Use the normal slot, preview and patch APIs. Include the current `selectionId` in the patch. This mode stores local edits without signing in or packaging for a console. Export with `GET /api/local-file?selectionId=…`. Close with `POST /api/local-close` and the same selection ID. To prepare a return, close the local editor, select a backed-up destination slot, then POST the exported bytes to `/api/recover-slot?file=…&selectionId=…` as application/octet-stream. Packaging uses the signed-in account and creates a new local session.
+`POST /api/local-open?name=SARC0000` accepts raw application/octet-stream JSAV data (up to 32 MiB); `memory.dat` is also accepted. The response is the editor state with `localEdit: true`. Use the normal slot, preview and patch APIs. Include the current `selectionId` in the patch. This mode stores local edits without signing in or packaging for a console. Export with `GET /api/local-file?selectionId=…`. Close with `POST /api/local-close` and the same selection ID. To prepare a return, close the local editor, select a backed-up destination slot, then POST the exported bytes to `/api/recover-slot?file=…&source=…&selectionId=…` as application/octet-stream. Packaging uses the signed-in account and creates a new local session.
 
 `GET /api/local-library` lists saved local edits. Reopen an entry with `POST /api/local-reopen` and its `id`. For a selected console, `GET /api/local-history` lists earlier downloads. `POST /api/open-history` takes the selected `session` and checks its local files before opening.
 
-The offline library endpoints accept loopback clients only. GET /api/offline-backups lists downloads; pass ?backup=ID for its slot names. POST /api/open-backup-slot takes backup and name. GET /api/local-history includes sent session IDs. GET /api/state includes draftSession (stable across reopening a session) and snapshot.date, older, and sent. A recovery copy is stored under the original download’s recoveries directory and excluded from automatic restore. The local_saved stage means edits are written locally.
+The offline library endpoints accept loopback clients only. GET /api/offline-backups lists downloads; pass ?backup=ID for its slot names. POST /api/open-backup-slot takes backup and name. GET /api/local-history includes sent session IDs. GET /api/state includes draftSession (stable across reopening a session) and snapshot.date, older, and sent. A recovery copy is stored under the original download’s recoveries directory. The local_saved stage means edits are written locally.
+
+`GET /api/local-history` also lists `recoveries` with an opaque `id`, the original download `date` and a `created` Unix timestamp. The last selected recovery can reopen after restart. The three most recent copies per download are retained.
+
+`GET /api/state` includes `backupReady` (null during a job). Normal polls reuse hashes for unchanged files. Pass `?verifyBackup=1` for a fresh check. Before recovery or sending, both the working manifest and the original images are checked. Legacy downloads without original hashes establish their baseline from the original backups on first use. Undo verifies those backups independently before restoring the working copy.
+
+For recovery, `source` is the original filename (`SARC0000` through `SARC9999` or `memory.dat`). Moving between autosave and manual save requires explicit confirmation and `confirmTypeChange=1`. The destination keeps its mission title. Poll the `recover` job for completion. Errors include `invalid_recovery_file`, `incomplete_backup`, `recovery_import_failed` and `recovery_interrupted`.
+
 
 ## Updates
 

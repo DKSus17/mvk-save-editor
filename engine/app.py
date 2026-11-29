@@ -1,6 +1,7 @@
 # Save Garage - Copyright (C) 2026 CoreyLyu76 (gta6-save-editor) and NotHGM - GNU GPL v3; NotHGM's parts also carry
 # the additional terms in NOTICE. See LICENSE.
 """Save Garage local service. The web UI only talks to the /api endpoints here; see docs/API.md."""
+import queue
 import json, os, sys, subprocess, threading, time, shutil, struct, zipfile, sqlite3, mimetypes, re, traceback, ipaddress, math, secrets, hashlib
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
@@ -1302,6 +1303,30 @@ def upload_network_hint(line):
             'platform': sys.platform}
 
 
+def upload_lines(stream, deadline):
+    """Read independent control/data notifications with a deadline only while draining a closed session."""
+    events = queue.SimpleQueue()
+
+    def pump():
+        try:
+            for line in stream:
+                events.put(line)
+        finally:
+            events.put(None)
+
+    threading.Thread(target=pump, daemon=True).start()
+    while True:
+        until = deadline()
+        timeout = max(0., until - time.monotonic()) if until is not None else None
+        try:
+            line = events.get(timeout=timeout)
+        except queue.Empty:
+            return
+        if line is None:
+            return
+        yield line
+
+
 def job_upload(target=None):
     """Send the session's saves back to the PS5: to the account they came from, or, with target (another user on this PS5,
     an 8-hex user ID), as that account's saves, signed for it first (copy_to_user)."""
@@ -1313,7 +1338,12 @@ def job_upload(target=None):
     run_tool(['poc.dt_metadata', '--output', str(up / 'generated-metadata.db'), '--user-id', user['id'], '--assets', str(lib),
               '--user-name', user['name'], '--manifest-output', str(up / 'generated-upload-manifest.json'),
               '--source', str(lib / 'Transfer-Metadata' / 'metadata.db'), '--entry-id', str(entry_id)])
-    total = len(list((lib / 'Saves' / user['id'] / STATE['title']).glob('sdimg_*')))
+    manifest = json.loads((up / 'generated-upload-manifest.json').read_text('utf-8'))
+    expected = {(str(key), row['path']): int(row['size']) for key, entry in manifest.items() for row in entry['files']}
+    total = len(expected)
+    completed = set()
+    if not total:
+        raise Fail('upload_incomplete', 'empty manifest')
     env = {'DT_METADATA': str(up / 'generated-metadata.db'), 'DT_ASSETS': str(lib), 'DT_MANIFEST': str(up / 'generated-upload-manifest.json'),
            'DT_UPLOAD_KIND': 'save', 'DT_LOG': str(up / 'dt-source.log'), 'DT_PAIRING_PREFIX': str(prefix_path()), 'DT_EXPECTED_HOST_ID': c['hostId'],
            'DT_AUTO_POWER': '1', 'DT_PORT': '1004', 'DT_DATA_PORT': '1005', 'DT_DISCOVERY_PORT': '1006', "DT_HOST_NAME": "Save Garage",
@@ -1324,10 +1354,12 @@ def job_upload(target=None):
     p = spawn(['poc.dt_source'], env=env)
     stage('waiting_console')
     files = 0; finished = False
+    closed = False
+    drain_until = None
     waiting_for_data = False
     data_seen = False
     disconnects = 0
-    for line in p.stdout:
+    for line in upload_lines(p.stdout, lambda: drain_until):
         line = line.rstrip(); low = line.lower()
         hint = upload_network_hint(line)
         if hint:
@@ -1338,6 +1370,8 @@ def job_upload(target=None):
             continue
         if 'session ended' in low or 'connection ended' in low or 'traceback' in low or 'error' in low:
             refused_key_request(t0)             # a channel closed because GarlicSaves turned its key request down
+        if 'no ipv6 address on the network adapter' in low:
+            raise Fail('ipv6_needed', line)     # the PS5 asked for IPv6 data (issue #7) and this adapter has none
         if 'could not read windows network adapters' in low:
             raise Fail('adapter_query_failed', line)
         if 'psutil package is missing' in low:
@@ -1355,29 +1389,58 @@ def job_upload(target=None):
                 stage('waiting_console', hint={'code': 'ipv6_data_unreached', 'platform': sys.platform})
                 log('The console reconnected without opening the IPv6 data connection (TCP 1005).')
         if '[tcp] connection from' in low:
+            # A new control connection starts a fresh attempt. Never pool receipts across attempts.
+            if files or finished or closed:
+                completed.clear()
+                files, finished, closed = 0, False, False
+                with LOCK:
+                    JOB['progress'] = {'files': 0, 'total': total}
+            drain_until = None
             if disconnects < 2:
                 stage('console_connected', hint=None)
-        elif 'gfp5 id=' in low and files == 0:
-            stage('transferring')
+        elif 'gfp5 id=' in low and ' path=' in low and files == 0:
+            stage('transferring', hint=None)
+        elif drain_until is not None and '[data] gfp5 chunk' in low:
+            drain_until = time.monotonic() + 120
         elif 'gfp5 file complete' in low:
-            files += 1
+            match = re.search(r'GFP5 file complete id=(\d+) bytes=(\d+) path=(.+)$', line)
+            if not match:
+                continue
+            key = (match[1], match[3])
+            if expected.get(key) != int(match[2]):
+                raise Fail('upload_incomplete')
+            if key not in completed and drain_until is not None:
+                drain_until = time.monotonic() + 120
+            completed.add(key)
+            files = len(completed)
             with LOCK:
+                if files == 1:
+                    JOB.update(stage='transferring', hint=None)
                 JOB['progress'] = {'files': files, 'total': total}
         elif 'response complete cmd=0xb3' in low:
             finished = True
         elif 'response complete cmd=0x94' in low:
-            if finished and files:
-                break
-            if files == 0:
-                # the console read the list and left: usually a save with the same name is still on it
+            closed = True
+            if files or finished:
+                # Data and control lines come from different threads. A late receipt or
+                # a new control connection can still arrive after this notification.
+                drain_until = time.monotonic() + 120
+            else:
+                # A control-session close does not report what is on the destination console.
                 with LOCK:
-                    JOB['hint'] = 'console_has_save'
-                stage('waiting_console')
+                    network_hint = isinstance(JOB.get('hint'), dict)
+                if not network_hint:
+                    stage('waiting_console', hint='upload_no_files_yet')
+                    log('Control session ended before the first file completed (0 of %d).' % total)
         elif 'address already in use' in low or 'winerror 10048' in low:
             raise Fail('port_in_use', line)
         elif 'traceback' in low or 'error' in low:
             log(line)
-    if not (finished and files):
+        if closed and finished and files == total:
+            break
+    if files and (files != total or not finished or not closed):
+        raise Fail('upload_incomplete', f'{files}/{total}')
+    if not (closed and finished and files == total):
         refused_key_request(t0)
         raise Fail('upload_failed', 'process ended')
     time.sleep(3)

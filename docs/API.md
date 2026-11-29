@@ -96,6 +96,16 @@ still counts them, and `full` raises them to 4 and the counters to their recount
 line's `confidence` is `verified`, `inferred` or `counter_only`; shooting ranges are `verified` (the values a genuinely
 completed save holds; scores aren't written) and race challenges stay `inferred`.
 
+In `robberies`, each of the `lines` is checked against the counters it is the sum of: `typesMin` and `typesMax` (the
+same number, except for STICK UPS, which counts convenience and liquor stores, one of the story's two montage shops and
+maybe types the game-written saves never show, so it is a range), `typesConsistent` (the line within them),
+`locationsConsistent` (those counters equal the locations flagged on the map) and `itemsAgree` (both; `null` where
+neither can be told). A line set on its own, as third-party edits do, reads `false`. `itemsAgree` at the top is all
+the lines together. `vaultBanks` lists the five banks whose vault the game itself marked in a save (Fleeca - Tequesta,
+a small bank, among them) and `likelyVaults` the 13 the default marks. `locations` now also holds two gun shops, two
+delis and a kiosk (`writable` false: read only); the convenience stores' row of `types` counts fully hit kiosks
+(`kiosks`, `kiosksFullyHit`), as the game does, though a kiosk isn't one of the line's 72 stores.
+
 `cheats` is GTA VI's 61 story-mode cheats (engine/cheatdata.py, the mapping from EizoVoid's GTA-VI-61-CheatCodes-Unlocker).
 `cheats.cheats` lists them in that order, each `{"name": "Drunk", "id": "1dbf68a3", "tracker": "731194da", "buttons":
 ["UP", "LEFT", "RIGHT", "UP", "UP", "LEFT", "RIGHT", "UP", "LEFT", "RIGHT"], "effect": "Instantly makes you and your
@@ -317,6 +327,22 @@ columns, one character root with one weapon container, a sorted OwnedWeaponsHist
 twice, Items not listing every row exactly once, a parent index that dangles or a ParentGuids entry without a child),
 `item_limit` (Items would pass 4,095 less the 300 kept free), `not_offered` (a gun that can't be added to that
 character), `bad_request`, `verify_failed` (the result isn't the old inventory plus exactly the new rows).
+
+### Robberies (Completion tab)
+
+```jsonc
+"completion": {"robberies": {"lines": ["bankjobs", "vaults"], "vaults": "likely"}}
+"completion": {"robberies": {"locations": ["63149819"], "vaults": ["22c7ce5a"]}}   // single locations and banks
+```
+
+`lines` is `"all"` or a list of `bankjobs`, `paydayloans`, `smashngrabs`, `stickups`, `vaults` and `convenience`;
+`stickups` is `"convenience"` (the default) or `"convenience_liquor"`. `vaults` says which banks get their vault marked:
+`"likely"` (the default: the five banks with a vault seen in game-written saves and the other large banks, 13 in all,
+so VAULTS HIT reads 13 and the game shows 8 / 8), `"known"` (only the five), `"large"` (the name versions 1.36 and
+earlier used, now the same as `"likely"`: the large banks alone missed Fleeca - Tequesta), `"none"`, or a list of bank
+ids. A vault on its own is written as the game writes a vault job, hit and vault without the fully-hit mark; a bank
+that is also marked fully hit gets both. Kiosks, delis and gun shops are read only: asking for one is refused with
+`not_offered`.
 
 ### Cheats (Completion tab)
 

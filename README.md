@@ -205,7 +205,7 @@ backups or GarlicSaves sign-in.
 - [savegarage.dev](https://savegarage.dev): the website, with the step-by-step guide, the FAQ, safety and how
   to check a download, and the changelog.
 - [GTA 6 hash database](https://github.com/NotHGM/gta6-hash-database): every name Save Garage has decoded (stats, items,
-  vehicles, missions, save keys) with the evidence for each, plus 2.40 million GTA VI hashes from the community's name
+  vehicles, missions, save keys) with the evidence for each, plus 2.41 million GTA VI hashes from the community's name
   lists, as searchable text tables.
 
 ## Good to know
@@ -358,15 +358,14 @@ EizoVoid, all GPL-3.0. Details in
 
 Contributors:
 
-- **HelloMoon-1**: sending back to PS5 Pro and other consoles that ask for IPv6 data
-  ([#10](https://github.com/NotHGM/save-garage/pull/10), [#14](https://github.com/NotHGM/save-garage/pull/14),
-  [#18](https://github.com/NotHGM/save-garage/pull/18), [#23](https://github.com/NotHGM/save-garage/pull/23)), the PS5
-  menu names in every language ([#35](https://github.com/NotHGM/save-garage/pull/35)), and the send-back troubleshooting
-  from players in China ([#31](https://github.com/NotHGM/save-garage/issues/31)).
+- **HelloMoon-1**: PS5 Pro send-back support, the PS5 menu names in every language, and troubleshooting for players in
+  China ([#10](https://github.com/NotHGM/save-garage/pull/10), [#14](https://github.com/NotHGM/save-garage/pull/14),
+  [#18](https://github.com/NotHGM/save-garage/pull/18), [#23](https://github.com/NotHGM/save-garage/pull/23),
+  [#35](https://github.com/NotHGM/save-garage/pull/35), [#31](https://github.com/NotHGM/save-garage/issues/31)).
 - **ImNotTom**: the PS5 Pro findings behind the send-back fix ([#10](https://github.com/NotHGM/save-garage/pull/10)).
-- **ShujiJaeger**: the strength, cardio and focus levels
-  ([HelloMoon-1/save-garage#4](https://github.com/HelloMoon-1/save-garage/issues/4)) and the capacity bars
-  ([#22](https://github.com/NotHGM/save-garage/pull/22)).
+- **ShujiJaeger**: the strength, cardio and focus levels and the capacity bars
+  ([HelloMoon-1/save-garage#4](https://github.com/HelloMoon-1/save-garage/issues/4),
+  [#22](https://github.com/NotHGM/save-garage/pull/22)).
 - **slaysohard** (on Discord): the fully unlocked save used to research garages, clothing, properties and the bank tier.
 
 Save Garage is not affiliated with or endorsed by Rockstar Games, Take-Two Interactive or Sony Interactive

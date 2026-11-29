@@ -1724,10 +1724,9 @@
 "Save Garage uses its PS5 Data Transfer code and signs in to GarlicSaves the way it does.": "Save Garage 使用这个项目的 PS5 数据传输代码，并以同样的方式登录 GarlicSaves。",
 "Save Garage unlocks the {0} story cheats with its list of where the save keeps each one.": "Save Garage 借助这个项目整理的每个作弊码在存档中的位置，解锁全部 {0} 个剧情作弊码。",
 "Contributors": "贡献者",
-"sending back to PS5 Pro and other consoles that ask for IPv6 data (#{0}, #{1}, #{2}, #{3}), the PS5 menu names in every language (#{4}), and the send-back troubleshooting from players in China (#{5}).": "向 PS5 Pro 及其他需要 IPv6 数据的主机传回存档（#{0}、#{1}、#{2}、#{3}），所有语言的 PS5 菜单名称（#{4}），以及来自中国玩家的传回问题排查（#{5}）。",
-"the PS5 Pro findings behind the send-back fix (#{0}).": "传回修复所依据的 PS5 Pro 调查结果（#{0}）。",
-"the strength, cardio and focus levels (HelloMoon-{0}/save-garage#{1}) and the capacity bars (#{2}).": "力量、有氧和专注等级（HelloMoon-{0}/save-garage#{1}）以及上限条（#{2}）。",
 "(on Discord)": "（Discord 用户）",
 "the fully unlocked save used to research garages, clothing, properties and the bank tier.": "用于研究车库、服装、房产和银行等级的全解锁存档。",
-"The numbers are issues and pull requests on GitHub:": "这些编号是 GitHub 上的议题和拉取请求："
+"PS5 Pro send-back support, the PS5 menu names in every language, and troubleshooting for players in China.": "PS5 Pro 的存档传回支持、所有语言的 PS5 菜单名称，以及面向中国玩家的问题排查。",
+"the PS5 Pro findings behind the send-back fix.": "传回修复所依据的 PS5 Pro 调查结果。",
+"the strength, cardio and focus levels and the capacity bars.": "力量、有氧和专注等级以及上限条。"
 }

@@ -21,14 +21,17 @@ Save Garage is licensed under the GNU General Public License v3.0 (see [LICENSE]
 
 ## Contributors
 
-The people who helped make Save Garage, as the app's Credits view and the README list them. The numbers are issues and
-pull requests at https://github.com/NotHGM/save-garage, except HelloMoon-1/save-garage#4, an issue on HelloMoon-1's
-copy.
+The people who helped make Save Garage, as the app's Credits view and the README list them, with their pull requests
+and issues.
 
-- **HelloMoon-1**: sending back to PS5 Pro and other consoles that ask for IPv6 data (#10, #14, #18, #23), the PS5 menu
-  names in every language (#35), and the send-back troubleshooting from players in China (#31).
-- **ImNotTom**: the PS5 Pro findings behind the send-back fix (#10).
-- **ShujiJaeger**: the strength, cardio and focus levels (HelloMoon-1/save-garage#4) and the capacity bars (#22).
+- **HelloMoon-1**: PS5 Pro send-back support, the PS5 menu names in every language, and troubleshooting for players in
+  China ([#10](https://github.com/NotHGM/save-garage/pull/10), [#14](https://github.com/NotHGM/save-garage/pull/14),
+  [#18](https://github.com/NotHGM/save-garage/pull/18), [#23](https://github.com/NotHGM/save-garage/pull/23),
+  [#35](https://github.com/NotHGM/save-garage/pull/35), [#31](https://github.com/NotHGM/save-garage/issues/31)).
+- **ImNotTom**: the PS5 Pro findings behind the send-back fix ([#10](https://github.com/NotHGM/save-garage/pull/10)).
+- **ShujiJaeger**: the strength, cardio and focus levels and the capacity bars
+  ([HelloMoon-1/save-garage#4](https://github.com/HelloMoon-1/save-garage/issues/4),
+  [#22](https://github.com/NotHGM/save-garage/pull/22)).
 - **slaysohard** (on Discord): the fully unlocked save used to research garages, clothing, properties and the bank tier.
 
 ## Changes in Save Garage

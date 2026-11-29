@@ -816,8 +816,6 @@ details.more-opts > .callout { margin-bottom: var(--sg-space-5); }
 .people .what::before { content: ": "; }
 :lang(fr) .people .what::before { content: "\00a0: "; }
 :lang(ja) .people .what::before, :lang(zh) .people .what::before { content: "："; }
-.people + .note { margin-top: var(--sg-space-3); }
-.people + .note a { overflow-wrap: anywhere; }
 .credits .thumbs + .note { margin-top: var(--sg-space-3); }
 /* the images, fonts and icons */
 .credits section > h2 { margin-bottom: .5rem; }

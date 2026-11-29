@@ -1721,10 +1721,9 @@
 "Save Garage uses its PS5 Data Transfer code and signs in to GarlicSaves the way it does.": "Save Garage использует код этого проекта для функции «Перенос данных» на PS5 и входит в GarlicSaves тем же способом.",
 "Save Garage unlocks the {0} story cheats with its list of where the save keeps each one.": "Save Garage разблокирует все сюжетные читы ({0}) по списку этого проекта, где указано, в каком месте сохранения хранится каждый из них.",
 "Contributors": "Участники",
-"sending back to PS5 Pro and other consoles that ask for IPv6 data (#{0}, #{1}, #{2}, #{3}), the PS5 menu names in every language (#{4}), and the send-back troubleshooting from players in China (#{5}).": "отправка обратно на PS5 Pro и другие консоли, которые запрашивают данные по IPv6 (#{0}, #{1}, #{2}, #{3}), названия меню PS5 на всех языках (#{4}) и устранение неполадок с отправкой обратно, пришедшее от игроков из Китая (#{5}).",
-"the PS5 Pro findings behind the send-back fix (#{0}).": "находки на PS5 Pro, на которых основано исправление отправки обратно (#{0}).",
-"the strength, cardio and focus levels (HelloMoon-{0}/save-garage#{1}) and the capacity bars (#{2}).": "уровни силы, кардио и концентрации (HelloMoon-{0}/save-garage#{1}) и шкалы запаса (#{2}).",
 "(on Discord)": "(в Discord)",
 "the fully unlocked save used to research garages, clothing, properties and the bank tier.": "полностью открытое сохранение, на котором изучают гаражи, одежду, недвижимость и уровень банка.",
-"The numbers are issues and pull requests on GitHub:": "Номера — это обращения и пул-реквесты на GitHub:"
+"PS5 Pro send-back support, the PS5 menu names in every language, and troubleshooting for players in China.": "поддержка отправки обратно на PS5 Pro, названия меню PS5 на всех языках и устранение неполадок для игроков из Китая.",
+"the PS5 Pro findings behind the send-back fix.": "находки на PS5 Pro, на которых основано исправление отправки обратно.",
+"the strength, cardio and focus levels and the capacity bars.": "уровни силы, кардио и концентрации и шкалы запаса."
 }

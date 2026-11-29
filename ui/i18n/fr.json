@@ -1721,10 +1721,9 @@
 "Save Garage uses its PS5 Data Transfer code and signs in to GarlicSaves the way it does.": "Save Garage utilise le code de ce projet pour le Transfert de données de la PS5 et se connecte à GarlicSaves de la même façon.",
 "Save Garage unlocks the {0} story cheats with its list of where the save keeps each one.": "Save Garage débloque les {0} codes de triche de l’histoire grâce à la liste de ce projet, qui indique où la sauvegarde conserve chacun d’eux.",
 "Contributors": "Contributeurs",
-"sending back to PS5 Pro and other consoles that ask for IPv6 data (#{0}, #{1}, #{2}, #{3}), the PS5 menu names in every language (#{4}), and the send-back troubleshooting from players in China (#{5}).": "le renvoi vers la PS5 Pro et les autres consoles qui demandent des données en IPv6 (#{0}, #{1}, #{2}, #{3}), les noms des menus de la PS5 dans toutes les langues (#{4}) et le dépannage du renvoi venu de joueurs en Chine (#{5}).",
-"the PS5 Pro findings behind the send-back fix (#{0}).": "les découvertes faites sur une PS5 Pro à l’origine de la correction du renvoi (#{0}).",
-"the strength, cardio and focus levels (HelloMoon-{0}/save-garage#{1}) and the capacity bars (#{2}).": "les niveaux de force, de cardio et de concentration (HelloMoon-{0}/save-garage#{1}) et les barres de capacité (#{2}).",
 "(on Discord)": "(sur Discord)",
 "the fully unlocked save used to research garages, clothing, properties and the bank tier.": "la sauvegarde entièrement débloquée qui sert à étudier les garages, les vêtements, les propriétés et le niveau de la banque.",
-"The numbers are issues and pull requests on GitHub:": "Les numéros sont des tickets et des pull requests sur GitHub :"
+"PS5 Pro send-back support, the PS5 menu names in every language, and troubleshooting for players in China.": "la prise en charge du renvoi vers la PS5 Pro, les noms des menus de la PS5 dans toutes les langues et le dépannage pour les joueurs en Chine.",
+"the PS5 Pro findings behind the send-back fix.": "les découvertes faites sur une PS5 Pro à l’origine de la correction du renvoi.",
+"the strength, cardio and focus levels and the capacity bars.": "les niveaux de force, de cardio et de concentration, et les barres de capacité."
 }

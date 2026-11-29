@@ -1721,10 +1721,9 @@
 "Save Garage uses its PS5 Data Transfer code and signs in to GarlicSaves the way it does.": "O Save Garage usa o código deste projeto para a Transferência de dados do PS5 e entra no GarlicSaves do mesmo jeito.",
 "Save Garage unlocks the {0} story cheats with its list of where the save keeps each one.": "O Save Garage desbloqueia os {0} cheats da história com a lista deste projeto, que mostra onde o save guarda cada um.",
 "Contributors": "Colaboradores",
-"sending back to PS5 Pro and other consoles that ask for IPv6 data (#{0}, #{1}, #{2}, #{3}), the PS5 menu names in every language (#{4}), and the send-back troubleshooting from players in China (#{5}).": "o envio de volta para o PS5 Pro e outros consoles que pedem dados por IPv6 (#{0}, #{1}, #{2}, #{3}), os nomes dos menus do PS5 em todos os idiomas (#{4}) e a solução de problemas do envio de volta que veio de jogadores na China (#{5}).",
-"the PS5 Pro findings behind the send-back fix (#{0}).": "as descobertas feitas em um PS5 Pro por trás da correção do envio de volta (#{0}).",
-"the strength, cardio and focus levels (HelloMoon-{0}/save-garage#{1}) and the capacity bars (#{2}).": "os níveis de força, cardio e foco (HelloMoon-{0}/save-garage#{1}) e as barras de capacidade (#{2}).",
 "(on Discord)": "(no Discord)",
 "the fully unlocked save used to research garages, clothing, properties and the bank tier.": "o save totalmente desbloqueado usado para pesquisar garagens, roupas, propriedades e o nível do banco.",
-"The numbers are issues and pull requests on GitHub:": "Os números são issues e pull requests no GitHub:"
+"PS5 Pro send-back support, the PS5 menu names in every language, and troubleshooting for players in China.": "o suporte ao envio de volta para o PS5 Pro, os nomes dos menus do PS5 em todos os idiomas e a solução de problemas para jogadores na China.",
+"the PS5 Pro findings behind the send-back fix.": "as descobertas feitas em um PS5 Pro por trás da correção do envio de volta.",
+"the strength, cardio and focus levels and the capacity bars.": "os níveis de força, cardio e foco e as barras de capacidade."
 }

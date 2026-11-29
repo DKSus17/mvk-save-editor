@@ -1721,10 +1721,9 @@
 "Save Garage uses its PS5 Data Transfer code and signs in to GarlicSaves the way it does.": "Save Garage usa il codice di questo progetto per il Trasferimento dei dati della PS5 e accede a GarlicSaves allo stesso modo.",
 "Save Garage unlocks the {0} story cheats with its list of where the save keeps each one.": "Save Garage sblocca i {0} trucchi della storia con l’elenco di questo progetto, che indica dove il salvataggio conserva ciascuno di essi.",
 "Contributors": "Collaboratori",
-"sending back to PS5 Pro and other consoles that ask for IPv6 data (#{0}, #{1}, #{2}, #{3}), the PS5 menu names in every language (#{4}), and the send-back troubleshooting from players in China (#{5}).": "il reinvio alla PS5 Pro e alle altre console che chiedono dati via IPv6 (#{0}, #{1}, #{2}, #{3}), i nomi dei menu della PS5 in ogni lingua (#{4}) e la risoluzione dei problemi del reinvio arrivata dai giocatori in Cina (#{5}).",
-"the PS5 Pro findings behind the send-back fix (#{0}).": "le scoperte fatte su una PS5 Pro alla base della correzione del reinvio (#{0}).",
-"the strength, cardio and focus levels (HelloMoon-{0}/save-garage#{1}) and the capacity bars (#{2}).": "i livelli di forza, cardio e concentrazione (HelloMoon-{0}/save-garage#{1}) e le barre di capacità (#{2}).",
 "(on Discord)": "(su Discord)",
 "the fully unlocked save used to research garages, clothing, properties and the bank tier.": "il salvataggio completamente sbloccato usato per studiare garage, abbigliamento, proprietà e il livello della banca.",
-"The numbers are issues and pull requests on GitHub:": "I numeri sono issue e pull request su GitHub:"
+"PS5 Pro send-back support, the PS5 menu names in every language, and troubleshooting for players in China.": "il supporto al reinvio sulla PS5 Pro, i nomi dei menu della PS5 in ogni lingua e la risoluzione dei problemi per i giocatori in Cina.",
+"the PS5 Pro findings behind the send-back fix.": "le scoperte fatte su una PS5 Pro alla base della correzione del reinvio.",
+"the strength, cardio and focus levels and the capacity bars.": "i livelli di forza, cardio e concentrazione e le barre di capacità."
 }

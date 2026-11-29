@@ -1721,10 +1721,9 @@
 "Save Garage uses its PS5 Data Transfer code and signs in to GarlicSaves the way it does.": "Save GarageはこのプロジェクトのPS5のデータ転送用のコードを使い、GarlicSavesへのサインインも同じ方法で行います。",
 "Save Garage unlocks the {0} story cheats with its list of where the save keeps each one.": "Save Garageは、各チートがセーブデータのどこに保存されているかをまとめたこのプロジェクトの一覧を使って、{0}個のストーリーのチートを解除します。",
 "Contributors": "協力者",
-"sending back to PS5 Pro and other consoles that ask for IPv6 data (#{0}, #{1}, #{2}, #{3}), the PS5 menu names in every language (#{4}), and the send-back troubleshooting from players in China (#{5}).": "PS5 ProなどIPv6でデータを求める本体への送り返し（#{0}、#{1}、#{2}、#{3}）、全言語でのPS5のメニュー名（#{4}）、中国のプレイヤーから寄せられた送り返しのトラブルシューティング（#{5}）。",
-"the PS5 Pro findings behind the send-back fix (#{0}).": "送り返しの修正のもとになったPS5 Proでの調査結果（#{0}）。",
-"the strength, cardio and focus levels (HelloMoon-{0}/save-garage#{1}) and the capacity bars (#{2}).": "筋力・カーディオ・集中力のレベル（HelloMoon-{0}/save-garage#{1}）とキャパシティバー（#{2}）。",
 "(on Discord)": "（Discord）",
 "the fully unlocked save used to research garages, clothing, properties and the bank tier.": "ガレージ、服、物件、銀行のランクの調査に使っている、すべてが解除されたセーブデータ。",
-"The numbers are issues and pull requests on GitHub:": "番号はGitHubのIssueとプルリクエストです："
+"PS5 Pro send-back support, the PS5 menu names in every language, and troubleshooting for players in China.": "PS5 Proへの送り返しの対応、全言語でのPS5のメニュー名、中国のプレイヤー向けのトラブルシューティング。",
+"the PS5 Pro findings behind the send-back fix.": "送り返しの修正のもとになったPS5 Proでの調査結果。",
+"the strength, cardio and focus levels and the capacity bars.": "筋力・カーディオ・集中力のレベルとキャパシティバー。"
 }

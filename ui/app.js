@@ -1923,9 +1923,9 @@
 
   // ---- Credits (issue #36): the projects Save Garage is built on and the people who helped make it, then where the GTA VI
   // artwork and the weapon and vehicle pictures come from, and the licences of the fonts and icons. The art is not covered
-  // by the GPL (see art/CREDITS.md and NOTICE). Who did what follows CREDITS.md. Names stay as they are (data-no-i18n) and
-  // each description is one text, so it translates whole. That is also why the issue and pull request numbers are plain
-  // text: a link inside a sentence would cut it into pieces that no language could put in its own order.
+  // by the GPL (see art/CREDITS.md and NOTICE). Who did what follows CREDITS.md, in the plain words HelloMoon-1 asked for
+  // on #36; the issue and pull request numbers are in CREDITS.md and the README. Names stay as they are (data-no-i18n) and
+  // each description is one text, so it translates whole.
   const CREDIT_ART = ['place-leonida-keys-1600.webp', 'place-mount-kalaga-1600.webp', 'texture-sunset-palms-1600.webp', 'extra-vice-city-sign-1600.webp',
     'texture-night-city-1600.webp', 'place-port-gellhorn-1600.webp', 'lucia-portrait-1200.webp', 'jason-portrait-1200.webp'];
   // [project, its GitHub repository, its author, what Save Garage uses from it]; all three are GPL-3.0, as Save Garage is
@@ -1936,12 +1936,11 @@
       'Save Garage uses its PS5 Data Transfer code and signs in to GarlicSaves the way it does.'],
     ['GTA-VI-61-CheatCodes-Unlocker', 'https://github.com/Eizovoid/GTA-VI-61-CheatCodes-Unlocker', 'EizoVoid',
       'Save Garage unlocks the 61 story cheats with its list of where the save keeps each one.']];
-  // [name, where to find them when it isn't GitHub, what they did]. The numbers are this repository's issues and pull
-  // requests, except ShujiJaeger's #4, an issue on HelloMoon-1's copy of Save Garage, which says so.
+  // [name, where to find them when it isn't GitHub, what they did]
   const PEOPLE = [
-    ['HelloMoon-1', '', 'sending back to PS5 Pro and other consoles that ask for IPv6 data (#10, #14, #18, #23), the PS5 menu names in every language (#35), and the send-back troubleshooting from players in China (#31).'],
-    ['ImNotTom', '', 'the PS5 Pro findings behind the send-back fix (#10).'],
-    ['ShujiJaeger', '', 'the strength, cardio and focus levels (HelloMoon-1/save-garage#4) and the capacity bars (#22).'],
+    ['HelloMoon-1', '', 'PS5 Pro send-back support, the PS5 menu names in every language, and troubleshooting for players in China.'],
+    ['ImNotTom', '', 'the PS5 Pro findings behind the send-back fix.'],
+    ['ShujiJaeger', '', 'the strength, cardio and focus levels and the capacity bars.'],
     ['slaysohard', '(on Discord)', 'the fully unlocked save used to research garages, clothing, properties and the bank tier.']];
   const outLink = (href, text) => `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>`;
   function viewCredits() {
@@ -1960,8 +1959,7 @@
         <section aria-labelledby="cr-code"><h2 id="cr-code">Built on</h2>
           <ul class="made">${made}</ul></section>
         <section aria-labelledby="cr-people"><h2 id="cr-people">Contributors</h2>
-          <ul class="people">${people}</ul>
-          <p class="note">The numbers are issues and pull requests on GitHub: <a href="https://github.com/NotHGM/save-garage" target="_blank" rel="noopener noreferrer" data-no-i18n>github.com/NotHGM/save-garage</a></p></section>
+          <ul class="people">${people}</ul></section>
         <section aria-labelledby="cr-art"><h2 id="cr-art">GTA VI artwork</h2><p>From Rockstar Games’ GTA VI website, resized.</p>
           <ul class="src-links" data-no-i18n><li>${outLink('https://www.rockstargames.com/VI/media/artwork-wallpapers', 'rockstargames.com/VI/media/artwork-wallpapers')}</li>
             <li>${outLink('https://www.rockstargames.com/VI/media/screenshots', 'rockstargames.com/VI/media/screenshots')}</li></ul>

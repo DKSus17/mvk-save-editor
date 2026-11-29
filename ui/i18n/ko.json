@@ -1721,10 +1721,9 @@
 "Save Garage uses its PS5 Data Transfer code and signs in to GarlicSaves the way it does.": "Save Garage는 이 프로젝트의 PS5 데이터 전송 코드를 쓰고, GarlicSaves에도 같은 방식으로 로그인해요.",
 "Save Garage unlocks the {0} story cheats with its list of where the save keeps each one.": "Save Garage는 각 치트가 세이브의 어디에 저장되는지 정리한 이 프로젝트의 목록으로 스토리 치트 {0}개를 해금해요.",
 "Contributors": "기여자",
-"sending back to PS5 Pro and other consoles that ask for IPv6 data (#{0}, #{1}, #{2}, #{3}), the PS5 menu names in every language (#{4}), and the send-back troubleshooting from players in China (#{5}).": "PS5 Pro를 비롯해 IPv6로 데이터를 요청하는 콘솔로 보내기(#{0}, #{1}, #{2}, #{3}), 모든 언어의 PS5 메뉴 이름(#{4}), 중국 플레이어들에게서 나온 보내기 문제 해결 방법(#{5}).",
-"the PS5 Pro findings behind the send-back fix (#{0}).": "보내기 수정의 바탕이 된 PS5 Pro 조사 결과(#{0}).",
-"the strength, cardio and focus levels (HelloMoon-{0}/save-garage#{1}) and the capacity bars (#{2}).": "근력, 유산소, 집중력 레벨(HelloMoon-{0}/save-garage#{1})과 최대치 바(#{2}).",
 "(on Discord)": "(Discord에서)",
 "the fully unlocked save used to research garages, clothing, properties and the bank tier.": "차고, 의상, 부동산, 은행 등급을 연구하는 데 쓰는, 모든 것이 해금된 세이브.",
-"The numbers are issues and pull requests on GitHub:": "번호는 GitHub의 이슈와 풀 리퀘스트예요:"
+"PS5 Pro send-back support, the PS5 menu names in every language, and troubleshooting for players in China.": "PS5 Pro로 보내기 지원, 모든 언어의 PS5 메뉴 이름, 중국 플레이어를 위한 문제 해결 방법.",
+"the PS5 Pro findings behind the send-back fix.": "보내기 수정의 바탕이 된 PS5 Pro 조사 결과.",
+"the strength, cardio and focus levels and the capacity bars.": "근력, 유산소, 집중력 레벨과 최대치 바."
 }

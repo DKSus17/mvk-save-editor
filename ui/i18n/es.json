@@ -1721,10 +1721,9 @@
 "Save Garage uses its PS5 Data Transfer code and signs in to GarlicSaves the way it does.": "Save Garage usa el código de este proyecto para la Transferencia de datos de la PS5 e inicia sesión en GarlicSaves de la misma forma.",
 "Save Garage unlocks the {0} story cheats with its list of where the save keeps each one.": "Save Garage desbloquea los {0} trucos de la historia con la lista de este proyecto, que indica dónde guarda la partida cada uno.",
 "Contributors": "Colaboradores",
-"sending back to PS5 Pro and other consoles that ask for IPv6 data (#{0}, #{1}, #{2}, #{3}), the PS5 menu names in every language (#{4}), and the send-back troubleshooting from players in China (#{5}).": "el envío de vuelta a la PS5 Pro y a otras consolas que piden datos por IPv6 (#{0}, #{1}, #{2}, #{3}), los nombres de los menús de la PS5 en todos los idiomas (#{4}) y la solución de problemas del envío de vuelta que llegó de jugadores en China (#{5}).",
-"the PS5 Pro findings behind the send-back fix (#{0}).": "los hallazgos en una PS5 Pro en los que se basa la corrección del envío de vuelta (#{0}).",
-"the strength, cardio and focus levels (HelloMoon-{0}/save-garage#{1}) and the capacity bars (#{2}).": "los niveles de fuerza, cardio y concentración (HelloMoon-{0}/save-garage#{1}) y las barras de capacidad (#{2}).",
 "(on Discord)": "(en Discord)",
 "the fully unlocked save used to research garages, clothing, properties and the bank tier.": "la partida totalmente desbloqueada que se usa para investigar garajes, ropa, propiedades y el nivel del banco.",
-"The numbers are issues and pull requests on GitHub:": "Los números son incidencias y pull requests en GitHub:"
+"PS5 Pro send-back support, the PS5 menu names in every language, and troubleshooting for players in China.": "la compatibilidad del envío de vuelta con la PS5 Pro, los nombres de los menús de la PS5 en todos los idiomas y la solución de problemas para jugadores en China.",
+"the PS5 Pro findings behind the send-back fix.": "los hallazgos en una PS5 Pro en los que se basa la corrección del envío de vuelta.",
+"the strength, cardio and focus levels and the capacity bars.": "los niveles de fuerza, cardio y concentración, y las barras de capacidad."
 }

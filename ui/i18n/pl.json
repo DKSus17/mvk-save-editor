@@ -1721,10 +1721,9 @@
 "Save Garage uses its PS5 Data Transfer code and signs in to GarlicSaves the way it does.": "Save Garage używa kodu tego projektu do funkcji Przenoszenie danych na PS5 i loguje się do GarlicSaves w ten sam sposób.",
 "Save Garage unlocks the {0} story cheats with its list of where the save keeps each one.": "Save Garage odblokowuje wszystkie kody trybu fabularnego ({0}) dzięki liście z tego projektu, która podaje, gdzie zapis przechowuje każdy z nich.",
 "Contributors": "Współtwórcy",
-"sending back to PS5 Pro and other consoles that ask for IPv6 data (#{0}, #{1}, #{2}, #{3}), the PS5 menu names in every language (#{4}), and the send-back troubleshooting from players in China (#{5}).": "odsyłanie na PS5 Pro i inne konsole, które proszą o dane przez IPv6 (#{0}, #{1}, #{2}, #{3}), nazwy menu PS5 w każdym języku (#{4}) oraz rozwiązywanie problemów z odsyłaniem, które przyszło od graczy z Chin (#{5}).",
-"the PS5 Pro findings behind the send-back fix (#{0}).": "odkrycia z PS5 Pro, na których opiera się poprawka odsyłania (#{0}).",
-"the strength, cardio and focus levels (HelloMoon-{0}/save-garage#{1}) and the capacity bars (#{2}).": "poziomy siły, kondycji i skupienia (HelloMoon-{0}/save-garage#{1}) oraz paski pojemności (#{2}).",
 "(on Discord)": "(na Discordzie)",
 "the fully unlocked save used to research garages, clothing, properties and the bank tier.": "w pełni odblokowany zapis, na którym badane są garaże, ubrania, nieruchomości i poziom konta w banku.",
-"The numbers are issues and pull requests on GitHub:": "Numery to zgłoszenia i pull requesty na GitHubie:"
+"PS5 Pro send-back support, the PS5 menu names in every language, and troubleshooting for players in China.": "obsługa odsyłania na PS5 Pro, nazwy menu PS5 w każdym języku oraz rozwiązywanie problemów dla graczy w Chinach.",
+"the PS5 Pro findings behind the send-back fix.": "odkrycia z PS5 Pro, na których opiera się poprawka odsyłania.",
+"the strength, cardio and focus levels and the capacity bars.": "poziomy siły, kondycji i skupienia oraz paski pojemności."
 }

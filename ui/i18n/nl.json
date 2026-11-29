@@ -1721,10 +1721,9 @@
 "Save Garage uses its PS5 Data Transfer code and signs in to GarlicSaves the way it does.": "Save Garage gebruikt de code van dit project voor Dataoverdracht van de PS5 en meldt zich op dezelfde manier aan bij GarlicSaves.",
 "Save Garage unlocks the {0} story cheats with its list of where the save keeps each one.": "Save Garage speelt de {0} verhaalcheats vrij met de lijst van dit project, waarin staat waar de savegame elke cheat bewaart.",
 "Contributors": "Bijdragers",
-"sending back to PS5 Pro and other consoles that ask for IPv6 data (#{0}, #{1}, #{2}, #{3}), the PS5 menu names in every language (#{4}), and the send-back troubleshooting from players in China (#{5}).": "het terugsturen naar de PS5 Pro en andere consoles die om IPv6-gegevens vragen (#{0}, #{1}, #{2}, #{3}), de PS5-menunamen in elke taal (#{4}) en de probleemoplossing bij het terugsturen die van spelers in China kwam (#{5}).",
-"the PS5 Pro findings behind the send-back fix (#{0}).": "de bevindingen op een PS5 Pro waarop de oplossing voor het terugsturen berust (#{0}).",
-"the strength, cardio and focus levels (HelloMoon-{0}/save-garage#{1}) and the capacity bars (#{2}).": "de niveaus voor kracht, cardio en focus (HelloMoon-{0}/save-garage#{1}) en de capaciteitsbalken (#{2}).",
 "(on Discord)": "(op Discord)",
 "the fully unlocked save used to research garages, clothing, properties and the bank tier.": "de volledig vrijgespeelde savegame waarmee garages, kleding, vastgoed en het bankniveau worden onderzocht.",
-"The numbers are issues and pull requests on GitHub:": "De nummers zijn issues en pull requests op GitHub:"
+"PS5 Pro send-back support, the PS5 menu names in every language, and troubleshooting for players in China.": "ondersteuning voor terugsturen naar de PS5 Pro, de PS5-menunamen in elke taal en probleemoplossing voor spelers in China.",
+"the PS5 Pro findings behind the send-back fix.": "de bevindingen op een PS5 Pro waarop de oplossing voor het terugsturen berust.",
+"the strength, cardio and focus levels and the capacity bars.": "de niveaus voor kracht, cardio en focus en de capaciteitsbalken."
 }

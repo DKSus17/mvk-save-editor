@@ -37,7 +37,7 @@
   const OWNER = {0: 'Total', 1: 'Lucia', 2: 'Jason'};
   const MONEY_GROUP = '$0x97232209';
   const PS5_TRANSFER = 'Settings, then System, then System Software, then Data Transfer';
-  const PS5_DELETE = 'Settings, then Saved Data and Game/App Settings, then Saved Data (PS5), then Console Storage, then Delete';
+  const PS5_DELETE = 'Settings, then Saved Data and Game/App Settings, then Saved Data (PS5), then Upload or Delete from Console Storage, then Delete';
   // turning IPv6 on for the network adapter, by the computer's system (sys.platform): the send-back's IPv6 hint and Help
   const IPV6_HOW = {
     win32: 'Press Win + R, open ncpa.cpl, open the adapter properties and check Internet Protocol Version 6 (TCP/IPv6).',

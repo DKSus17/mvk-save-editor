@@ -83,8 +83,8 @@ The same steps with pictures, and a fix for every error message, are in the
    click **Copy to other saves**, tick them and click Copy edits, then save them all in one go. Each edit goes
    to the same thing in each save, up to what that save allows.
 7. **Send back.** Delete the GTA VI save on the PS5 (it won't overwrite an existing one): Settings, then Saved
-   Data and Game/App Settings, then Saved Data (PS5), then Console Storage, then Delete. Then click Send save to
-   PS5 and on the PS5 open Data Transfer, pick **Save Garage** and choose Start Transfer.
+   Data and Game/App Settings, then Saved Data (PS5), then Upload or Delete from Console Storage, then Delete.
+   Then click Send save to PS5 and on the PS5 open Data Transfer, pick **Save Garage** and choose Start Transfer.
 
 <p align="center"><img src="assets/screens/connect.png" alt="Step 1, Connect: find your PS5 on the home network, and what you can change" width="49%">&nbsp;<img src="assets/screens/send-back.png" alt="Step 6, Send back: what is being sent and every save that goes back" width="49%"></p>
 

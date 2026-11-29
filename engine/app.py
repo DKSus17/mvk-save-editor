@@ -816,18 +816,17 @@ def completion_readers(b, parts=None):
 
 
 def completion_preview(slot, body):
-    """The game's 100% checklist as it would be after these stat, gun and Completion edits (the guns add weapons to the
-    compendium, which the checklist counts). Nothing is written."""
+    """The game's 100% checklist as it would be after these stat, gun, item, garage and Completion edits (guns, items and
+    garage cars add to the compendium, which the checklist counts). Nothing is written."""
     import checklist
     c = body.get('completion') or {}
     if not isinstance(c, dict) or not isinstance(body.get('stats') or [], list) or not isinstance(body.get('guns') or {}, dict) \
-            or not isinstance(body.get('items') or {}, dict):
-        raise ValueError('completion, guns and items must be objects and stats a list')
+            or not isinstance(body.get('items') or {}, dict) or not isinstance(body.get('garage') or {}, dict):
+        raise ValueError('completion, guns, items and garage must be objects and stats a list')
     edits = {'stats': body.get('stats') or [], 'completion': {k: c[k] for k in savedit.COMPLETION_KEYS if c.get(k)}}
-    if body.get('guns'):
-        edits['guns'] = body['guns']
-    if body.get('items'):
-        edits['items'] = body['items']
+    for part in ('guns', 'items', 'garage'):
+        if body.get(part):
+            edits[part] = body[part]
     b = slot_bytes(slot)
     try:
         nb, _ = savedit.apply(b, edits)
@@ -838,7 +837,7 @@ def completion_preview(slot, body):
                 savedit.apply(b, {'completion': {k: v}})
             except Exception:
                 failed.append(k)
-        for part in ('guns', 'items'):
+        for part in ('guns', 'items', 'garage'):
             if edits.get(part):
                 try:
                     savedit.apply(b, {part: edits[part]})
@@ -897,6 +896,17 @@ def slot_items(slot):
     return cached(('items', slot['file']), build)
 
 
+def slot_garage(slot):
+    """The Garage section's data for one save (garage.read): its vehicles, garages and spots, every property, the model
+    catalogue and the budgets, with the Autosave's size limit."""
+    def build():
+        import garage
+        out = garage.read(slot_bytes(slot))
+        out['sizeLimit'] = slot.get('sizeLimit')
+        return json.dumps(out, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+    return cached(('garage', slot['file']), build)
+
+
 ITEM_CATALOG = {}
 
 
@@ -946,7 +956,7 @@ def summarize(plog):
         elif w == 'ammo':
             out.append({'kind': 'ammo', 'label': '%s (%s)' % (x.get('label') or x['type'] + ' ammo', 'Lucia' if x['inv'] == 0 else 'Jason'),
                         'from': x['from'], 'to': x['to']})
-        elif w in ('world', 'raw', 'completion', 'guns', 'items'):
+        elif w in ('world', 'raw', 'completion', 'guns', 'items', 'garage'):
             label = str(x.get('label') or _completion_label(x))
             same = next((c for c in out if c.get('kind') == 'stat' and c['label'] == label), None)
             if same and w == 'completion':
@@ -1236,6 +1246,10 @@ def patch_edits(body):
         if not isinstance(body['items'], dict):
             raise ValueError('items must be an object')
         edits['items'] = body['items']
+    if body.get('garage'):                      # the Garage section's cars and properties (garage.py)
+        if not isinstance(body['garage'], dict):
+            raise ValueError('garage must be an object')
+        edits['garage'] = body['garage']
     if body.get('raw'):
         if not isinstance(body['raw'], list):
             raise ValueError('raw must be a list')
@@ -1266,8 +1280,9 @@ def job_patch_many(items):
 
 
 def job_patch(slot_file, edits):
-    """edits: what savedit.apply takes (money, ammo, stats, guns, items, completion, world, raw), always applied to the
-    original slot. An Autosave whose memory.dat would pass savedit.AUTOSAVE_MAX is refused (save_autosave_too_big)."""
+    """edits: what savedit.apply takes (money, ammo, stats, guns, items, garage, completion, world, raw), always applied
+    to the original slot. An Autosave whose memory.dat would pass savedit.AUTOSAVE_MAX is refused (save_autosave_too_big),
+    whatever the edits are."""
     sess = Path(STATE['session'])
     slot = slot_by_file(slot_file)
     if not slot:
@@ -1569,6 +1584,14 @@ class H(BaseHTTPRequestHandler):
                 return self._send(404, {'error': 'no_slot'})
             try:
                 return self._send(200, slot_items(slot))
+            except Exception as e:
+                return self._send(500, {'error': 'internal', 'detail': repr(e)[:300]})
+        if path == '/api/garage':                      # the Garage section: vehicles, spots, properties, the model catalogue
+            slot = slot_by_file((parse_qs(url.query).get('file') or [''])[0]) if STATE['session'] else None
+            if not slot:
+                return self._send(404, {'error': 'no_slot'})
+            try:
+                return self._send(200, raw=slot_garage(slot))
             except Exception as e:
                 return self._send(500, {'error': 'internal', 'detail': repr(e)[:300]})
         if path in ('/api/slot', '/api/stats'):       # detail data for the editor

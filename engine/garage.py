@@ -999,16 +999,30 @@ def read(b):
         out['items'] = len(v['items'])
         out['itemsFree'] = max(0, ITEM_BUDGET - len(v['items']))
         vehicles = []
+        main_garage = {(g['pid'], g['ambient']) for g in _garages(v)}
         for r in v['vehicles']:
             par = v['by_guid'].get(r['parent_guid'])
             mh = next((m['hash'] for m in MODELS.values() if m['item'] == r['item']), None)
             owned_models.add(mh)
             where = 'garage' if par is not None and par['slot'] == S_GARAGE else \
                 'exclusive' if par is v['exclusive'] else 'impound' if r['cols'][V_IMPOUND] else 'storage'
+            # the spot it stands in: a garage car's own garage_0N (an impound lot's is no spot), an edition car's property
+            # and spot (the garage's, else the parking's: the car takes that spot in both, see _taken)
+            spot_id = None
+            if where == 'garage':
+                cont = v['by_guid'].get(par['parent_guid'])
+                prop = v['by_guid'].get(cont['parent_guid']) if cont else None
+                if prop is not None and PROPERTIES.get(prop['item'], {}).get('kind') == 'impound':
+                    where = 'impound'                   # a car the police took, in an impound lot's garage
+                elif prop is not None and r['slot'] in SPOT_INDEX:
+                    spot_id = _spot_id(prop['item'], cont['slot'] == S_AMBIENT, SPOT_INDEX[r['slot']])
+            elif r['cols'][V_PROP] and (r['cols'][V_PARK] & M32) in SPOT_INDEX:
+                pid = r['cols'][V_PROP] & M32
+                spot_id = _spot_id(pid, (pid, False) not in main_garage and (pid, True) in main_garage, SPOT_INDEX[r['cols'][V_PARK] & M32])
             vehicles.append({'model': fl.hexid(mh) if mh is not None else None, 'item': fl.hexid(r['item']),
                              'label': model_label(mh) if mh is not None else fl.hexid(r['item']), 'where': where,
                              'property': fl.hexid(r['cols'][V_PROP]) if r['cols'][V_PROP] else None,
-                             'spot': SPOT_INDEX.get(r['cols'][V_PARK] & M32), 'record': bool(r['cols'][V_KEY])})
+                             'spot': SPOT_INDEX.get(r['cols'][V_PARK] & M32), 'spotId': spot_id, 'record': bool(r['cols'][V_KEY])})
         out['vehicles'] = vehicles
         spots = []
         for g in _garages(v):

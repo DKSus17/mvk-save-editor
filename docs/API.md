@@ -151,6 +151,13 @@ catalogue's kits it has and the parts under its standard kit. `ammoOnly` names t
 the weapon (left alone, as on the Ammo tab). `problem` is a refusal code (below) while nothing can be added. `items`,
 `parents`, `rows`, `guidDigits` and `indexDigits` let the page work out the inventory slots and bytes a pick adds.
 
+## GET /api/garage?file=…
+
+What the Garage section shows and offers for this save: `garage.read()` (see [Garage](#garage-vehicles-and-properties)
+below) with the save's `sizeLimit` (the Autosave's 2,080,000 bytes, `null` for a manual save). Read once per save. It
+is about 120 KB, most of it the model catalogue and the 39 properties, which are the same for every save apart from
+`owned`.
+
 ## GET /api/stats?file=…
 
 Every stat in the save as compact columns per typed group (`base`, `qual`, `owner`, `value`), the readable names
@@ -278,10 +285,10 @@ slot 24 to 100; an armour part's fArmour goes up to its fMaxArmour, and fMaxArmo
 | `/api/download` | none | Downloads, backs up and decrypts the GTA VI saves |
 | `/api/choose-account` | `{"owner": "<account id>"}` | Answers the download's question when several PS5 accounts have a GTA VI save: while the job's stage is `choose_account`, `job.accounts` lists `{id, name, saves}` and only those ids are accepted |
 | `/api/stunt-edits` | `{"file": "…", "groups": ["jumps", "base", "bridges"]}` | The stat edits that mark those stunt types found and completed, for the page to add to `stats` |
-| `/api/preview` | `{"file": "…", "stats": [...], "completion": {...}, "guns": {...}, "items": {...}}` | Works out the 100% checklist as it would be after these edits, without writing anything: `{"ok": true, "overall": {...}, "lines": [{key, value, of, percent, done}]}`, or `{"ok": false, "failed": [part names]}` naming the parts that fail on this save (`guns` and `items` among them) |
-| `/api/patch` | `{"slot": "…", "money": [...], "ammo": [...], "stats": [...], "guns": {...}, "items": {...}, "completion": {...}, "world": {...}, "raw": [...]}` | Applies every edit for one save to its original, re-encrypts it and gets it ready to send. `guns` the Ammo tab's guns to add (below), `items` the Wardrobe and gear section's items (below), `completion` holds one choice per part (see the Completion tab, and the cheats below), `world` the World tab's edits (below), `raw` single Save data values. An Autosave edit that would make the save bigger than its `sizeLimit` is refused with `save_autosave_too_big` |
+| `/api/preview` | `{"file": "…", "stats": [...], "completion": {...}, "guns": {...}, "items": {...}, "garage": {...}}` | Works out the 100% checklist as it would be after these edits, without writing anything: `{"ok": true, "overall": {...}, "lines": [{key, value, of, percent, done}]}`, or `{"ok": false, "failed": [part names]}` naming the parts that fail on this save (`guns`, `items` and `garage` among them). Garage cars a compendium doesn't list yet are added to it, which can move the figure |
+| `/api/patch` | `{"slot": "…", "money": [...], "ammo": [...], "stats": [...], "guns": {...}, "items": {...}, "garage": {...}, "completion": {...}, "world": {...}, "raw": [...]}` | Applies every edit for one save to its original, re-encrypts it and gets it ready to send. `guns` the Ammo tab's guns to add (below), `items` the Wardrobe and gear section's items (below), `garage` the Garage section's cars and properties (below), `completion` holds one choice per part (see the Completion tab, and the cheats below), `world` the World tab's edits (below), `raw` single Save data values. An Autosave edit that would make the save bigger than its `sizeLimit` is refused with `save_autosave_too_big`, whatever it changes |
 | `/api/patch-many` | `{"items": [{"slot": "…", "money": [...], …}, …]}` | Saves several saves' edits in one job, one save after the other (at most 32, each save once). Each item is what `/api/patch` takes. While it runs, `job.slotFile`, `job.slotIndex` and `job.slotCount` say which save it is on. A save whose edits change nothing is passed over; any other refusal stops the job there (its `detail` ends with `(save n of N: file)`), and the saves before it stay saved |
-| `/api/copy-edits` | `{"from": "…", "to": ["…", …], "edits": {"money": [...], …}}` | Matches one save's edits to other saves, without writing anything: `{"results": {"<file>": {"edits": {...}, "count": 3, "skipped": [{part, label, why}]}}}`, or `{"error": "<code>"}` for a save it can't do. Each edit goes to the same thing in the other save: a money edit to the same account or wallet, at most that save's `max` (its extra stacks and the BuckMe limit fix only where it has them); an ammo edit to the same ammo type of the same character, at most its full load; a stat edit to the same stat (its base, qualifier and owner hashes). World and Completion choices are copied as they are, guns only the ones that save offers, and items only the entries that save can still take (one it refuses is named in `skipped` with its code and a `count`). Save data (`raw`) edits are never copied. Each save's edits are tried on a copy of it, the Autosave's within its `sizeLimit` (`autosave_too_big` otherwise), and a part it refuses is left out, named in `skipped` with the reason |
+| `/api/copy-edits` | `{"from": "…", "to": ["…", …], "edits": {"money": [...], …}}` | Matches one save's edits to other saves, without writing anything: `{"results": {"<file>": {"edits": {...}, "count": 3, "skipped": [{part, label, why}]}}}`, or `{"error": "<code>"}` for a save it can't do. Each edit goes to the same thing in the other save: a money edit to the same account or wallet, at most that save's `max` (its extra stacks and the BuckMe limit fix only where it has them); an ammo edit to the same ammo type of the same character, at most its full load; a stat edit to the same stat (its base, qualifier and owner hashes). World and Completion choices are copied as they are, guns only the ones that save offers, and items only the entries that save can still take (one it refuses is named in `skipped` with its code and a `count`). A `garage` edit is copied without any `spot`, since a spot belongs to one save's garages: each car goes to the first free spot of that save's garages, and the properties, edition cars and models that save has already are left out (garage.py would skip them); `experimental` goes along only when a property needs it. Save data (`raw`) edits are never copied. Each save's edits are tried on a copy of it, the Autosave's within its `sizeLimit` (`autosave_too_big` otherwise), and a part it refuses is left out, named in `skipped` with the reason |
 | `/api/restore` | none | Puts the original saves back, ready to send |
 | `/api/upload` | none | Starts sending the save back to the PS5 |
 | `/api/cancel` | none | Stops the current task |
@@ -542,14 +549,13 @@ job's error.
 The older shape still works as before, `{"trackers": ["0c7d4ae2", "d40c07aa"]}` or `{"trackers": "all"}` (all 62):
 it completes the chosen trackers only and leaves the unlock lists alone, which on a PS5 doesn't unlock the cheats.
 
-### Garage: vehicles and properties (engine)
+### Garage: vehicles and properties
 
 `savedit.apply(b, {"garage": {...}})` adds vehicles to garage spots and gives garages and properties
-(`engine/garage.py`, data in `engine/garagedata.py`). It is engine only for now: the Garage tab isn't built, so
-`/api/patch` doesn't forward a `garage` key yet (when it does, it goes through `patch_edits` like `guns`, and its log
-lines have `what: "garage"` with a `label`, `from` and `to` like the other features). Thanks to slaysohard on Discord
-for the mega save and the 100% save, which much of the catalogue comes from. Experimental: nothing here has been loaded
-on a PS5 yet.
+(`engine/garage.py`, data in `engine/garagedata.py`); the Garage section sends it as `garage` in `/api/patch`, and its
+log lines (`what: "garage"`, with a `label`, `from` and `to`) become the save's `changes`, like the other features'.
+Thanks to slaysohard on Discord for the mega save and the 100% save, which much of the catalogue comes from.
+Experimental: nothing here has been loaded on a PS5 yet.
 
 ```jsonc
 "garage": {
@@ -634,8 +640,10 @@ property's rows don't match its layout), `inventory_damaged` (a Guid used twice,
 dangling parent index, a ParentGuids entry without a child), `item_limit`, `vehicle_limit`, `guid_overflow`,
 `autosave_too_big`, `verify_failed`. In a job's error they carry the `save_` prefix.
 
-`garage.read(b)` gives what a Garage tab needs: `vehicles` (each with `model`, `label`, `where`, `property`, `spot`,
-`record`), `spots` (`id`, `property`, `label`, `garage`, `ambient`, `index`, `free`, `experimental`) and `freeSpots`,
+`garage.read(b)` (`GET /api/garage`) gives what the Garage section needs: `vehicles` (each with `model`, `label`, `where`:
+`garage`, `exclusive` (an edition car), `impound` (in an impound lot, or marked impounded) or `storage` (a personal
+car outside), `property`, `spot`, `spotId`: the spot it stands in as `spots` names it, or `null`, and `record`), `spots`
+(`id`, `property`, `label`, `garage`, `ambient`, `index`, `free`, `experimental`) and `freeSpots`,
 `properties` (all 39: `id`, `kind`, `label`, `name`, `owned`, `layoutOk`, `experimental`, `layout`, `garages`, `catalog`
 (the unlock state), `counted`, `sold`, `storyGiven`), `catalogue` (all 334: `model`, `name`, `label`, `class`, `tag`,
 `seen`, `trunk`, `edition`, `reason`, `owned`, `donor` with `source`, `words`, `bytes`, `upgrades` and `note`, and

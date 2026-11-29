@@ -13,6 +13,10 @@ somewhere else in another save, so each edit is matched by what it is, not where
     copied as they are; a part that save can't take is left out.
   * items (the Wardrobe and gear section): the entries that save can still take; what its character has already is
     dropped, and an entry it refuses (a part for a gun it hasn't got, say) is left out with the reason.
+  * garage (the Garage section): the cars, edition cars and properties, never a spot: a spot belongs to one save's
+    garages, so each car goes to the first free spot of the other save's garages (garage.py picks it). A property or an
+    edition car that save has, and a car whose model it has, are dropped, as garage.py would skip them. Experimental
+    stays on only for a property that needs it (a safehouse's parking spot isn't copied).
   * Save data browser edits (raw) are not copied: they name one save's own structure.
 
 Before returning, each save's edits are applied to a copy of it (savedit.apply, nothing written), and for the Autosave
@@ -25,7 +29,7 @@ from collections import Counter
 import money
 import savedit
 
-PARTS = ('money', 'ammo', 'stats', 'world', 'completion', 'guns', 'items')
+PARTS = ('money', 'ammo', 'stats', 'world', 'completion', 'guns', 'items', 'garage')
 
 
 def _stat_index(b):
@@ -146,6 +150,48 @@ def _items(dst, choice, skipped):
     return {'add': keep} if keep else {}
 
 
+def _garage(dst, choice, skipped):
+    """A garage choice as that save can take it: every add without its spot (spots are one save's own), and without
+    what that save has already (a property, an edition car, a car of a model it has, which garage.py would skip)."""
+    if not choice:
+        return {}
+    import garage
+    if not isinstance(choice, dict):
+        skipped.append({'part': 'garage', 'label': 'Garage', 'why': 'bad_request'})
+        return {}
+    r = garage.read(dst)
+    if r['problem']:
+        skipped.append({'part': 'garage', 'label': 'Garage', 'why': r['problem']})
+        return {}
+    have_props = {p['id'] for p in r['properties'] if p['owned']}
+    exp_props = {p['id'] for p in r['properties'] if p['experimental']}
+    have_models = {c['model'] for c in r['catalogue'] if c['owned']}
+    have_editions = {e['model'] for e in r['editionCars'] if e['owned']}
+    hexid = lambda x: ('%08x' % x) if isinstance(x, int) else str(x).lower().replace('0x', '')
+    give = []
+    for x in ((choice.get('properties') or {}).get('give') or []):
+        pid = hexid(x)
+        if pid not in have_props and pid not in give:
+            give.append(pid)
+    adds = []
+    for a in choice.get('add') or []:
+        if not isinstance(a, dict) or 'model' not in a:
+            continue
+        a = {k: v for k, v in a.items() if k != 'spot'}
+        m = hexid(a['model'])
+        if m in (have_editions if a.get('edition') else have_models):
+            continue                                            # that save has it: garage.py would skip it (as items do)
+        adds.append(a)
+    out = {}
+    if adds:
+        out['add'] = adds
+    if give:
+        out['properties'] = dict(choice.get('properties') or {}, give=give)
+    if out and any(p in exp_props for p in give):
+        out['experimental'] = True
+    return out
+
+
 def _try(dst, edits, limit=None):
     """None when savedit.apply takes these edits on that save (and the result stays within `limit` bytes), else the
     refusal's code."""
@@ -178,6 +224,9 @@ def translate(src, dst, edits, limit=None):
     it = _items(dst, edits.get('items'), skipped)
     if it:
         out['items'] = it
+    ga = _garage(dst, edits.get('garage'), skipped)
+    if ga:
+        out['garage'] = ga
     for c in edits.get('raw') or []:
         skipped.append({'part': 'raw', 'label': _label(c, 'Save data'), 'why': 'raw'})
     if _try(dst, out, limit) is None:
@@ -188,6 +237,7 @@ def translate(src, dst, edits, limit=None):
     pieces += [('world', k) for k in (out.get('world') or {})] + [('completion', k) for k in (out.get('completion') or {})]
     pieces += [('guns', None)] if out.get('guns') else []
     pieces += [('items', None)] if out.get('items') else []
+    pieces += [('garage', None)] if out.get('garage') else []
     bad = []
     for part, k in pieces:
         if part in ('money', 'ammo'):
@@ -207,7 +257,7 @@ def translate(src, dst, edits, limit=None):
             out[part].pop(k, None)
             skipped.append({'part': part, 'label': k, 'why': why})
         else:
-            out.pop(part, None) if part in ('guns', 'items') else out.__setitem__(part, [])
+            out.pop(part, None) if part in ('guns', 'items', 'garage') else out.__setitem__(part, [])
             skipped.append({'part': part, 'label': part, 'why': why})
     for part in ('world', 'completion'):
         if part in out and not out[part]:
@@ -226,4 +276,6 @@ def count(edits):
     n += len(edits.get('completion') or {})
     n += sum(len(v or []) for v in (edits.get('guns') or {}).values())
     n += len((edits.get('items') or {}).get('add') or [])
+    ga = edits.get('garage') or {}
+    n += len(ga.get('add') or []) + len((ga.get('properties') or {}).get('give') or [])
     return n

@@ -706,7 +706,7 @@
 "Something went wrong. Open the details below.": "Coś poszło nie tak. Otwórz szczegóły poniżej.",
 "Sony’s terms forbid modifying game data, though no ban for single-player save edits has been reported.": "Regulamin Sony zabrania modyfikowania danych gry, choć nie odnotowano żadnego bana za edycję zapisów w grach jednoosobowych.",
 "Speargun ammo": "Amunicja do kuszy podwodnej",
-"Sports": "Sportowe",
+"Sports": "Sport",
 "Stamina buffs": "Wzmocnienia wytrzymałości",
 "Stamina overpowers": "Nadwyżki wytrzymałości",
 "Standard issue weapons": "Broń standardowa",
@@ -1969,5 +1969,6 @@
 "{0} of {1}. Sets the checklist count; the individual results aren’t written, since no save has one played to copy. Save Garage {2} wrote these medals as gold; the game reads them as silver.": "{0} z {1}. Ustawia licznik na liście kontrolnej; poszczególne wyniki nie są zapisywane, bo w żadnym zapisie nie ma rozegranego przykładu do skopiowania. Save Garage {2} zapisał te medale jako złote; gra odczytuje je jako srebrne.",
 "Each course you tick gets gold, its unlock and one completion. The others keep what you played, and the medal counters are counted again from every course.": "Każdy zaznaczony tor dostaje złoto, odblokowanie i jedno ukończenie. Pozostałe zachowują to, co rozegrałeś, a liczniki medali są liczone od nowa ze wszystkich torów.",
 "{0} courses will get gold. Save edits to apply it.": "Tory, które dostaną złoto: {0}. Zapisz zmiany, aby to zastosować.",
-"{0} course will get gold. Save edits to apply it.": "Tor, który dostanie złoto: {0}. Zapisz zmiany, aby to zastosować."
+"{0} course will get gold. Save edits to apply it.": "Tor, który dostanie złoto: {0}. Zapisz zmiany, aby to zastosować.",
+"Sports cars": "Samochody sportowe"
 }

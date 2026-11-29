@@ -706,7 +706,7 @@
 "Something went wrong. Open the details below.": "Algo salió mal. Abre los detalles de abajo.",
 "Sony’s terms forbid modifying game data, though no ban for single-player save edits has been reported.": "Las condiciones de Sony prohíben modificar los datos de juego, aunque no se ha informado de ningún baneo por editar partidas de un jugador.",
 "Speargun ammo": "Munición de arpón",
-"Sports": "Deportivos",
+"Sports": "Deportes",
 "Stamina buffs": "Mejoras de resistencia",
 "Stamina overpowers": "Sobrecargas de resistencia",
 "Standard issue weapons": "Armas reglamentarias",
@@ -1969,5 +1969,6 @@
 "{0} of {1}. Sets the checklist count; the individual results aren’t written, since no save has one played to copy. Save Garage {2} wrote these medals as gold; the game reads them as silver.": "{0} de {1}. Ajusta el recuento de la lista; los resultados individuales no se escriben, porque ninguna partida tiene uno jugado que copiar. Save Garage {2} escribió estas medallas como oro; el juego las lee como plata.",
 "Each course you tick gets gold, its unlock and one completion. The others keep what you played, and the medal counters are counted again from every course.": "Cada recorrido que marques recibe el oro, su desbloqueo y una finalización. Los demás conservan lo que jugaste, y los contadores de medallas se vuelven a contar a partir de todos los recorridos.",
 "{0} courses will get gold. Save edits to apply it.": "{0} recorridos recibirán el oro. Guarda los cambios para aplicarlo.",
-"{0} course will get gold. Save edits to apply it.": "{0} recorrido recibirá el oro. Guarda los cambios para aplicarlo."
+"{0} course will get gold. Save edits to apply it.": "{0} recorrido recibirá el oro. Guarda los cambios para aplicarlo.",
+"Sports cars": "Deportivos"
 }

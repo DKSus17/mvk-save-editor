@@ -1969,5 +1969,6 @@
 "{0} of {1}. Sets the checklist count; the individual results aren’t written, since no save has one played to copy. Save Garage {2} wrote these medals as gold; the game reads them as silver.": "{0}/{1}。チェックリストのカウントを設定します。プレイ済みのものがあるセーブデータがなくコピーできないため、個々の結果は書き込みません。Save Garage {2}はこれらのメダルをゴールドとして書き込みましたが、ゲームはシルバーとして読み取ります。",
 "Each course you tick gets gold, its unlock and one completion. The others keep what you played, and the medal counters are counted again from every course.": "チェックしたコースは、ゴールド、解除、1回のクリアを得ます。その他のコースはプレイした結果のまま残り、メダルのカウンターはすべてのコースから数え直されます。",
 "{0} courses will get gold. Save edits to apply it.": "{0}コースがゴールドになります。編集を保存すると反映されます。",
-"{0} course will get gold. Save edits to apply it.": "{0}コースがゴールドになります。編集を保存すると反映されます。"
+"{0} course will get gold. Save edits to apply it.": "{0}コースがゴールドになります。編集を保存すると反映されます。",
+"Sports cars": "スポーツカー"
 }

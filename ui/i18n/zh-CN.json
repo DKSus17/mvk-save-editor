@@ -716,7 +716,7 @@
 "Something went wrong. Open the details below.": "出了点问题。请展开下方的详情。",
 "Sony’s terms forbid modifying game data, though no ban for single-player save edits has been reported.": "Sony 的条款禁止修改游戏数据，不过尚无因修改单人存档而被封禁的报告。",
 "Speargun ammo": "鱼枪弹药",
-"Sports": "跑车",
+"Sports": "运动",
 "Stamina buffs": "体力增益",
 "Stamina overpowers": "体力超限",
 "Standard issue weapons": "制式武器",
@@ -1972,5 +1972,6 @@
 "{0} of {1}. Sets the checklist count; the individual results aren’t written, since no save has one played to copy. Save Garage {2} wrote these medals as gold; the game reads them as silver.": "{0}/{1}。设置清单计数；不会写入各项成绩，因为没有存档玩过可供复制。Save Garage {2} 把这些奖牌写成了金牌；游戏把它们读作银牌。",
 "Each course you tick gets gold, its unlock and one completion. The others keep what you played, and the medal counters are counted again from every course.": "勾选的每个关卡都会获得金牌、解锁和一次完成记录。其他关卡保留你玩出的结果，奖牌计数会根据所有关卡重新统计。",
 "{0} courses will get gold. Save edits to apply it.": "将有 {0} 个关卡获得金牌。保存修改后生效。",
-"{0} course will get gold. Save edits to apply it.": "将有 {0} 个关卡获得金牌。保存修改后生效。"
+"{0} course will get gold. Save edits to apply it.": "将有 {0} 个关卡获得金牌。保存修改后生效。",
+"Sports cars": "跑车"
 }

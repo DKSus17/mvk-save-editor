@@ -706,7 +706,7 @@
 "Something went wrong. Open the details below.": "حدث خطأ ما. افتح التفاصيل أدناه.",
 "Sony’s terms forbid modifying game data, though no ban for single-player save edits has been reported.": "تحظر شروط Sony تعديل بيانات الألعاب، مع أنه لم يُبلَّغ عن أي حظر بسبب تعديل ملفات حفظ اللعب الفردي.",
 "Speargun ammo": "ذخيرة بندقية الرماح",
-"Sports": "رياضية",
+"Sports": "الرياضة",
 "Stamina buffs": "تعزيزات التحمّل",
 "Stamina overpowers": "التعزيزات الفائقة للتحمّل",
 "Standard issue weapons": "الأسلحة القياسية",
@@ -1969,5 +1969,6 @@
 "{0} of {1}. Sets the checklist count; the individual results aren’t written, since no save has one played to copy. Save Garage {2} wrote these medals as gold; the game reads them as silver.": "{0} من {1}. يضبط العدد في القائمة؛ ولا تُكتب النتائج الفردية، إذ لا يحتوي أي ملف حفظ على نتيجة مُلعَبة لنسخها. كتب Save Garage {2} هذه الميداليات ذهبية؛ واللعبة تقرأها فضية.",
 "Each course you tick gets gold, its unlock and one completion. The others keep what you played, and the medal counters are counted again from every course.": "كل مسار تحدده يحصل على الذهب وعلى فتحه وعلى إكمال واحد. وتحتفظ البقية بما لعبته، ويُعاد حساب عدادات الميداليات من كل المسارات.",
 "{0} courses will get gold. Save edits to apply it.": "مسارات ستحصل على الذهب: {0}. احفظ التعديلات لتطبيق ذلك.",
-"{0} course will get gold. Save edits to apply it.": "مسارات ستحصل على الذهب: {0}. احفظ التعديلات لتطبيق ذلك."
+"{0} course will get gold. Save edits to apply it.": "مسارات ستحصل على الذهب: {0}. احفظ التعديلات لتطبيق ذلك.",
+"Sports cars": "سيارات رياضية"
 }

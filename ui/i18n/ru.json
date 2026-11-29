@@ -706,7 +706,7 @@
 "Something went wrong. Open the details below.": "Что-то пошло не так. Открой подробности ниже.",
 "Sony’s terms forbid modifying game data, though no ban for single-player save edits has been reported.": "Условия Sony запрещают изменять игровые данные, хотя о банах за изменение одиночных сохранений не сообщалось.",
 "Speargun ammo": "Гарпуны для подводного ружья",
-"Sports": "Спортивные",
+"Sports": "Спорт",
 "Stamina buffs": "Усиления выносливости",
 "Stamina overpowers": "Сверхусиления выносливости",
 "Standard issue weapons": "Стандартное оружие",
@@ -1969,5 +1969,6 @@
 "{0} of {1}. Sets the checklist count; the individual results aren’t written, since no save has one played to copy. Save Garage {2} wrote these medals as gold; the game reads them as silver.": "{0} из {1}. Задаёт счётчик в чек-листе; отдельные результаты не записываются, так как ни в одном сохранении нет сыгранного примера, который можно скопировать. Save Garage {2} записал эти медали как золото; игра читает их как серебро.",
 "Each course you tick gets gold, its unlock and one completion. The others keep what you played, and the medal counters are counted again from every course.": "Каждое отмеченное упражнение получает золото, открытие и одно прохождение. Остальные сохраняют то, что ты сыграл, а счётчики медалей пересчитываются по всем упражнениям.",
 "{0} courses will get gold. Save edits to apply it.": "Упражнений, которые получат золото: {0}. Сохрани изменения, чтобы это применить.",
-"{0} course will get gold. Save edits to apply it.": "Упражнений, которые получат золото: {0}. Сохрани изменения, чтобы это применить."
+"{0} course will get gold. Save edits to apply it.": "Упражнений, которые получат золото: {0}. Сохрани изменения, чтобы это применить.",
+"Sports cars": "Спортивные машины"
 }

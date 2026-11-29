@@ -706,7 +706,7 @@
 "Something went wrong. Open the details below.": "Er ging iets mis. Open hieronder de details.",
 "Sony’s terms forbid modifying game data, though no ban for single-player save edits has been reported.": "De voorwaarden van Sony verbieden het aanpassen van gamegegevens, al is er nog geen ban gemeld voor bewerkte singleplayer-savegames.",
 "Speargun ammo": "Munitie voor harpoengeweer",
-"Sports": "Sportwagens",
+"Sports": "Sport",
 "Stamina buffs": "Buffs voor uithoudingsvermogen",
 "Stamina overpowers": "Overpowers voor uithoudingsvermogen",
 "Standard issue weapons": "Standaardwapens",
@@ -1969,5 +1969,6 @@
 "{0} of {1}. Sets the checklist count; the individual results aren’t written, since no save has one played to copy. Save Garage {2} wrote these medals as gold; the game reads them as silver.": "{0} van {1}. Stelt de telling van de checklist in; de afzonderlijke resultaten worden niet geschreven, omdat geen enkele savegame er een gespeeld heeft om te kopiëren. Save Garage {2} schreef deze medailles als goud; de game leest ze als zilver.",
 "Each course you tick gets gold, its unlock and one completion. The others keep what you played, and the medal counters are counted again from every course.": "Elke baan die je aanvinkt krijgt goud, zijn vrijspeling en één voltooiing. De andere houden wat je hebt gespeeld, en de medailletellers worden opnieuw geteld vanuit alle banen.",
 "{0} courses will get gold. Save edits to apply it.": "{0} banen krijgen goud. Sla de wijzigingen op om ze toe te passen.",
-"{0} course will get gold. Save edits to apply it.": "{0} baan krijgt goud. Sla de wijzigingen op om ze toe te passen."
+"{0} course will get gold. Save edits to apply it.": "{0} baan krijgt goud. Sla de wijzigingen op om ze toe te passen.",
+"Sports cars": "Sportwagens"
 }

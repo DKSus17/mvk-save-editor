@@ -1318,6 +1318,8 @@
   const GA_EXP = new Set(['safehouse', 'story', 'impound', 'unavailable']);
   const GA_KIND = {safehouse: 'Story safehouse', story: 'Story property', impound: 'Impound lot', unavailable: 'Never on sale', edition: 'Edition garage'};
   const GA_PRIO = {garage: 0, unavailable: 0, safehouse: 1, story: 1, edition: 2};   // garage.py fills garages in this order
+  // a class's name on the page: the catalogue's Sports reads Sports cars (Sports alone is a challenge category, translated so)
+  const gaClass = c => c === 'Sports' ? 'Sports cars' : c;
   const gaDraft = file => { const d = draftOf(file); return d.garage || (d.garage = {add: {}, give: {}, exp: false, seq: 0}); };
   const gaCount = g => Object.keys(g?.add || {}).length + Object.keys(g?.give || {}).length;
   // a pick's key: its spot (one car a spot), its edition car, or a car copied without a spot; uid keeps a pick's place and
@@ -1582,14 +1584,14 @@
     const picks = Object.entries(g.add).filter(([, a]) => !a.edition).sort((p, q) => p[1].uid - q[1].uid);
     const pickList = picks.length ? `<h4 class="ga-sub" id="ga-picks-h">Cars to add</h4><ul class="ga-picks" aria-labelledby="ga-picks-h">${picks.map(([key, a]) => {
       const m = X.byId.get(a.model);
-      return `<li>${gaPic(m, 'ga-thumb')}<span class="ga-pick-nm"><span class="nm" data-no-i18n>${esc(m?.label || a.model)}</span>${m ? `<span class="sub">${esc(m.class)}</span>` : ''}</span>
+      return `<li>${gaPic(m, 'ga-thumb')}<span class="ga-pick-nm"><span class="nm" data-no-i18n>${esc(m?.label || a.model)}</span>${m ? `<span class="sub">${esc(gaClass(m.class))}</span>` : ''}</span>
         <span class="ga-pick-ctl">${gaSpotSelect(s.file, plan, key, a)}${gaRecordSelect(key, a, m)}
         <button class="btn small quiet" data-act="ga-remove" data-key="${esc(key)}">Remove</button></span></li>`;
     }).join('')}</ul>` : '';
     const counts = {'': X.models.length};
     for (const m of X.models) counts[m.class] = (counts[m.class] || 0) + 1;
     const picked = c => picks.filter(([, a]) => !c || X.byId.get(a.model)?.class === c).length;
-    const cats = [['', 'All vehicles'], ...GA_CLASSES.filter(c => counts[c]).map(c => [c, c])].map(([c, name]) => { const p = picked(c);
+    const cats = [['', 'All vehicles'], ...GA_CLASSES.filter(c => counts[c]).map(c => [c, gaClass(c)])].map(([c, name]) => { const p = picked(c);
       return `<li><button class="wd-cat" data-act="ga-cls" data-cat="${esc(c)}" aria-pressed="${W.cls === c}"><span class="nm">${esc(name)}</span><span class="n fig">${p ? `<b>${nf.format(p)}</b> / ` : ''}${nf.format(counts[c])}</span></button></li>`; }).join('');
     const room = gaVehicles(s.file, plan) < (G.maxVehicles || 40);
     const noSpot = !gaSpotFor(s.file, plan);
@@ -1618,7 +1620,7 @@
     for (const a of Object.values(g.add)) if (!a.edition) n[a.model] = (n[a.model] || 0) + 1;
     const shown = list.slice(0, S.ga.limit);
     const rows = shown.map(m => `<li class="${n[m.model] ? 'on' : ''}"><div class="ga-mrow">${gaPic(m)}
-        <span class="txt"><span class="nm" data-no-i18n>${esc(m.label || m.name || m.model)}</span><span class="sub"><span>${esc(m.class)}</span>${m.edition ? `<span data-no-i18n> · ${esc(m.edition)}</span>` : ''}</span></span>
+        <span class="txt"><span class="nm" data-no-i18n>${esc(m.label || m.name || m.model)}</span><span class="sub"><span>${esc(gaClass(m.class))}</span>${m.edition ? `<span data-no-i18n> · ${esc(m.edition)}</span>` : ''}</span></span>
         <span class="tags">${gaTagChip(m.tag)}${gaAutoRecord(m) === 'donor' ? '<span class="wd-tag ga-tag--record">Car record</span>' : ''}${m.owned ? '<span class="wd-tag">In this save</span>' : ''}${n[m.model] ? `<span class="wd-tag ga-tag--picked">${esc(`${nf.format(n[m.model])} picked`)}</span>` : ''}</span>
         <button class="btn small" data-act="ga-add" data-id="${esc(m.model)}" ${can ? '' : 'disabled'}>${ic('plus')}Add</button></div></li>`).join('');
     return `<ul class="ga-list${shown.some(m => ART.vehicles[m.name]) ? ' with-pics' : ''}">${rows}</ul>${list.length > shown.length ? `<div class="more"><button class="btn small" data-act="ga-more">${esc(`Show more (${nf.format(list.length - shown.length)} left)`)}</button></div>` : ''}`;

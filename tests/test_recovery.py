@@ -255,6 +255,7 @@ class RecoveryWindowTests(unittest.TestCase):
             slot = {'file': SLOT, 'inner': 'SARC0001', 'dir': str(session / 'dec' / SLOT), 'modified': False}
             app.STATE.update(console=CONSOLE, session=str(session), selectionId='s' * 24, user={'id': OWNER, 'name': 'Player'},
                              title=TITLE, entryId=111, slots=[slot], localEdit=False)
+            (session.parent / '.recovery-cutoff' / 'session').mkdir(parents=True)     # left by a recovery cut short
 
             def packaged(dest, recovered, folder):          # stands in for GarlicSaves' encrypt and the import
                 image = dest / 'lib' / 'Saves' / OWNER / TITLE / SLOT
@@ -272,6 +273,19 @@ class RecoveryWindowTests(unittest.TestCase):
             # the oldest by when it was made goes, though its folder changed last
             self.assertEqual(app.recovery_copies(session), [new, old[0], old[1]])
             self.assertFalse(old[2].exists())
+            self.assertEqual([p.name for p in session.parent.iterdir()], [session.name])      # no working copy is left
+
+    def test_what_a_recovery_cut_short_left_goes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            sessions, name = Path(folder), stamp(60)
+            make_session(sessions / name)
+            left = sessions / '.recovery-k2j3h4' / 'session' / 'lib'
+            left.mkdir(parents=True)
+            (left / SLOT).write_bytes(bytes(64))
+            (sessions / '.recovery-note').write_text('a file, not a working copy')
+            app.sweep_recoveries(sessions)
+            self.assertEqual(sorted(p.name for p in sessions.iterdir()), ['.recovery-note', name])
+            app.sweep_recoveries(sessions / 'none')         # a console without downloads yet
 
 
 class DownloadTests(unittest.TestCase):

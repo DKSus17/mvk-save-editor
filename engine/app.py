@@ -1676,6 +1676,17 @@ def validate_recovery(data, template=None):
         raise Fail('invalid_recovery_file') from exc
 
 
+def sweep_recoveries(sessions):
+    """Take out the working copies (.recovery-*, about 230 MB each) that recoveries cut short left in a console's sessions
+    folder, when Save Garage was closed mid-job. Call it only while no other job runs: one job at a time uses one."""
+    for leftover in sessions.glob('.recovery-*'):
+        if leftover.is_dir() and not leftover.is_symlink():
+            try:
+                shutil.rmtree(leftover)
+            except OSError as e:
+                log('Could not remove what a recovery cut short left: %s' % e)
+
+
 def job_recover(name, selection_id, data):
     with LOCK:
         slot = slot_by_file(name)
@@ -1698,6 +1709,7 @@ def job_recover(name, selection_id, data):
         log('The selected slot already contains this file; reusing its local image.')
         stage('ready_to_upload')
         return
+    sweep_recoveries(source_snapshot(sess).parent)
     with tempfile.TemporaryDirectory(prefix='.recovery-', dir=source_snapshot(sess).parent) as scratch:
         dest = Path(scratch) / 'session'
         dest.mkdir()
@@ -2276,6 +2288,8 @@ class H(BaseHTTPRequestHandler):
                         restore_session()
                     except Exception as e:
                         log('restore skipped: %r' % e)
+                    if JOB['status'] != 'running':      # what a recovery cut short by closing Save Garage left
+                        sweep_recoveries(console_dir() / 'sessions')
                     (DATA / 'last_console.json').write_text(json.dumps({'host': c['host']}), 'utf-8')
                 return self._send(200, public_state())
             if path == '/api/network':

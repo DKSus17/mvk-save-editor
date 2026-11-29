@@ -88,6 +88,17 @@ Everything the Completion tab shows, one key per part: `stunts`, `compendium`, `
 `vehicles`, `collectibles` and `cheats`. A part a save can't show yet (an early save lacks some records) is `null`, and
 `errors` says why, so the other parts still work.
 
+Each checklist line also says whether the item data behind it agrees with it, so a line set on its own (by a
+third-party editor, the stats editor or a counter-only edit) doesn't pass for a played one: `itemsAgree` is `true`
+when the records, map flags, per-item rows or lists the line's module reads support its counter or percentage,
+`false` when they contradict it, and `null` when no reader can tell (card sets, WAiNK, flamingos and playlists, or a
+part the save can't show). `itemsSource` names the part that was read (`tasks`, `robberies`, `activities2`, …) and
+`itemsDetail` holds the numbers compared, for example `{"counter": 397, "completed": 34}` for stunts or
+`{"counter": 22, "typesMin": 2, "typesMax": 2, "locationsConsistent": true}` for bank jobs. `checklist.items` sums
+them up: `{"agree": 15, "disagree": ["gangs", "bankjobs", …], "unknown": ["cardsets", …]}`. The checks hold in every
+game-written save; the optional tasks counter may lag behind its records (the game recounts it when a task completes)
+but not lead them. `/api/preview` leaves them out.
+
 In `activities2`, the shooting-range and race-challenge lines read the game's medal scale, `highestmedal` 0 none,
 1 passed, 2 bronze, 3 silver, 4 gold: each item has `medal` (the stored value), `medalName` and `gold`, and the line
 has `medals` (items per medal name, e.g. `{"gold": 42}`) and `belowGold` (items `full` would still raise to gold).

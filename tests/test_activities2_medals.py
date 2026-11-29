@@ -124,5 +124,70 @@ class FreshFullEdit(unittest.TestCase):
         self.assertEqual({st.value('highestmedal', t, r) for _, r, t in A._courses()}, {0})
 
 
+class CourseSubset(unittest.TestCase):
+    """GitHub issue #37: 'courses' writes only those courses; every other course keeps its values byte for byte, and the
+    medal and unlock counters are recounted from all 42, never lowered."""
+    PER_COURSE = ('highestmedal', 'unlocked', 'timescompleted', 'bestscore')
+
+    def course_rows(self, st, cid):
+        rng, tier = cid.split('/')
+        return [st.value(base, tier, rng) for base in self.PER_COURSE]
+
+    def test_one_course(self):
+        b = save(0, NONE)
+        cid = 'rodgersalienrange/master'
+        out, log = A.apply(b, {'lines': ['shootingranges'], 'level': 'full', 'courses': [cid]})
+        st0, st = synth.stats_of(b), synth.stats_of(out)
+        self.assertEqual(self.course_rows(st, cid), [4, True, 1, 0])
+        for other in sorted(A.COURSE_IDS - {cid}):
+            self.assertEqual(self.course_rows(st, other), self.course_rows(st0, other), other)
+        rec = A._medal_counts({(r, t): (4 if A.course_id(r, t) == cid else 0) for _, r, t in A._courses()})
+        for k, v in rec.items():
+            self.assertEqual(st.value(*k), v, k)                     # 1 gold, 3 medals in all, on that range, tier and venue
+        self.assertEqual(st.value('shootingrangegoldmedals'), 1)
+        self.assertAlmostEqual(st.value('totalprogressmade', 'shootingrangegoldmedals'), fl.pct32(1, 42), places=5)
+        self.assertEqual((st.value('challengesunlocked', 0, 'rodgersalienrange'), st.value('uniquechallengescompleted', 0, 'rodgersalienrange')), (1, 1))
+        self.assertEqual((st.value('challengesunlocked', 0, 'rodgers'), st.value('challengesunlocked', 0, 'griffin')), (1, 0))
+        self.assertEqual((st.value('unlocked', 0, 'rodgersalienrange'), st.value('unlocked', 0, 'rodgers'), st.value('unlocked', 0, 'griffin')), (True, True, False))
+        self.assertEqual((st.value('shootingrangecoursesunlocked', 0, 'rodgers'), st.value('shootingrangecoursesunlocked'),
+                          st.value('shootingrangelocationsunlocked'), st.value('shootingrangechallengesunlocked')), (1, 1, 1, 1))
+        self.assertEqual([x['line'] for x in log if x.get('what') == 'line'], ['shootingranges'])
+        again, more = A.apply(out, {'lines': ['shootingranges'], 'level': 'full', 'courses': [cid]})
+        self.assertEqual((again, more), (out, []))
+
+    def test_41_then_the_last(self):
+        """41 of 42, then the last one: the same file as all 42 at once."""
+        b = save(0, NONE)
+        last = 'griffinvillarange/master'
+        part, _ = A.apply(b, {'lines': ['shootingranges'], 'level': 'full', 'courses': sorted(A.COURSE_IDS - {last})})
+        st = synth.stats_of(part)
+        self.assertEqual((st.value('shootingrangegoldmedals'), st.value('highestmedal', 'master', 'griffinvillarange')), (41, 0))
+        self.assertEqual(line(part, 'shootingranges')['consistent'], True)
+        done, _ = A.apply(part, {'lines': ['shootingranges'], 'level': 'full', 'courses': [last]})
+        whole, _ = A.apply(b, {'lines': ['shootingranges'], 'level': 'full'})
+        self.assertEqual(synth.stats_of(done).groups, synth.stats_of(whole).groups)
+
+    def test_counters_never_lowered(self):
+        """A save whose counters are above the recount (a counter-only edit) keeps them."""
+        b, _ = A.apply(save(0, NONE), {'lines': ['shootingranges'], 'level': 'counter'})
+        out, _ = A.apply(b, {'lines': ['shootingranges'], 'level': 'full', 'courses': ['griffinhookrange/beginner']})
+        self.assertEqual(synth.stats_of(out).value('shootingrangegoldmedals'), 42)
+
+    def test_refused(self):
+        b = save(0, NONE)
+        for bad in ({'lines': ['shootingranges'], 'level': 'full', 'courses': ['griffinhookrange/master']},   # no such course
+                    {'lines': ['shootingranges'], 'level': 'full', 'courses': 'griffinhookrange/beginner'},
+                    {'lines': ['shootingranges'], 'level': 'counter', 'courses': ['griffinhookrange/beginner']},
+                    {'lines': ['pool'], 'level': 'full', 'unverified_ok': True, 'courses': ['griffinhookrange/beginner']}):
+            with self.assertRaises(fl.FeatureError):
+                A.apply(b, bad)
+        self.assertEqual(A.apply(b, {'lines': ['shootingranges'], 'level': 'full', 'courses': []}), (b, []))
+
+    def test_read_names_the_courses(self):
+        sr = line(save(0, NONE), 'shootingranges')
+        self.assertEqual({x['id'] for x in sr['items']}, A.COURSE_IDS)
+        self.assertTrue(all(x['rangeLabel'] for x in sr['items']))
+
+
 if __name__ == '__main__':
     unittest.main()

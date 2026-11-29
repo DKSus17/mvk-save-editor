@@ -190,6 +190,10 @@ RANGES = (('griffin', '3point', ('beginner', 'intermediate', 'advanced')), ('gri
           ('rodgers', 'alien', RANGE_TIERS), ('rodgers', 'copsandrobbers', RANGE_TIERS), ('rodgers', 'hunting', RANGE_TIERS),
           ('rodgers', 'market', RANGE_TIERS), ('rodgers', 'saloon', RANGE_TIERS), ('rodgers', 'undead', RANGE_TIERS))
 VENUES = (('griffin', 'Griffin Shooting Range'), ('rodgers', 'Rodgers Ranch & Shooting Range'))
+# each range's name in the game text (textlabels.py); the undead range's is the text's Zombie Range, the one Rodgers name left
+RANGE_LABELS = {'3point': '3-Point Range', 'hook': 'Hook Range', 'loop': 'Loop Range', 'compound': 'Compound Range', 'maze': 'Maze Range',
+                'villa': 'Villa Range', 'alien': 'Alien Range', 'copsandrobbers': 'Cops & Robbers Range', 'hunting': 'Hunting Range',
+                'market': 'Market Range', 'saloon': 'Saloon Range', 'undead': 'Zombie Range'}
 MEDAL_BASES = (('shootingrangebronzemedals', BRONZE), ('shootingrangesilvermedals', SILVER), ('shootingrangegoldmedals', GOLD))
 TOTAL_MEDALS = 'shootingrangetotalmedals'
 
@@ -343,8 +347,14 @@ def _medal_counts(medals):
     return out
 
 
+def course_id(rng, tier):
+    """A shooting-range course as choice['courses'] names it: '<range>/<tier>', e.g. 'rodgersalienrange/master'."""
+    return '%s/%s' % (rng, tier)
+
+
 def _read_shootingranges(st):
-    courses = [{'venue': v, 'range': r, 'tier': t, 'medal': st.value('highestmedal', t, r),
+    courses = [{'id': course_id(r, t), 'venue': v, 'range': r, 'rangeLabel': RANGE_LABELS.get(r[len(v):-len('range')]), 'tier': t,
+                'medal': st.value('highestmedal', t, r),
                 'medalName': _medal_name(st.value('highestmedal', t, r) or 0), 'unlocked': st.value('unlocked', t, r),
                 'bestScore': st.value('bestscore', t, r)} for v, r, t in _courses()]
     medals = {(c['range'], c['tier']): c['medal'] or 0 for c in courses}
@@ -487,13 +497,17 @@ def _apply_racechallenges(ed, level):
     return cnt, new
 
 
-def _apply_shootingranges(ed, level):
+def _apply_shootingranges(ed, level, only=None):
+    """only: the course ids to write (choice['courses']), or None for all 42. Every other course keeps its values; the
+    medal and unlock counters are recounted from all the courses and never lowered."""
     if level == 'counter':
         new = max(0, LINE['shootingranges'][4] - ed.get('shootingrangegoldmedals'))
         return _counter(ed, 'shootingranges', new), new
     before = {(r, t): ed.get('highestmedal', t, r) for _, r, t in _courses()}
-    after = {}
+    after = dict(before)
     for venue, rng, tier in _courses():
+        if only is not None and course_id(rng, tier) not in only:
+            continue
         after[(rng, tier)] = max(before[(rng, tier)], GOLD)
         if before[(rng, tier)] < GOLD:
             ed.put('highestmedal', tier, rng, GOLD, '%s %s: gold medal' % (rng, tier))
@@ -509,25 +523,28 @@ def _apply_shootingranges(ed, level):
         if k == ('shootingrangegoldmedals', 0, ST):
             continue
         _raise_to(ed, k[0], k[1], k[2], r1[k], '%s %s' % (k[0], k[2] if not k[1] else '%s/%s' % (k[1], k[2])))
-    # unlocks: every range and venue, all courses and ranges
-    n_courses = {}
+    # unlocks, recounted from the courses (unlocked, completed once) and never lowered: a range or venue with an unlocked
+    # course is unlocked, challengesunlocked counts its unlocked courses and uniquechallengescompleted its completed ones,
+    # a venue's shootingrangecoursesunlocked its unlocked ranges (as a genuine completion holds them all: 3 or 4 a range,
+    # 18 and 24 a venue, 6 ranges each, 2 venues, 12 ranges and 42 courses in all)
+    unl, done = {}, {}
     for venue, rng, tier in _courses():
-        n_courses[rng] = n_courses.get(rng, 0) + 1
-        n_courses[venue] = n_courses.get(venue, 0) + 1
-    for owner, n in n_courses.items():
-        if not ed.get('unlocked', 0, owner):
+        u, c = bool(ed.get('unlocked', tier, rng)), ed.get('timescompleted', tier, rng) >= 1
+        for owner in (rng, venue):
+            unl[owner] = unl.get(owner, 0) + u
+            done[owner] = done.get(owner, 0) + c
+    for owner in unl:
+        if unl[owner] and not ed.get('unlocked', 0, owner):
             ed.put('unlocked', 0, owner, True, owner + ': unlocked')
-        for base in ('challengesunlocked', 'uniquechallengescompleted'):
-            if ed.get(base, 0, owner) < n:
-                ed.put(base, 0, owner, n, '%s: %s' % (owner, base))
-    for venue, _ in VENUES:
-        ranges = sum(1 for v, _, _ in RANGES if v == venue)
-        if ed.get('shootingrangecoursesunlocked', 0, venue) < ranges:
-            ed.put('shootingrangecoursesunlocked', 0, venue, ranges, venue + ': ranges unlocked')
-    for base, n in (('shootingrangelocationsunlocked', len(VENUES)), ('shootingrangecoursesunlocked', len(RANGES)),
-                    ('shootingrangechallengesunlocked', sum(n_courses[v] for v, _ in VENUES))):
-        if ed.get(base) < n:
-            ed.put(base, 0, ST, n, 'Shooting ranges: ' + base)
+        _raise_to(ed, 'challengesunlocked', 0, owner, unl[owner], '%s: challengesunlocked' % owner)
+        _raise_to(ed, 'uniquechallengescompleted', 0, owner, done[owner], '%s: uniquechallengescompleted' % owner)
+    ranges = {venue: sum(1 for v, r, _ in RANGES if v == venue and ed.get('unlocked', 0, '%s%srange' % (v, r))) for venue, _ in VENUES}
+    for venue, n in ranges.items():
+        _raise_to(ed, 'shootingrangecoursesunlocked', 0, venue, n, venue + ': ranges unlocked')
+    for base, n in (('shootingrangelocationsunlocked', sum(1 for v, _ in VENUES if ed.get('unlocked', 0, v))),
+                    ('shootingrangecoursesunlocked', sum(ranges.values())),
+                    ('shootingrangechallengesunlocked', sum(unl[v] for v, _ in VENUES))):
+        _raise_to(ed, base, 0, ST, n, 'Shooting ranges: ' + base)
     _, lab, (b, q, o), _, _, _ = LINE['shootingranges']
     _raise_to(ed, b, q, o, r1[(b, q, o)], lab.capitalize())
     cnt = ed.get(b, q, o)
@@ -597,6 +614,7 @@ def _apply_bret(ed, level):
     return ed.get(B_DECKS, BRET), new
 
 
+COURSE_IDS = {course_id(r, t) for _, r, t in _courses()}
 WRITERS = {'videogames': _apply_videogames, 'races': _apply_races, 'racechallenges': _apply_racechallenges,
            'shootingranges': _apply_shootingranges, 'pool': _apply_pool, 'minigolf': _apply_minigolf, 'drones': _apply_drones,
            'bret': _apply_bret}
@@ -643,8 +661,11 @@ def finish(s, st, moved, log):
 
 # ---------------------------------------------------------------------------------------------- apply
 def apply(b, choice=None):
-    """choice: {'lines': 'all' | [line keys], 'level': 'full' | 'counter' | {line: level}, 'unverified_ok': False}
-    -> (new bytes, log). 'full' on an inferred line, and bret at any level, need unverified_ok."""
+    """choice: {'lines': 'all' | [line keys], 'level': 'full' | 'counter' | {line: level}, 'unverified_ok': False,
+    'courses': [course ids] (optional)} -> (new bytes, log). 'full' on an inferred line, and bret at any level, need
+    unverified_ok. 'courses' limits the shooting ranges' full write to those courses ('<range>/<tier>', as read() names
+    them; GitHub issue #37): each gets gold, its unlock and one completion, every other course keeps its values, and the
+    medal and unlock counters are recounted from all 42, never lowered."""
     choice = choice or {}
     want = choice.get('lines', 'all')
     keys = [x[0] for x in LINES] if want == 'all' else want
@@ -658,6 +679,12 @@ def apply(b, choice=None):
     if any(v not in LEVELS for v in levels.values()):
         raise fl.FeatureError('bad_request')
     levels['bret'] = 'counter' if 'bret' in levels else None
+    only = choice.get('courses')
+    if only is not None:
+        if not isinstance(only, list) or not all(isinstance(c, str) for c in only) or not set(only) <= COURSE_IDS \
+                or 'shootingranges' not in keys or levels['shootingranges'] != 'full':
+            raise fl.FeatureError('bad_request')
+        only = set(only)
     unverified = bool(choice.get('unverified_ok'))
     blocked = [k for k in keys if (LINE[k][5] == 'inferred' and levels[k] == 'full') or LINE[k][5] == 'counter_only']
     if blocked and not unverified:
@@ -667,7 +694,7 @@ def apply(b, choice=None):
     ed = Edit(st)
     log = []
     for k in keys:
-        value, new = WRITERS[k](ed, levels[k])
+        value, new = _apply_shootingranges(ed, levels[k], only) if k == 'shootingranges' else WRITERS[k](ed, levels[k])
         if new:
             log.append({'what': 'line', 'line': k, 'level': levels[k], 'added': new, 'counter': value, 'of': LINE[k][4],
                         'confidence': LINE[k][5]})

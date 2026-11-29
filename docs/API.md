@@ -188,7 +188,12 @@ has `medals` (items per medal name, e.g. `{"gold": 42}`) and `belowGold` (items 
 Versions 1.36 and earlier wrote 3 as gold; those items now read as silver, `consistent` is `false` while the counter
 still counts them, and `full` raises them to 4 and the counters to their recount, without counting them twice. Each
 line's `confidence` is `verified`, `inferred` or `counter_only`; shooting ranges are `verified` (the values a genuinely
-completed save holds; scores aren't written) and race challenges stay `inferred`.
+completed save holds; scores aren't written) and race challenges stay `inferred`. Each shooting-range item also has `id`
+(`<range>/<tier>`, such as `rodgersalienrange/master`) and `rangeLabel` (its range's name in the game text). The
+Completion choice `{"activities2": {"lines": ["shootingranges"], "level": "full", "courses": [ids]}}` writes only those
+courses (GitHub issue #37): each gets gold, its unlock and one completion, every other course keeps its values, and the
+medal and unlock counters are recounted from all 42 courses and never lowered. `courses` with another level, without
+the shooting ranges among the lines, or naming a course that isn't one of the 42 is `bad_request`.
 
 In `robberies`, each of the `lines` is checked against the counters it is the sum of: `typesMin` and `typesMax` (the
 same number, except for STICK UPS, which counts convenience and liquor stores, one of the story's two montage shops and

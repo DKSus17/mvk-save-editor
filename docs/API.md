@@ -16,6 +16,12 @@ The whole app state, polled about once a second by the UI.
   "reuseSummary": {"localGroup": true, "sourceDate": "20261128-120000", "decrypted": 1, "total": 2} | null,   // see Download reuse
   "hasSession": true,                                 // a save has been downloaded
   "readyToUpload": false,                             // edits are saved and waiting to be sent
+  "selectionId": "5f2c0e9a71b84d3c6a0e1f27",          // what is open: see Saves on this computer (absent before anything is)
+  "localEdit": false,                                 // a decrypted file is open on its own (absent until one has been)
+  "draftSession": "a41e09c2d5b7f3e8016c4d9b",         // the open download, the same across restarts (with hasSession)
+  "snapshot": {"date": "20261125-074227", "sent": false, "older": false},   // the open download (not with localEdit)
+  "recoveredFrom": "9b0c…", "recoveredSlot": "sdimg_SAVEDATASARC0002",        // only in a recovery copy
+  "backupReady": true | false | null,                 // the backup check; null while a job runs
   "slots": [{
     "file": "sdimg_SAVEDATASARC0001",                 // or sdimg_sce_sdmemory, the autosave
     "subtitle": "Mission name",
@@ -23,6 +29,7 @@ The whole app state, polled about once a second by the UI.
                "stuck": 0, "boxMax": 223844, "stacks": 0, "stackCap": 100, "foreignBoxes": 0, "extraLimit": 0}],
     "ammo": [{"inv": 0, "idx": 120, "type": "rifle", "label": "Assault rifle ammo", "value": 280, "full": 300, "max": 300}],
     "modified": false,
+    "recovered": false,                               // holds a file from this computer (a recovery)
     "changes": [{"kind": "bank", "from": 5000, "to": 85000}],
     "applied": {"money": [], "ammo": [], "stats": []} | null
   }],
@@ -153,7 +160,7 @@ slot 24 to 100; an armour part's fArmour goes up to its fMaxArmour, and fMaxArmo
 | `/api/discover` | none | Searches the network for PS5 consoles |
 | `/api/console` | `{"host": "192.168.1.20"}` | Selects a console |
 | `/api/pair` | none | Starts pairing (once per console) |
-| `/api/download` | optional `{"reuse": true}` | Downloads, backs up and decrypts the GTA VI saves |
+| `/api/download` | optional `{"reuse": true}` | Downloads, backs up and decrypts the GTA VI saves (`reuse`: see [Download reuse](#download-reuse)) |
 | `/api/choose-account` | `{"owner": "<account id>"}` | Answers the download's question when several PS5 accounts have a GTA VI save: while the job's stage is `choose_account`, `job.accounts` lists `{id, name, saves}` and only those ids are accepted |
 | `/api/stunt-edits` | `{"file": "…", "groups": ["jumps", "base", "bridges"]}` | The stat edits that mark those stunt types found and completed, for the page to add to `stats` |
 | `/api/preview` | `{"file": "…", "stats": [...], "completion": {...}, "guns": {...}}` | Works out the 100% checklist as it would be after these edits, without writing anything: `{"ok": true, "overall": {...}, "lines": [{key, value, of, percent, done}]}`, or `{"ok": false, "failed": [part names]}` naming the parts that fail on this save (`guns` among them) |
@@ -161,12 +168,12 @@ slot 24 to 100; an armour part's fArmour goes up to its fMaxArmour, and fMaxArmo
 | `/api/patch-many` | `{"items": [{"slot": "…", "money": [...], …}, …]}` | Saves several saves' edits in one job, one save after the other (at most 32, each save once). Each item is what `/api/patch` takes. While it runs, `job.slotFile`, `job.slotIndex` and `job.slotCount` say which save it is on. A save whose edits change nothing is passed over; any other refusal stops the job there (its `detail` ends with `(save n of N: file)`), and the saves before it stay saved |
 | `/api/copy-edits` | `{"from": "…", "to": ["…", …], "edits": {"money": [...], …}}` | Matches one save's edits to other saves, without writing anything: `{"results": {"<file>": {"edits": {...}, "count": 3, "skipped": [{part, label, why}]}}}`, or `{"error": "<code>"}` for a save it can't do. Each edit goes to the same thing in the other save: a money edit to the same account or wallet, at most that save's `max` (its extra stacks and the BuckMe limit fix only where it has them); an ammo edit to the same ammo type of the same character, at most its full load; a stat edit to the same stat (its base, qualifier and owner hashes). World and Completion choices are copied as they are, and guns only the ones that save offers. Save data (`raw`) edits are never copied. Each save's edits are tried on a copy of it, and a part it refuses is left out, named in `skipped` with the reason |
 | `/api/restore` | none | Puts the original saves back, ready to send |
-| `/api/local-open?name=…` | Raw decrypted JSAV, up to 32 MiB | Open a manual slot or autosave offline |
-| `/api/local-reopen` | `{"id":"…"}` | Reopen a saved local edit |
-| `/api/local-close` | `{"selectionId":"…"}` | Close the offline editor |
-| `/api/open-history` | `{"session":"…"}` | Open an original download or recovery ID from local history |
-| `/api/open-backup-slot` | `{"backup":"…","name":"…"}` | Open a decrypted slot from an indexed backup |
-| `/api/recover-slot?file=…&source=…&selectionId=…` | Raw decrypted JSAV | Start a `recover` job for the selected destination |
+| `/api/local-open?name=…` | The decrypted file (`application/octet-stream`, up to 32 MiB) | Opens a decrypted save file (`SARC0001`, `memory.dat`) on its own; see [Saves on this computer](#saves-on-this-computer) |
+| `/api/local-reopen` | `{"id": "…"}` | Opens a file saved on its own again |
+| `/api/local-close` | `{"selectionId": "…"}` | Closes the file open on its own, and brings back what was open before |
+| `/api/open-history` | `{"session": "…"}` | Opens an earlier download of the PS5 chosen, or a recovery copy of one |
+| `/api/open-backup-slot` | `{"backup": "…", "name": "…"}` | Opens a save of a download on its own, before a PS5 is chosen |
+| `/api/recover-slot?file=…&source=…&selectionId=…` | The decrypted file | Starts a `recover` job: the file into that save of the open download |
 | `/api/upload` | none | Starts sending the save back to the PS5 |
 | `/api/cancel` | none | Stops the current task |
 | `/api/quit` | none | Closes Save Garage (refused while a transfer is running) |
@@ -427,20 +434,58 @@ folder, written with mode 600 (a `config.json` holding a sign-in that others can
 (engine/bootstrap.py) never write to the data folder's `config.json`. The `workerKey` setting of versions before 1.30.0
 is no longer read.
 
-## Local decrypted files
+## Saves on this computer
 
-`POST /api/local-open?name=SARC0000` accepts raw application/octet-stream JSAV data (up to 32 MiB); `memory.dat` is also accepted. The response is the editor state with `localEdit: true`. Use the normal slot, preview and patch APIs. Include the current `selectionId` in the patch. This mode stores local edits without signing in or packaging for a console. Export with `GET /api/local-file?selectionId=…`. Close with `POST /api/local-close` and the same selection ID. To prepare a return, close the local editor, select a backed-up destination slot, then POST the exported bytes to `/api/recover-slot?file=…&source=…&selectionId=…` as application/octet-stream. Packaging uses the signed-in account and creates a new local session.
+Every download stays on this computer, so it can be opened again, and a decrypted save file can be edited without the PS5
+(pull request #34). These endpoints answer this computer only (loopback clients), even with `SAVEGARAGE_ALLOW` set, and
+while a file is open on its own every other client is refused.
 
-`GET /api/local-library` lists saved local edits. Reopen an entry with `POST /api/local-reopen` and its `id`. For a selected console, `GET /api/local-history` lists earlier downloads. `POST /api/open-history` takes the selected `session` and checks its local files before opening.
+- `GET /api/local-history`, with a PS5 chosen: its downloads (`sessions`, the newest first), the ones sent back (`sent`)
+  and `recoveries`, each `{"id": "<download>/<copy>", "date": "<download>", "created": <Unix time it was made>}`.
+  `POST /api/open-history` with `{"session": "<download or recovery id>"}` opens one as the download to edit and send,
+  whatever its age (the page warns first about an older one, or one sent back before), after checking its backup
+  (`incomplete_backup`).
+- `GET /api/offline-backups`, before a PS5 is chosen: every download on this computer, as `<console>/<date>`; with
+  `?backup=<id>`, its decrypted story saves, `{"slots": {"SARC0001": "<mission title>", "memory.dat": "…"}}`.
+  `POST /api/open-backup-slot` with `{"backup", "name"}` opens one of them on its own.
+- `POST /api/local-open?name=SARC0001` (or `memory.dat`) with the decrypted file as `application/octet-stream`, up to
+  32 MiB, opens a file on its own. `GET /api/local-library` lists the files saved that way
+  (`{"files": [{"id", "name", "modified"}]}`), and `POST /api/local-reopen` with `{"id"}` opens one again.
 
-The offline library endpoints accept loopback clients only. GET /api/offline-backups lists downloads; pass ?backup=ID for its slot names. POST /api/open-backup-slot takes backup and name. GET /api/local-history includes sent session IDs. GET /api/state includes draftSession (stable across reopening a session) and snapshot.date, older, and sent. A recovery copy is stored under the original download’s recoveries directory. The local_saved stage means edits are written locally.
+While a file is open on its own, `localEdit` is true and `slots` holds just it. `/api/patch` (with the state's
+`selectionId`) saves the edited file on this computer, without GarlicSaves (stage `local_saved`), and `/api/restore` drops
+the edit. `GET /api/local-file?selectionId=…` answers the file as saved (Export), and `POST /api/local-close` with
+`{"selectionId"}` closes it and brings back what was open before. Anything else but the preview, stunt edits, cancel,
+quit, the network check and the update controls is refused then with `selection_changed`.
 
-`GET /api/local-history` also lists `recoveries` with an opaque `id`, the original download `date` and a `created` Unix timestamp. The last selected recovery can reopen after restart. The three most recent copies per download are retained.
+A file goes back to a PS5 in a save of one of its downloads: with that download open,
+`POST /api/recover-slot?file=<save>&source=<file name>&selectionId=…`, with the file as `application/octet-stream`,
+starts a `recover` job (stages `recover_check`, `encrypting`, `importing`, `ready_to_upload`). The file must be a story
+save that fits the save's image, with nothing after it but the game's zero padding, and moving progress between the
+Autosave and a manual save needs `confirmTypeChange=1`. The save keeps its own mission title on the PS5. The job copies
+the download into a recovery copy in its `recoveries` folder, keeps the save's own file as `before-recovery` (Undo all
+edits puts it back) and makes the copy the open download; its `recovery-source.json` says what it was made from and when
+(`created`, Unix time). The three newest copies of each download are kept, by that time. A recovery cut short by closing
+Save Garage leaves a `.recovery-*` working copy in the console's sessions folder, which the next recovery, or choosing the
+PS5 while no job runs, takes out. After a restart, the recovery in use (`active-recovery.txt`) comes back as a download
+does: within `RESTORE_HOURS` (6) of when it was made, not once its download was sent back, and not from a download used
+again (pull request #33); otherwise the latest download decides.
 
-`GET /api/state` includes `backupReady` (null during a job). Normal polls reuse hashes for unchanged files. Pass `?verifyBackup=1` for a fresh check. Before recovery or sending, both the working manifest and the original images are checked. Legacy downloads without original hashes establish their baseline from the original backups on first use. Undo verifies those backups independently before restoring the working copy.
+In `state`: `selectionId` changes whenever what is open does (a download, a restore, a recovery, a file opened or
+closed). `/api/patch`, `/api/restore` and `/api/recover-slot` carry it, and one that no longer matches is refused with
+`selection_changed`. `draftSession` stays the same for a download across restarts, so the page keeps its unsaved edits.
+`snapshot` is the open download's `date` (its folder name), whether it was `sent` back before and whether it is `older`
+than the newest download. In a recovery copy, `recoveredFrom` is an opaque id of the session it was made from,
+`recoveredSlot` the save that holds the file, and that slot's `recovered` is true. `backupReady` says whether the
+originals still match the hashes taken at the download (`orig/hashes.json`; a download from before keeps the hashes of
+its originals the first time) and the edited library its manifest: `null` while a job runs. Polls hash only files that
+changed; `?verifyBackup=1` checks everything again. Sending back, Undo all edits (the originals only) and a recovery
+check it first and end with `incomplete_backup` when it fails.
 
-For recovery, `source` is the original filename (`SARC0000` through `SARC9999` or `memory.dat`). Moving between autosave and manual save requires explicit confirmation and `confirmTypeChange=1`. The destination keeps its mission title. Poll the `recover` job for completion. Errors include `invalid_recovery_file`, `incomplete_backup`, `recovery_import_failed` and `recovery_interrupted`.
-
+Errors: `invalid_recovery_file` (not a decrypted story save Save Garage can open, too large, or a crossing without
+`confirmTypeChange`), `incomplete_backup`, `recovery_import_failed` (the save didn't check out once the file was in it;
+nothing changed), `recovery_interrupted` (cancelled, or what was open changed, during the job), `selection_changed`,
+and `bad_slot` (a save, download or saved file that isn't there).
 
 ## Updates
 

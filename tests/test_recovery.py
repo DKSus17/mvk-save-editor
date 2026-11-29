@@ -132,3 +132,17 @@ class RecoveryTests(unittest.TestCase):
             self.assertFalse(ready())
             (live / names[1]).unlink()
             self.assertFalse(ready())
+
+    def test_a_local_file_has_no_reused_download_and_closing_it_brings_it_back(self):
+        # pull request #33's note ("used an earlier download again") belongs to the download, not to a file opened offline
+        summary = {'localGroup': True, 'sourceDate': '20261128-120000', 'decrypted': 0, 'total': 2}
+        slot = {'file': 'sdimg_SAVEDATASARC0001', 'inner': 'SARC0001'}
+        with tempfile.TemporaryDirectory() as folder, patch.object(app, 'DATA', Path(folder)), \
+                patch.dict(app.STATE, {'reuseSummary': summary, 'localEdit': False, 'selectionId': 'a'}), \
+                patch.dict(app.JOB, {'status': 'idle'}), patch.object(app, 'validate_recovery'), \
+                patch.object(app, 'read_slot', return_value=slot):
+            app.open_decrypted('SARC0001', b'JSAV')
+            self.assertTrue(app.STATE['localEdit'])
+            self.assertIsNone(app.STATE['reuseSummary'])
+            app.close_decrypted(app.STATE['selectionId'])
+            self.assertEqual(app.STATE['reuseSummary'], summary)

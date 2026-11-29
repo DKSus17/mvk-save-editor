@@ -1379,7 +1379,7 @@ def job_patch(slot_file, edits):
 
 LOCAL_PREVIOUS = {}
 SESSION_FIELDS = ('session', 'slots', 'user', 'users', 'title', 'fileCount', 'selectionId',
-                  'entryId', 'readyToUpload', 'skipped')
+                  'entryId', 'readyToUpload', 'skipped', 'reuseSummary')
 
 
 def open_decrypted(filename, data, subtitle=''):
@@ -1399,7 +1399,7 @@ def open_decrypted(filename, data, subtitle=''):
             slot['subtitle'] = subtitle
         LOCAL_PREVIOUS.update({key: STATE.get(key) for key in SESSION_FIELDS})
         STATE.update(localEdit=True, session=str(dest), slots=[slot], user=None, users=[], title=None, fileCount=1,
-                     selectionId=secrets.token_hex(12), entryId=None, readyToUpload=False, skipped=[])
+                     selectionId=secrets.token_hex(12), entryId=None, readyToUpload=False, skipped=[], reuseSummary=None)
         CACHE.clear()
 
 

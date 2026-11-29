@@ -108,6 +108,9 @@
     save_gun_not_owned: 'A part or kit is for a gun this character doesn’t have. Pick the gun under Weapons too.',
     save_no_base_kit: 'A part is for a gun with no standard kit to fit it on. Pick the gun’s standard kit too.',
     save_guid_overflow: 'This save has no room left for new item IDs, so nothing is added.',
+    // the Garage (garage.py): the page keeps to both, so these come only from a save that changed in between
+    save_vehicle_limit: 'More than the 40 vehicles the phone lists. Pick fewer cars.',
+    save_no_free_spot: 'No free spot. Give a garage under Garages and properties first.',
     // the Autosave goes back into a fixed 2 MiB file: an edit that makes it bigger than this is refused (app.py)
     save_autosave_too_big: 'The Autosave would get too big to send back: at most 2,080,000 bytes fit. Make these edits on a manual save instead, or add fewer items.',
     save_cheats_layout: 'This save’s cheat lists don’t look the way Save Garage expects, so they are left alone.',
@@ -1719,7 +1722,7 @@
     const G = S.garage[file], g = gaDraft(file), out = {rows: 0, bytes: 0};
     if (!G || G.problem) return out;
     const X = gaIndex(G);
-    const row = (vehicle, eq) => { out.rows++; out.bytes += vehicle ? 128 : 58 + (eq ? -1 : 0); out.bytes += 6; };   // a row's columns, its Items entry
+    const row = (vehicle, eq) => { out.rows++; out.bytes += vehicle ? 128 : 50 + (eq ? -1 : 0); out.bytes += 5; };   // a row's columns, its Items entry
     const record = bytes => { out.bytes += 100 + Math.round(3.57 * bytes); };       // {id, version, crc, bytes} as JSON
     const plan = gaPlan(file);
     for (const pid of plan.gives) {
@@ -1727,7 +1730,8 @@
       const rows = p.kind === 'impound' ? 6 : p.kind === 'story' ? 1 : 1 + 2 * n;
       for (let i = 0; i < rows; i++) row(false);
       out.bytes += 22 * (1 + (p.kind === 'impound' ? 3 : n));                       // the property and its containers in ParentGuids
-      if (p.sold && !plan.brought.has(pid)) out.bytes += 260;                        // the $0 Vice City Real Estate entry
+      // a garage Vice City Real Estate sells gets a $0 entry in the bank's history, but the list keeps 100 and the oldest
+      // goes, so it adds next to nothing once a save has a hundred
     }
     const firstIn = new Set();
     for (const a of Object.values(g.add)) {
@@ -1935,7 +1939,7 @@
     if (key) { let b = null; try { b = main.querySelector(key); } catch { /* not a selector */ } if (b && y0 != null) window.scrollBy(0, b.getBoundingClientRect().top - y0); }
     renderPending(); renderCounts();
     // the summary is drawn anew, so a live region that stays on the page says what changed
-    const live = $('#ga-live') || document.body.appendChild(Object.assign(document.createElement('p'), {id: 'ga-live', className: 'vh'}));
+    const live = $('#ga-live') || $('footer.foot').appendChild(Object.assign(document.createElement('p'), {id: 'ga-live', className: 'vh'}));   // in a landmark
     live.setAttribute('aria-live', 'polite');
     live.innerHTML = [...($('#ga-sum .wd-stats')?.children || [])].slice(0, 3).map(x => x.innerHTML).join(', ');   // translated as the page is
   }

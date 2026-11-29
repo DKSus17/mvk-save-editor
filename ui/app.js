@@ -104,6 +104,10 @@
     save_bad_request: 'The edit didn’t match this save. Reload the page and try again.',
     no_change: 'Nothing changed. Edit a value first.',
     port_in_use: 'Ports 1004 to 1006 are already in use. Close any other save-transfer tool or another copy of Save Garage.',
+    invalid_recovery_file: 'Select a complete, compatible decrypted story file (SARC or memory.dat), up to 32 MiB.',
+    incomplete_backup: 'The local backup is incomplete. Keep the saves on your PS5 and download them again.',
+    recovery_import_failed: 'The recovered image failed verification. Your previous local session is still available.',
+    recovery_interrupted: 'Recovery stopped before the new session was saved.',
     upload_failed: 'Sending failed. Check the PS5 and the network, then try again.',
     download_failed: 'The download failed. Go back to the PS5 home screen and try again.',
     // the PS5 asked for IPv6 data, psutil couldn't be loaded and Windows' own adapter list couldn't be read (PR #18)
@@ -153,8 +157,9 @@
   // ------------------------------------------------------------ api
   async function api(path, body) {
     const post = body !== undefined;
+    const binary = body instanceof Blob;
     const r = await fetch(path, post
-      ? {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body), signal: AbortSignal.timeout(90000)}
+      ? {method: 'POST', headers: {'Content-Type': binary ? 'application/octet-stream' : 'application/json'}, body: binary ? body : JSON.stringify(body), signal: AbortSignal.timeout(90000)}
       : {cache: 'no-store', signal: AbortSignal.timeout(30000)});
     let data = null;
     try { data = await r.json(); } catch { /* empty body */ }
@@ -188,7 +193,7 @@
   }
 
   // ------------------------------------------------------------ state
-  const slotsSig = st => (st.slots || []).map(s => s.file + ':' + s.revision).join('|') + '|' + st.entryId;
+  const slotsSig = st => (st.slots || []).map(s => s.file + ':' + s.revision).join('|') + '|' + st.entryId + '|' + (st.selectionId || '');
   const slotOf = file => (S.state?.slots || []).find(s => s.file === file);
   const running = () => S.state?.job?.status === 'running';
   const label = s => s.file === 'sdimg_sce_sdmemory' ? 'Autosave' : 'Manual save';
@@ -199,11 +204,12 @@
   const stepsOf = st => st?.garlic ? STEPS : STEPS.filter(([id]) => id !== 'signin');
   const stepNo = (id, st) => stepsOf(st).findIndex(([x]) => x === id) + 1;
   // pairing, downloads, saving edits and sending go through GarlicSaves: without a sign-in the page asks for one first
-  const mustSignIn = st => !!(st?.garlic && !st.garlic.signedIn);
+  const mustSignIn = st => !!(!st?.localEdit && st?.garlic && !st.garlic.signedIn);
 
   // the screen to show: the Image credits view when it was opened, else the step the flow is at
   const viewFor = st => S.manualView === 'credits' ? 'credits' : flowView(st);
   function flowView(st) {
+    if (st.localEdit) return 'edit';
     const job = st.job || {};
     if (job.status === 'running') return {pair: 'pair', download: 'download', patch: 'edit', restore: 'send', upload: 'send'}[job.kind] || 'edit';
     const ok = id => available(id, st), mv = S.manualView === 'credits' ? S.beforeCredits : S.manualView;   // under Image credits: the step it was opened from
@@ -217,6 +223,7 @@
   }
 
   function available(id, st) {
+    if (st.localEdit) return id === 'edit';
     return {connect: true, signin: !!st.garlic, pair: !!st.console, download: !!(st.console && st.paired), edit: !!st.hasSession, send: !!st.hasSession}[id];
   }
 
@@ -232,6 +239,7 @@
     const jobKey = job.id + ':' + job.status;
     const sig = slotsSig(st);
     if (sig !== S.sig) {                         // new download: forget per-save data
+      S.copyOpen = false; S.copyTo = {}; S.deleted = false;
       S.sig = sig; S.detail = {}; S.stats = {}; S.comp = {}; S.world = {}; S.sd = {}; S.stuntSel = {}; S.stuntKeys = {}; S.drafts = {};
       const slots = sortedSlots(st);
       S.slot = slots.length ? slots[0].file : null;
@@ -274,7 +282,9 @@
     const msg = {pair: 'PS5 paired. Next: download your save.', download: 'Save downloaded. Pick what to change.',
                  patch: 'Edits saved. Send the save back when you’re done.',
                  restore: 'Originals are back in place. Send them to the PS5 to undo your edits.', upload: 'Save sent to the PS5.'}[job.kind];
-    if (job.kind === 'patch') passed('Edits saved', 'Ready to send back to your PS5');
+    if (job.kind === 'patch' && S.state?.localEdit) toast(T('Local edits saved'));
+    else if (job.kind === 'recover') { returnFile = null; toast(T('The recovered slot is ready. Review the transfer before deleting anything on your PS5.')); }
+    else if (job.kind === 'patch') passed('Edits saved', 'Ready to send back to your PS5');
     else if (job.kind === 'upload') passed('Save delivered', 'Load it in GTA VI to check your changes');
     else if (msg) toast(msg);
     if (job.kind === 'pair' || job.kind === 'download') S.manualView = null;
@@ -452,12 +462,39 @@
   // an empty state: an unlit porthole with its icon, one sentence, at most one action
   const empty = (text, icon, action = '') => `<div class="empty"><span class="porthole">${ic(icon)}</span><p>${esc(text)}</p>${action}</div>`;
 
+  const openLocal = () => `<label class="btn"><span>Edit a decrypted file</span><input type="file" data-local-open ${running() ? 'disabled' : ''}></label> <button class="btn" data-act="local-library">Open saved local edits</button> <span data-local-list></span>`;
+  let returnFile = null;
+
+  async function localFileAction(action) {
+    const st = S.state;
+    if (running()) return;
+    const current = slotOf(S.slot);
+    if (dirty(current) && !confirm(T('Continue using the last saved version?'))) return;
+    try {
+      const response = await fetch('/api/local-file?' + new URLSearchParams({selectionId: st.selectionId}), {cache: 'no-store'});
+      if (!response.ok) throw Error();
+      const file = new File([await response.blob()], current.inner, {type: 'application/octet-stream'});
+      if (action === 'local-export') {
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(file); link.download = file.name; link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+        return;
+      }
+      const next = await api('/api/local-close', {selectionId: st.selectionId});
+      returnFile = action === 'local-return' ? file : null;
+      S.manualView = next.hasSession ? 'edit' : null;
+      onState(next);
+      if (returnFile) toast(T('Choose a destination slot for the edited file.'));
+    } catch (e) { toast(T(ERR[e.code] || ERR.internal)); }
+  }
+
   function viewConnect() {
     const list = S.consoles, found = !!list?.length;
     return `
       <section class="title-card"><span class="chip">Step 1</span><h1>Find your PS5</h1>
         <p>Turn the PS5 on and leave it on the home screen. It has to be on the same home network as this computer.</p></section>
       <div class="stack">
+        ${openLocal()}
         <div class="find">
           <button class="btn ${found ? '' : 'primary'}" data-act="discover" ${S.searching ? 'disabled aria-busy="true"' : ''}>${ic(S.searching ? 'spinner' : 'search')}${S.searching ? 'Searching…' : 'Find my PS5'}</button>
           <form data-form="ip"><label class="note" for="ip">Or type its IP address</label>
@@ -571,6 +608,8 @@
         <p>The PS5 restarts into transfer mode during the download and restarts again when it’s done.</p></section>
       <div class="stack">
         ${signinFirst('download')}
+        ${openLocal()}
+        <div><button class="btn" data-act="local-history">Previous downloads</button> <span data-history-list></span></div>
         ${again ? '<div class="callout">You already have a save downloaded. Downloading again replaces it here, and edits you haven’t sent are lost.</div>' : ''}
         <ol class="how">
           <li><strong>In GTA VI, save your game, then go back to the PS5 home screen.</strong></li>
@@ -617,10 +656,15 @@
     return `
       <section class="title-card"><span class="chip">${label(s)}</span><h1 data-no-i18n>${esc(missionName(s))}</h1>
         ${st.user?.name ? `<p>PS5 account: <strong>${esc(st.user.name)}</strong></p>` : ''}
-        <p>${moneySummary(s) || 'No money balances in this save'}.${overallOf(s) != null ? ` 100% completion: <strong>${nf2.format(overallOf(s))}%</strong>${afterOf(s) != null ? `, <strong class="gold">${nf2.format(afterOf(s))}%</strong> after your edits` : ''}.` : ''}${s.file === 'sdimg_sce_sdmemory' ? ' Continue in the game loads this save.' : ''}${s.modified ? ' This save has edits waiting to be sent.' : ''}</p></section>
+        <p>${moneySummary(s) || 'No money balances in this save'}.${overallOf(s) != null ? ` 100% completion: <strong>${nf2.format(overallOf(s))}%</strong>${afterOf(s) != null ? `, <strong class="gold">${nf2.format(afterOf(s))}%</strong> after your edits` : ''}.` : ''}${s.file === 'sdimg_sce_sdmemory' ? ' Continue in the game loads this save.' : ''}${s.modified && !st.localEdit ? ' This save has edits waiting to be sent.' : ''}</p></section>
       <div class="saves" role="group" aria-label="Choose a save">${sortedSlots(st).map(x => `
         <button class="save" data-act="slot" data-file="${esc(x.file)}" aria-pressed="${x.file === s.file}">
           <span class="k">${label(x)}</span><span class="t" data-no-i18n>${esc(missionName(x))}</span>${x.modified ? '<span class="m">Edited</span>' : ''}</button>`).join('')}</div>
+      ${st.localEdit ? `<section class="panel"><h3>Local decrypted file</h3><p>Save edits here, then export the file or choose a PS5 destination slot.</p>
+        <div class="row"><button class="btn" data-act="local-export">Export decrypted file</button><button class="btn primary" data-act="local-return">Prepare to send to PS5</button><button class="link" data-act="local-close">Close local file</button></div></section>` : `
+      ${openLocal()}
+      ${returnFile ? `<button class="btn primary" data-act="attach-local" ${running() ? 'disabled' : ''}>Use edited file in this slot</button>` : ''}
+      ${jobBox('recover')}`}
       ${(st.skipped || []).length ? `<div class="callout skipped"><div>Save Garage couldn’t read these saves, so they can’t be edited this time. They stay on the PS5 as they are, and you can edit the other saves as usual. Downloading again later may help.<ul class="skipped-list">${st.skipped.map(x => `
         <li><span>${label(x)}</span>: <span data-no-i18n>${esc(skippedName(x))}</span></li>`).join('')}</ul></div></div>` : ''}
       <div class="sections" role="tablist" aria-label="What to edit">${SECTIONS.map(([id, name, icon]) => `
@@ -2127,7 +2171,9 @@
     const gunList = Object.entries(d.guns || {}).filter(([, v]) => (v || []).length)
       .map(([k, v]) => ({label: `Guns added (${k === 'lucia' ? 'Lucia' : 'Jason'})`, value: '', newValue: v.length}));
     const list = [...Object.values(d.money), ...Object.values(d.ammo), ...gunList, ...Object.values(d.stats), ...worldList, ...Object.values(d.raw || {}), ...compList];
-    const html = !n && s.modified && !isDirty
+    const html = st.localEdit && !isDirty
+      ? '<div class="sum">Local edits saved</div>'
+      : !n && s.modified && !isDirty
       ? `<div class="sum"><span id="pending-title">Edits waiting to be sent</span><small><span data-no-i18n>${esc(missionName(s))}.</span> They were saved earlier. Send them to the PS5, or undo them on the Send back step.</small></div>
          <div class="row"><button class="btn primary" data-act="go" data-view="send">${ic('send', 1)}Go to send back</button></div>`
       : isDirty
@@ -2274,6 +2320,40 @@
     // pairing, downloading, saving edits and sending need the GarlicSaves sign-in: without it, the sign-in step comes first
     if (['pair', 'download', 'upload'].includes(a) && mustSignIn(S.state)) { goSignIn(SIGNIN_BACK[a]); return; }
     if (a === 'pair') { act('/api/pair'); return; }
+    if (['local-export','local-close','local-return'].includes(a)) { localFileAction(a); return; }
+    if (a === 'local-library') {
+      api('/api/local-library').then(({files}) => {
+        const el = main.querySelector('[data-local-list]');
+        if (el) el.innerHTML = files.length ? `<select aria-label="${esc(T('Open saved local edits'))}" data-local-id>${files.map(f => `<option value="${esc(f.id)}">${esc(f.name)} · ${esc(new Date(f.modified * 1000).toLocaleString())}</option>`).join('')}</select> <button class="btn" data-act="local-reopen">${esc(T('Open'))}</button>` : esc(T('No saved local edits yet'));
+      }).catch(() => toast(T(ERR.internal)));
+      return;
+    }
+    if (a === 'local-reopen') {
+      const id = main.querySelector('[data-local-id]')?.value;
+      if (id && (!dirtySlots(S.state).length || confirm(T('Continue using the last saved version?'))))
+        act('/api/local-reopen', {id}, st => { returnFile = null; S.manualView = 'edit'; onState(st); });
+      return;
+    }
+    if (a === 'local-history') {
+      api('/api/local-history').then(({sessions}) => {
+        const el = main.querySelector('[data-history-list]');
+        if (el) el.innerHTML = sessions.length ? `<select aria-label="${esc(T('Previous downloads'))}" data-history>${sessions.map(id => `<option>${esc(id)}</option>`).join('')}</select> <button class="btn" data-act="open-history">${esc(T('Open'))}</button>` : esc(T('No previous downloads found'));
+      }).catch(() => toast(T(ERR.internal)));
+      return;
+    }
+    if (a === 'open-history') {
+      const session = main.querySelector('[data-history]')?.value;
+      if (session && confirm(T('Open this local snapshot? Check its date before sending it to your PS5.') + ' ' + session))
+        act('/api/open-history', {session}, st => { S.manualView = 'edit'; onState(st); });
+      return;
+    }
+    if (a === 'attach-local' && returnFile) {
+      if (mustSignIn(S.state)) { goSignIn('edit'); return; }
+      const target = slotOf(S.slot);
+      if (confirm(returnFile.name + ' → ' + missionName(target) + ' (' + target.file + ')'))
+        act('/api/recover-slot?' + new URLSearchParams({file: target.file, selectionId: S.state.selectionId}), returnFile);
+      return;
+    }
     if (a === 'download') { act('/api/download'); return; }
     if (a === 'choose-account') { act('/api/choose-account', {owner: b.dataset.owner}); return; }
     if (a === 'cancel') { act('/api/cancel'); return; }
@@ -2292,7 +2372,7 @@
     }
     if (a === 'upload') { const to = sendTarget(S.state); act('/api/upload', to ? {to: to.id} : {}); return; }
     if (a === 'restore') {
-      if (confirm(T('Put the original saves back? Every edit you saved here is undone. You still need to send the save to the PS5 afterwards.'))) act('/api/restore', {}, () => { S.drafts = {}; });
+      if (confirm(T('Put the original saves back? Every edit you saved here is undone. You still need to send the save to the PS5 afterwards.'))) act('/api/restore', {selectionId: S.state.selectionId}, () => { S.drafts = {}; });
       return;
     }
     if (a === 'slot') { S.slot = b.dataset.file; S.reviewOpen = false; S.copyOpen = false; S.copyTo = {}; S.mainKey = ''; renderMain(); renderPending(); return; }
@@ -2536,14 +2616,14 @@
       const none = !d.money.length && !d.ammo.length && !d.stats.length && !Object.keys(d.world).length && !d.raw.length && !compCount(d.completion, s.file) && !gunCount(d.guns);
       if (none && !s.modified) return;
       if (none) {
-        if (confirm(T('You removed every edit for this save. Put its original back instead?'))) act('/api/restore', {}, () => { S.drafts = {}; });
+        if (confirm(T('You removed every edit for this save. Put its original back instead?'))) act('/api/restore', {selectionId: S.state.selectionId}, () => { S.drafts = {}; });
         return;
       }
       if (mustSignIn(S.state)) { goSignIn('edit'); return; }   // the drafts stay here while signing in
       const stuntKeys = S.stuntKeys[s.file] || new Set();
       const risky = d.stats.some(c => !stuntKeys.has(`${c.group}:${c.row}`) && !(S.detail[s.file]?.featured || []).some(f => f.entries.some(e => e.group === c.group && e.row === c.row)));
       if (risky && !confirm(T('Some of these edits come from All stats, where most values have unknown meanings and can break the save. Keep the originals backed up and check the save loads. Continue?'))) return;
-      act('/api/patch', {slot: s.file, ...d});
+      act('/api/patch', {slot: s.file, selectionId: S.state.selectionId, ...d});
     }
   });
 
@@ -2579,6 +2659,16 @@
 
   document.addEventListener('change', e => {
     const el = e.target;
+    if (el.hasAttribute('data-local-open')) {
+      const file = el.files[0];
+      el.value = '';
+      if (!file) return;
+      if (!/^(SARC[0-9]{4}|memory\.dat)$/.test(file.name) || !file.size || file.size > 32 * 1024 * 1024) { toast(T(ERR.invalid_recovery_file)); return; }
+      if (S.state.slots?.some(x => editCount(draftOf(x.file)) && dirty(x)) && !confirm(T('Continue using the last saved version?'))) return;
+      api('/api/local-open?' + new URLSearchParams({name: file.name}), file).then(st => { returnFile = null; S.manualView = 'edit'; onState(st); })
+        .catch(e => toast(T(ERR[e.code] || ERR.internal)));
+      return;
+    }
     if (el.dataset && el.dataset.copyTo !== undefined) { S.copyTo[el.dataset.copyTo] = el.checked; }
     if (el.checked && el.nextElementSibling?.classList.contains('track')) ignite(el.nextElementSibling);   // a switch lights up when turned on
   });

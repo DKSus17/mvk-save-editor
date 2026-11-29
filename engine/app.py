@@ -1317,6 +1317,29 @@ def connection_note(line):
 UPLOAD_RECEIPT_WAIT = 120
 
 
+def receipt_name(path):
+    """A transfer path's file name alone, for a detail people paste into bug reports: never its folders, which hold the
+    PS5 user's ID."""
+    return re.split(r'[\\/]', str(path).strip())[-1]
+
+
+def receipt_mismatch(path, got, want):
+    """upload_incomplete's detail for a file the PS5 confirmed with another size than the upload's, or that isn't one of
+    its files."""
+    if want is None:
+        return '%s: %d bytes arrived, not one of the files sent' % (receipt_name(path), got)
+    return '%s: %d bytes arrived, %d expected' % (receipt_name(path), got, want)
+
+
+def receipts_short(files, total, missing):
+    """upload_incomplete's detail when the PS5 stopped short: the files confirmed, and the names of those it wasn't."""
+    names = sorted(receipt_name(p) for p in missing)
+    if not names:
+        return '%d of %d files arrived; the PS5 didn\'t finish the transfer' % (files, total)
+    more = ' and %d more' % (len(names) - 4) if len(names) > 4 else ''
+    return '%d of %d files arrived; missing %s%s' % (files, total, ', '.join(names[:4]), more)
+
+
 def upload_lines(stream, deadline):
     """Read independent control/data notifications with a deadline only while draining a closed session."""
     events = queue.SimpleQueue()
@@ -1422,7 +1445,7 @@ def job_upload(target=None):
                 continue
             key = (match[1], match[3])
             if expected.get(key) != int(match[2]):
-                raise Fail('upload_incomplete')
+                raise Fail('upload_incomplete', receipt_mismatch(match[3], int(match[2]), expected.get(key)))
             if key not in completed:
                 completed.add(key)
                 files = len(completed)
@@ -1457,7 +1480,7 @@ def job_upload(target=None):
         if closed and finished and files == total:
             break
     if files and (files != total or not finished or not closed):
-        raise Fail('upload_incomplete', '%d/%d' % (files, total))
+        raise Fail('upload_incomplete', receipts_short(files, total, [p for k, p in expected if (k, p) not in completed]))
     if not (closed and finished and files == total):
         refused_key_request(t0)
         raise Fail('upload_failed', 'process ended')

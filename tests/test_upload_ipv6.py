@@ -64,11 +64,11 @@ class LocalIPv6Tests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'could not read Windows network adapters'):
                 dt_source.local_link_local(self.sock)
 
-    def upload_stages(self, lines, ended=True, error='upload_failed', count=1):
+    def upload_stages(self, lines, ended=True, error='upload_failed', count=1, paths=None):
         with TemporaryDirectory() as directory, ExitStack() as stack:
             upload = Path(directory) / 'upload'
             upload.mkdir()
-            records = [{'path': 'save' + str(i), 'size': 8} for i in range(count)]
+            records = [{'path': path, 'size': 8} for path in paths or ['save' + str(i) for i in range(count)]]
             (upload / 'generated-upload-manifest.json').write_text(json.dumps({'1': {'files': records}}))
             state = {'session': directory, 'console': {'hostId': 'id', 'host': 'example', 'firmware': '0'},
                      'title': 'game', 'slots': [], 'user': {'name': 'example', 'id': '1'}, 'entryId': 1}
@@ -85,6 +85,7 @@ class LocalIPv6Tests(unittest.TestCase):
                 with self.assertRaises(app.Fail) as failure:
                     app.job_upload()
                 self.assertEqual(failure.exception.code, error)
+                self.failure = failure.exception
                 self.assertFalse((Path(directory) / 'uploaded').exists())
         return stages.call_args_list
 
@@ -133,6 +134,28 @@ class LocalIPv6Tests(unittest.TestCase):
 
     def test_short_file_cannot_complete_transfer(self):
         self.upload_stages(['GFP5 file complete id=1 bytes=7 path=save0'], ended=False, error='upload_incomplete')
+
+    # a PS5 path holds the user's ID in its folders: the detail, which people paste into bug reports, names the file only
+    SAVE = '/user/home/1447854d/savedata_prospero/PPSA01547/sdimg_SAVEDATASARC000%d'
+
+    def test_incomplete_detail_names_the_file_and_its_bytes(self):
+        self.upload_stages(['GFP5 file complete id=1 bytes=7 path=' + self.SAVE % 1], ended=False, error='upload_incomplete',
+                           paths=[self.SAVE % 1])
+        self.assertEqual(self.failure.detail, 'sdimg_SAVEDATASARC0001: 7 bytes arrived, 8 expected')
+        self.upload_stages(['GFP5 file complete id=1 bytes=8 path=' + self.SAVE % 9], ended=False, error='upload_incomplete',
+                           paths=[self.SAVE % 1])
+        self.assertEqual(self.failure.detail, 'sdimg_SAVEDATASARC0009: 8 bytes arrived, not one of the files sent')
+
+    def test_incomplete_detail_names_the_missing_files(self):
+        paths = [self.SAVE % i for i in range(7)]
+        self.upload_stages(['GFP5 file complete id=1 bytes=8 path=' + paths[3], 'response complete cmd=0xb3',
+                            'response complete cmd=0x94'], ended=False, error='upload_incomplete', paths=paths)
+        self.assertEqual(self.failure.detail, '1 of 7 files arrived; missing sdimg_SAVEDATASARC0000, sdimg_SAVEDATASARC0001, '
+                                              'sdimg_SAVEDATASARC0002, sdimg_SAVEDATASARC0004 and 2 more')
+        self.upload_stages(['GFP5 file complete id=1 bytes=8 path=' + paths[0], 'response complete cmd=0xb3'], ended=False,
+                           error='upload_incomplete', paths=paths[:1])
+        self.assertEqual(self.failure.detail, '1 of 1 files arrived; the PS5 didn\'t finish the transfer')
+        self.assertNotIn('1447854d', self.failure.detail)
 
     def test_final_file_can_be_logged_after_control_closes(self):
         calls = self.upload_stages(['GFP5 file complete id=1 bytes=8 path=save0',

@@ -25,7 +25,7 @@
   // the Edit step's sections, as round buttons: [tab, name, icon]; Overview shows Lucia, Jason and the bank
   const SECTIONS = [['overview', 'Overview', 'gauge'], ['money', 'Money', 'cash'], ['ammo', 'Ammo', 'ammo'], ['stats', 'Stats', 'stats'],
     ['completion', 'Completion', 'checklist'], ['world', 'World', 'world'], ['all', 'All stats', 'search'], ['data', 'Save data', 'data'], ['trophies', 'Trophies', 'trophy']];
-  // weapon and vehicle pictures (art/pictures.js, from the art manifests; credited in the Image credits view and art/CREDITS.md)
+  // weapon and vehicle pictures (art/pictures.js, from the art manifests; credited in the Credits view and art/CREDITS.md)
   const ART = window.SG_ART || {weapons: {}, vehicles: {}, credits: {weapons: [], vehicles: []}};
   const WEAPON_BY_NAME = Object.fromEntries(Object.values(ART.weapons).map(w => [w[0].toLowerCase(), w]));
   // a weapon's picture, by its weaponspec or else by the name the page shows; without one, the gun icon
@@ -208,12 +208,12 @@
 
   // views outside the steps, opened from the masthead, the footer or a Help link; the steps stay as they are under them
   const SIDE = ['credits', 'help'];
-  // the screen to show: Image credits or Help when one was opened, else the step the flow is at
+  // the screen to show: Credits or Help when one was opened, else the step the flow is at
   const viewFor = st => SIDE.includes(S.manualView) ? S.manualView : flowView(st);
   function flowView(st) {
     const job = st.job || {};
     if (job.status === 'running') return {pair: 'pair', download: 'download', patch: 'edit', restore: 'send', upload: 'send'}[job.kind] || 'edit';
-    const ok = id => available(id, st), mv = SIDE.includes(S.manualView) ? S.sideFrom : S.manualView;   // under Image credits or Help: the step it was opened from
+    const ok = id => available(id, st), mv = SIDE.includes(S.manualView) ? S.sideFrom : S.manualView;   // under Credits or Help: the step it was opened from
     if (mv && ok(mv)) return mv;
     if (!st.console) return 'connect';
     if (mustSignIn(st)) return 'signin';
@@ -285,7 +285,7 @@
     if (job.kind === 'patch') passed('Edits saved', 'Ready to send back to your PS5');
     else if (job.kind === 'upload') passed('Save delivered', 'Load it in GTA VI to check your changes');
     else if (msg) toast(msg);
-    if (job.kind === 'pair' || job.kind === 'download') {   // on to the next step; under Help or Image credits, once that is closed
+    if (job.kind === 'pair' || job.kind === 'download') {   // on to the next step; under Help or Credits, once that is closed
       if (SIDE.includes(S.manualView)) S.sideFrom = null; else S.manualView = null;
     }
     if (job.kind === 'upload') S.deleted = false;
@@ -374,7 +374,7 @@
     if (statusEl.dataset.html !== html) { statusEl.innerHTML = html; statusEl.dataset.html = html; }   // a live region: only real changes
   }
 
-  // the steps on the masthead's horizon; while Image credits or Help is open, the step the flow is at stays current
+  // the steps on the masthead's horizon; while Credits or Help is open, the step the flow is at stays current
   function renderRoute() {
     const st = S.state;
     if (!st) return;
@@ -1921,22 +1921,52 @@
   // the page as a live region, so a screen reader reads the checklist out when it appears.
   const stallSlot = '<div class="stall-slot" data-stall role="status"></div>';
 
-  // ---- Image credits: where the GTA VI artwork and the weapon and vehicle pictures come from, and the licences of the
-  // fonts and icons. The art is not covered by the GPL (see art/CREDITS.md and NOTICE)
+  // ---- Credits (issue #36): the projects Save Garage is built on and the people who helped make it, then where the GTA VI
+  // artwork and the weapon and vehicle pictures come from, and the licences of the fonts and icons. The art is not covered
+  // by the GPL (see art/CREDITS.md and NOTICE). Who did what follows CREDITS.md. Names stay as they are (data-no-i18n) and
+  // each description is one text, so it translates whole. That is also why the issue and pull request numbers are plain
+  // text: a link inside a sentence would cut it into pieces that no language could put in its own order.
   const CREDIT_ART = ['place-leonida-keys-1600.webp', 'place-mount-kalaga-1600.webp', 'texture-sunset-palms-1600.webp', 'extra-vice-city-sign-1600.webp',
     'texture-night-city-1600.webp', 'place-port-gellhorn-1600.webp', 'lucia-portrait-1200.webp', 'jason-portrait-1200.webp'];
+  // [project, its GitHub repository, its author, what Save Garage uses from it]; all three are GPL-3.0, as Save Garage is
+  const MADE = [
+    ['gta6-save-editor', 'https://github.com/CoreyLyu76/gta6-save-editor', 'CoreyLyu76',
+      'Save Garage started from it: the local service, the money editor and the GarlicSaves client.'],
+    ['GarlicTransfer', 'https://github.com/earthonion/GarlicTransfer', 'earthonion',
+      'Save Garage uses its PS5 Data Transfer code and signs in to GarlicSaves the way it does.'],
+    ['GTA-VI-61-CheatCodes-Unlocker', 'https://github.com/Eizovoid/GTA-VI-61-CheatCodes-Unlocker', 'EizoVoid',
+      'Save Garage unlocks the 61 story cheats with its list of where the save keeps each one.']];
+  // [name, where to find them when it isn't GitHub, what they did]. The numbers are this repository's issues and pull
+  // requests, except ShujiJaeger's #4, an issue on HelloMoon-1's copy of Save Garage, which says so.
+  const PEOPLE = [
+    ['HelloMoon-1', '', 'sending back to PS5 Pro and other consoles that ask for IPv6 data (#10, #14, #18, #23), the PS5 menu names in every language (#35), and the send-back troubleshooting from players in China (#31).'],
+    ['ImNotTom', '', 'the PS5 Pro findings behind the send-back fix (#10).'],
+    ['ShujiJaeger', '', 'the strength, cardio and focus levels (HelloMoon-1/save-garage#4) and the capacity bars (#22).'],
+    ['slaysohard', '(on Discord)', 'the fully unlocked save used to research garages, clothing, properties and the bank tier.']];
   const outLink = (href, text) => `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>`;
   function viewCredits() {
     const pics = (kind, rows) => `<ul class="credit-list">${(rows || []).map(([name, file, page, by, pd]) => `<li><img src="art/${kind}/${esc(file)}" alt="" width="${kind === 'weapons' ? '192" height="96' : '320" height="180'}" loading="lazy" decoding="async">
       <a href="${esc(page)}" target="_blank" rel="noopener noreferrer" data-no-i18n>${esc(name)}</a><span class="by"><span data-no-i18n>${esc(by)}</span>${pd ? ', <em>public domain</em>' : ''}</span></li>`).join('')}</ul>`;
+    const made = MADE.map(([name, repo, by, what]) => `<li>
+            <h3><a href="${esc(repo)}" target="_blank" rel="noopener noreferrer"><span data-no-i18n>${esc(name)}</span>${ic('external', 1)}</a></h3>
+            <p class="made-by">${ic('user')} <span data-no-i18n>${esc(by)}</span> · <span data-no-i18n>GNU GPL v3</span></p>
+            <p>${what}</p></li>`).join('');
+    // the colon after each name comes from the stylesheet (.people .what::before), in the reader's own punctuation
+    const people = PEOPLE.map(([name, where, what]) => `<li><b data-no-i18n>${esc(name)}</b>${where ? ` <span>${where}</span>` : ''}<span class="what">${what}</span></li>`).join('');
     return `
-      <section class="title-card"><h1>Image credits</h1>
-        <p>GTA VI artwork © Rockstar Games. Save Garage is a fan-made tool, not made, approved or endorsed by Rockstar Games or Take-Two Interactive.</p></section>
+      <section class="title-card"><h1>Credits</h1>
+        <p>Save Garage builds on the work of the projects and people below.</p></section>
       <div class="credits">
+        <section aria-labelledby="cr-code"><h2 id="cr-code">Built on</h2>
+          <ul class="made">${made}</ul></section>
+        <section aria-labelledby="cr-people"><h2 id="cr-people">Contributors</h2>
+          <ul class="people">${people}</ul>
+          <p class="note">The numbers are issues and pull requests on GitHub: <a href="https://github.com/NotHGM/save-garage" target="_blank" rel="noopener noreferrer" data-no-i18n>github.com/NotHGM/save-garage</a></p></section>
         <section aria-labelledby="cr-art"><h2 id="cr-art">GTA VI artwork</h2><p>From Rockstar Games’ GTA VI website, resized.</p>
           <ul class="src-links" data-no-i18n><li>${outLink('https://www.rockstargames.com/VI/media/artwork-wallpapers', 'rockstargames.com/VI/media/artwork-wallpapers')}</li>
             <li>${outLink('https://www.rockstargames.com/VI/media/screenshots', 'rockstargames.com/VI/media/screenshots')}</li></ul>
-          <ul class="thumbs">${CREDIT_ART.map(f => `<li><img${f.includes('portrait') ? ' class="tall"' : ''} src="art/${f}" alt="" width="${f.includes('portrait') ? '900" height="1200' : '1600" height="900'}" loading="lazy" decoding="async"></li>`).join('')}</ul></section>
+          <ul class="thumbs">${CREDIT_ART.map(f => `<li><img${f.includes('portrait') ? ' class="tall"' : ''} src="art/${f}" alt="" width="${f.includes('portrait') ? '900" height="1200' : '1600" height="900'}" loading="lazy" decoding="async"></li>`).join('')}</ul>
+          <p class="note">GTA VI artwork © Rockstar Games. Save Garage is a fan-made tool, not made, approved or endorsed by Rockstar Games or Take-Two Interactive.</p></section>
         <section aria-labelledby="cr-pics"><h2 id="cr-pics">Weapons and vehicles</h2>
           <p>Pictures from GTA Wiki (gta.wiki), resized. They show GTA VI and are used as fair use: the wiki’s CC BY-NC-SA 3.0 licence covers its text, not these pictures. Each one links to its file page on the wiki and names who uploaded it.</p>
           <h3>Weapons</h3>${pics('weapons', ART.credits.weapons)}
@@ -2422,11 +2452,11 @@
     e.preventDefault();
     if (a === 'go') {
       const v = b.dataset.view;
-      if (SIDE.includes(v) && !SIDE.includes(S.manualView)) S.sideFrom = S.manualView;   // Image credits and Help come back to this step
+      if (SIDE.includes(v) && !SIDE.includes(S.manualView)) S.sideFrom = S.manualView;   // Credits and Help come back to this step
       S.localError = null; S.manualView = v === 'back' ? S.sideFrom || null : v; if (v !== 'signin') S.signinFor = null; S.mainKey = '';
       renderRoute(); renderMain(); renderSigninLeft(); renderJob(); renderPending();
       if (v === 'help' && b.dataset.help) { helpGo(b.dataset.help, b.dataset.entry); return; }   // a Help link: its answer, open
-      const top = !!b.closest('.foot') || v === 'back';   // Image credits, Help and back from the footer: from the bottom of the page to the top
+      const top = !!b.closest('.foot') || v === 'back';   // Credits, Help and back from the footer: from the bottom of the page to the top
       if (top) window.scrollTo({top: 0}); main.focus({preventScroll: !top}); return;
     }
     if (a === 'copy-code') {                    // a command in Help: to the clipboard, else selected for Ctrl+C

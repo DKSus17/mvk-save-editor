@@ -1553,7 +1553,6 @@
 "Lower": "下げる",
 "Raise": "上げる",
 "Refill or set the ammo for every weapon Lucia and Jason carry, and add guns they don’t have yet.": "LuciaとJasonが持つすべての武器の弾薬を補充・設定し、まだ持っていない武器を追加します。",
-"Image credits": "画像のクレジット",
 "GTA VI artwork © Rockstar Games.": "GTA VIのアートワーク © Rockstar Games。",
 "Save Garage is a fan-made tool, not made, approved or endorsed by Rockstar Games or Take-Two Interactive.": "Save Garageはファンが作ったツールで、Rockstar GamesやTake-Two Interactiveが作成、承認、支持したものではありません。",
 "GTA VI artwork": "GTA VIのアートワーク",
@@ -1714,5 +1713,18 @@
 "Updates never touch your saves, your backups or your sign-in. The version you have is shown at the bottom of the page.": "アップデートでセーブデータ、バックアップ、サインインが変わることはありません。使っているバージョンはページ下部に表示されています。",
 "Nothing changed, and Save Garage stays on the version you have. A download that didn’t finish or failed a check is tried again at the next check, or when you click Check for updates. The file update/update.log in the data folder says what happened.": "何も変わっておらず、Save Garageは今のバージョンのままです。完了しなかったダウンロードや確認に通らなかったダウンロードは、次の確認のとき、または「アップデートを確認」をクリックしたときにやり直されます。データフォルダー内のupdate/update.logに、何が起きたかが記録されています。",
 "Save Garage keeps working on the version you have. It checks again when it starts and every {0} hours, or when you click Check for updates.": "Save Garageは今のバージョンのまま問題なく動きます。起動時と{0}時間ごと、または「アップデートを確認」をクリックしたときに、もう一度確認します。",
-"If you need it to reach GarlicSaves, set it to bypass the local network (LAN) instead.": "GarlicSavesにつなぐのに必要な場合は、代わりにローカルネットワーク（LAN）をバイパスする設定にします。"
+"If you need it to reach GarlicSaves, set it to bypass the local network (LAN) instead.": "GarlicSavesにつなぐのに必要な場合は、代わりにローカルネットワーク（LAN）をバイパスする設定にします。",
+"Credits": "クレジット",
+"Save Garage builds on the work of the projects and people below.": "Save Garageは、以下のプロジェクトと人々の成果をもとに作られています。",
+"Built on": "ベースにしたプロジェクト",
+"Save Garage started from it: the local service, the money editor and the GarlicSaves client.": "Save Garageはこのプロジェクトから始まりました：ローカルサービス、お金のエディター、GarlicSavesクライアント。",
+"Save Garage uses its PS5 Data Transfer code and signs in to GarlicSaves the way it does.": "Save GarageはこのプロジェクトのPS5のデータ転送用のコードを使い、GarlicSavesへのサインインも同じ方法で行います。",
+"Save Garage unlocks the {0} story cheats with its list of where the save keeps each one.": "Save Garageは、各チートがセーブデータのどこに保存されているかをまとめたこのプロジェクトの一覧を使って、{0}個のストーリーのチートを解除します。",
+"Contributors": "協力者",
+"sending back to PS5 Pro and other consoles that ask for IPv6 data (#{0}, #{1}, #{2}, #{3}), the PS5 menu names in every language (#{4}), and the send-back troubleshooting from players in China (#{5}).": "PS5 ProなどIPv6でデータを求める本体への送り返し（#{0}、#{1}、#{2}、#{3}）、全言語でのPS5のメニュー名（#{4}）、中国のプレイヤーから寄せられた送り返しのトラブルシューティング（#{5}）。",
+"the PS5 Pro findings behind the send-back fix (#{0}).": "送り返しの修正のもとになったPS5 Proでの調査結果（#{0}）。",
+"the strength, cardio and focus levels (HelloMoon-{0}/save-garage#{1}) and the capacity bars (#{2}).": "筋力・カーディオ・集中力のレベル（HelloMoon-{0}/save-garage#{1}）とキャパシティバー（#{2}）。",
+"(on Discord)": "（Discord）",
+"the fully unlocked save used to research garages, clothing, properties and the bank tier.": "ガレージ、服、物件、銀行のランクの調査に使っている、すべてが解除されたセーブデータ。",
+"The numbers are issues and pull requests on GitHub:": "番号はGitHubのIssueとプルリクエストです："
 }

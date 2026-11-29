@@ -1556,7 +1556,6 @@
 "Lower": "降低",
 "Raise": "提升",
 "Refill or set the ammo for every weapon Lucia and Jason carry, and add guns they don’t have yet.": "为 Lucia 和 Jason 携带的每把武器补充或设置弹药，并添加他们还没有的武器。",
-"Image credits": "图片来源",
 "GTA VI artwork © Rockstar Games.": "GTA VI 美术作品 © Rockstar Games。",
 "Save Garage is a fan-made tool, not made, approved or endorsed by Rockstar Games or Take-Two Interactive.": "Save Garage 是粉丝制作的工具，并非由 Rockstar Games 或 Take-Two Interactive 制作、认可或背书。",
 "GTA VI artwork": "GTA VI 美术作品",
@@ -1717,5 +1716,18 @@
 "Updates never touch your saves, your backups or your sign-in. The version you have is shown at the bottom of the page.": "更新绝不会改动你的存档、备份或登录信息。你当前的版本显示在页面底部。",
 "Nothing changed, and Save Garage stays on the version you have. A download that didn’t finish or failed a check is tried again at the next check, or when you click Check for updates. The file update/update.log in the data folder says what happened.": "什么都没有改变，Save Garage 仍是你现在的版本。没有下载完或没有通过检查的更新，会在下次检查时重试，或在你点击“检查更新”时重试。数据文件夹中的 update/update.log 文件记录了发生了什么。",
 "Save Garage keeps working on the version you have. It checks again when it starts and every {0} hours, or when you click Check for updates.": "Save Garage 会以当前版本继续正常运行。它会在启动时、每隔 {0} 小时，或在你点击“检查更新”时再次检查。",
-"If you need it to reach GarlicSaves, set it to bypass the local network (LAN) instead.": "如果需要靠它连接 GarlicSaves，请改为将其设置为绕过局域网（LAN）。"
+"If you need it to reach GarlicSaves, set it to bypass the local network (LAN) instead.": "如果需要靠它连接 GarlicSaves，请改为将其设置为绕过局域网（LAN）。",
+"Credits": "致谢",
+"Save Garage builds on the work of the projects and people below.": "Save Garage 建立在以下项目和人员的工作之上。",
+"Built on": "所基于的项目",
+"Save Garage started from it: the local service, the money editor and the GarlicSaves client.": "Save Garage 以这个项目为起点：本地服务、金钱编辑器和 GarlicSaves 客户端。",
+"Save Garage uses its PS5 Data Transfer code and signs in to GarlicSaves the way it does.": "Save Garage 使用这个项目的 PS5 数据传输代码，并以同样的方式登录 GarlicSaves。",
+"Save Garage unlocks the {0} story cheats with its list of where the save keeps each one.": "Save Garage 借助这个项目整理的每个作弊码在存档中的位置，解锁全部 {0} 个剧情作弊码。",
+"Contributors": "贡献者",
+"sending back to PS5 Pro and other consoles that ask for IPv6 data (#{0}, #{1}, #{2}, #{3}), the PS5 menu names in every language (#{4}), and the send-back troubleshooting from players in China (#{5}).": "向 PS5 Pro 及其他需要 IPv6 数据的主机传回存档（#{0}、#{1}、#{2}、#{3}），所有语言的 PS5 菜单名称（#{4}），以及来自中国玩家的传回问题排查（#{5}）。",
+"the PS5 Pro findings behind the send-back fix (#{0}).": "传回修复所依据的 PS5 Pro 调查结果（#{0}）。",
+"the strength, cardio and focus levels (HelloMoon-{0}/save-garage#{1}) and the capacity bars (#{2}).": "力量、有氧和专注等级（HelloMoon-{0}/save-garage#{1}）以及上限条（#{2}）。",
+"(on Discord)": "（Discord 用户）",
+"the fully unlocked save used to research garages, clothing, properties and the bank tier.": "用于研究车库、服装、房产和银行等级的全解锁存档。",
+"The numbers are issues and pull requests on GitHub:": "这些编号是 GitHub 上的议题和拉取请求："
 }

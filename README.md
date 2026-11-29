@@ -351,9 +351,23 @@ must use its own name and logo.
 
 Save Garage started from
 [gta6-save-editor](https://github.com/CoreyLyu76/gta6-save-editor) by CoreyLyu76 and includes PS5 Data Transfer code
-and the GarlicSaves sign-in flow from [GarlicTransfer](https://github.com/earthonion/GarlicTransfer) by earthonion, both
-GPL-3.0. Details in
+and the GarlicSaves sign-in flow from [GarlicTransfer](https://github.com/earthonion/GarlicTransfer) by earthonion, and
+the cheat mapping from [GTA-VI-61-CheatCodes-Unlocker](https://github.com/Eizovoid/GTA-VI-61-CheatCodes-Unlocker) by
+EizoVoid, all GPL-3.0. Details in
 [CREDITS.md](CREDITS.md).
+
+Contributors:
+
+- **HelloMoon-1**: sending back to PS5 Pro and other consoles that ask for IPv6 data
+  ([#10](https://github.com/NotHGM/save-garage/pull/10), [#14](https://github.com/NotHGM/save-garage/pull/14),
+  [#18](https://github.com/NotHGM/save-garage/pull/18), [#23](https://github.com/NotHGM/save-garage/pull/23)), the PS5
+  menu names in every language ([#35](https://github.com/NotHGM/save-garage/pull/35)), and the send-back troubleshooting
+  from players in China ([#31](https://github.com/NotHGM/save-garage/issues/31)).
+- **ImNotTom**: the PS5 Pro findings behind the send-back fix ([#10](https://github.com/NotHGM/save-garage/pull/10)).
+- **ShujiJaeger**: the strength, cardio and focus levels
+  ([HelloMoon-1/save-garage#4](https://github.com/HelloMoon-1/save-garage/issues/4)) and the capacity bars
+  ([#22](https://github.com/NotHGM/save-garage/pull/22)).
+- **slaysohard** (on Discord): the fully unlocked save used to research garages, clothing, properties and the bank tier.
 
 Save Garage is not affiliated with or endorsed by Rockstar Games, Take-Two Interactive or Sony Interactive
 Entertainment. Grand Theft Auto and PlayStation are trademarks of their owners. Use it on your own single-player saves.

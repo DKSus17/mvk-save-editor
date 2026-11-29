@@ -790,8 +790,36 @@ details.more-opts > .callout { margin-bottom: var(--sg-space-5); }
 .upd-actions .toggle .track { transform: scale(.8); margin-inline: -.25rem; }
 .upd-actions .toggle input { width: 2.2rem; height: 1.3rem; }
 
-/* ================================================================ image credits */
+/* ================================================================ credits: the projects Save Garage is built on and the people
+   who helped (issue #36), then the images, fonts and icons */
 .credits { display: grid; gap: var(--sg-space-7); }
+/* the projects: a card each, the name linking to its repository */
+.made { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: var(--sg-space-3); margin: var(--sg-space-4) 0 0; padding: 0; list-style: none; }
+.made li { display: grid; gap: .5rem; align-content: start; min-width: 0; padding: var(--sg-space-4) var(--sg-space-5) var(--sg-space-5);
+  border-radius: var(--sg-radius-lg); background: var(--sg-surface-1); border: 1px solid var(--sg-line-2); box-shadow: var(--sg-elev-1); }
+.credits .made h3 { margin: 0; font-size: calc(var(--sg-display-scale) * 1.375rem); }
+.made h3 a { color: var(--sg-text-1); text-decoration: none; border-radius: var(--sg-radius-xs); transition: color var(--sg-dur-fast) var(--sg-ease-out); }
+.made h3 a span { text-decoration: underline; text-decoration-color: var(--sg-text-accent); text-decoration-thickness: 1px; text-underline-offset: 4px; overflow-wrap: anywhere; }
+.made h3 a .icon { width: 1rem; height: 1rem; margin-inline-start: .45rem; color: var(--sg-text-3); transition: color var(--sg-dur-fast) var(--sg-ease-out); }
+@media (hover: hover) and (pointer: fine) { .made h3 a:hover, .made h3 a:hover .icon { color: var(--sg-text-accent); } }
+.made-by { color: var(--sg-text-3); font-size: var(--sg-text-label); }
+.made-by .icon { width: .95rem; height: .95rem; vertical-align: -.2em; }
+.made li > p:last-child { color: var(--sg-text-2); font-size: var(--sg-text-small); }
+/* the people: "Name: what they did", one row each */
+.people { margin: var(--sg-space-4) 0 0; padding: 0; list-style: none; max-width: calc(var(--sg-measure) + 2 * var(--sg-space-5));
+  border-radius: var(--sg-radius-lg); background: var(--sg-surface-1); border: 1px solid var(--sg-line-2); box-shadow: var(--sg-elev-1); }
+.people li { padding: .95rem var(--sg-space-5); color: var(--sg-text-2); overflow-wrap: break-word; }
+.people li + li { border-top: 1px solid var(--sg-line-1); }
+.people b { color: var(--sg-text-1); font-weight: 600; }
+/* the colon is drawn here, in the reader's own punctuation, outside the name: the name reads left to right on its own
+   (data-no-i18n), so right to left the colon still sits between the name and what they did */
+.people .what::before { content: ": "; }
+:lang(fr) .people .what::before { content: "\00a0: "; }
+:lang(ja) .people .what::before, :lang(zh) .people .what::before { content: "："; }
+.people + .note { margin-top: var(--sg-space-3); }
+.people + .note a { overflow-wrap: anywhere; }
+.credits .thumbs + .note { margin-top: var(--sg-space-3); }
+/* the images, fonts and icons */
 .credits section > h2 { margin-bottom: .5rem; }
 .credits section > p { color: var(--sg-text-2); max-width: var(--sg-measure); }
 .credits h3 { margin: var(--sg-space-5) 0 var(--sg-space-3); font-size: calc(var(--sg-display-scale) * 1.375rem); }
@@ -936,6 +964,7 @@ details.more-opts > .callout { margin-bottom: var(--sg-space-5); }
   #allrows { overflow-x: auto; }   /* a long stat name or value scrolls inside the table, never the page */
   .weapons { grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); }
   .credit-list { grid-template-columns: 1fr; }
+  .made li, .people li { padding-inline: var(--sg-space-4); }
 }
 @media (max-width: 380px) {
   .sections { grid-template-columns: repeat(3, minmax(0, 1fr)); }

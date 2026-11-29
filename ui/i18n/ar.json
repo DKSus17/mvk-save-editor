@@ -1553,7 +1553,6 @@
 "Lower": "اخفض",
 "Raise": "ارفع",
 "Refill or set the ammo for every weapon Lucia and Jason carry, and add guns they don’t have yet.": "أعِد تعبئة الذخيرة أو اضبطها لكل سلاح تحمله Lucia وJason، وأضِف أسلحة لا يملكانها بعد.",
-"Image credits": "مصادر الصور",
 "GTA VI artwork © Rockstar Games.": "الأعمال الفنية لـ GTA VI © Rockstar Games.",
 "Save Garage is a fan-made tool, not made, approved or endorsed by Rockstar Games or Take-Two Interactive.": "Save Garage أداة من صنع المعجبين، لم تصنعها Rockstar Games ولا Take-Two Interactive، ولم توافقا عليها ولا تدعمانها.",
 "GTA VI artwork": "الأعمال الفنية لـ GTA VI",
@@ -1714,5 +1713,18 @@
 "Updates never touch your saves, your backups or your sign-in. The version you have is shown at the bottom of the page.": "لا تمسّ التحديثات أبدًا ملفات حفظك أو نسخك الاحتياطية أو تسجيل دخولك. إصدارك مكتوب أسفل الصفحة.",
 "Nothing changed, and Save Garage stays on the version you have. A download that didn’t finish or failed a check is tried again at the next check, or when you click Check for updates. The file update/update.log in the data folder says what happened.": "لم يتغير شيء، ويبقى Save Garage على إصدارك. التنزيل الذي لم يكتمل أو لم يجتز أحد الفحوص يُعاد عند الفحص التالي، أو عندما تنقر «البحث عن تحديثات». يوضح الملف update/update.log في مجلد البيانات ما حدث.",
 "Save Garage keeps working on the version you have. It checks again when it starts and every {0} hours, or when you click Check for updates.": "يستمر Save Garage في العمل على إصدارك. يتحقق مرة أخرى عند تشغيله وكل {0} ساعات، أو عندما تنقر «البحث عن تحديثات».",
-"If you need it to reach GarlicSaves, set it to bypass the local network (LAN) instead.": "إذا كنت تحتاج إليه للوصول إلى GarlicSaves، فاضبطه بدلًا من ذلك على تجاوز الشبكة المحلية (LAN)."
+"If you need it to reach GarlicSaves, set it to bypass the local network (LAN) instead.": "إذا كنت تحتاج إليه للوصول إلى GarlicSaves، فاضبطه بدلًا من ذلك على تجاوز الشبكة المحلية (LAN).",
+"Credits": "شكر وتقدير",
+"Save Garage builds on the work of the projects and people below.": "يعتمد Save Garage على عمل المشاريع والأشخاص المذكورين أدناه.",
+"Built on": "مبني على",
+"Save Garage started from it: the local service, the money editor and the GarlicSaves client.": "انطلق Save Garage من هذا المشروع: الخدمة المحلية ومحرر المال وعميل GarlicSaves.",
+"Save Garage uses its PS5 Data Transfer code and signs in to GarlicSaves the way it does.": "يستخدم Save Garage شيفرة هذا المشروع لميزة نقل البيانات في PS5، ويسجّل الدخول إلى GarlicSaves بالطريقة نفسها.",
+"Save Garage unlocks the {0} story cheats with its list of where the save keeps each one.": "يفتح Save Garage رموز الغش الخاصة بالقصة وعددها {0} بقائمة هذا المشروع التي تبيّن أين يحفظ ملف الحفظ كل رمز منها.",
+"Contributors": "المساهمون",
+"sending back to PS5 Pro and other consoles that ask for IPv6 data (#{0}, #{1}, #{2}, #{3}), the PS5 menu names in every language (#{4}), and the send-back troubleshooting from players in China (#{5}).": "الإرجاع إلى PS5 Pro والأجهزة الأخرى التي تطلب البيانات عبر IPv6 (#{0}، #{1}، #{2}، #{3})، وأسماء قوائم PS5 بكل اللغات (#{4})، وحلول مشكلات الإرجاع التي جاءت من لاعبين في الصين (#{5}).",
+"the PS5 Pro findings behind the send-back fix (#{0}).": "اكتشافات على PS5 Pro بُني عليها إصلاح الإرجاع (#{0}).",
+"the strength, cardio and focus levels (HelloMoon-{0}/save-garage#{1}) and the capacity bars (#{2}).": "مستويات القوة واللياقة القلبية والتركيز (HelloMoon-{0}/save-garage#{1}) وأشرطة السعة (#{2}).",
+"(on Discord)": "(على Discord)",
+"the fully unlocked save used to research garages, clothing, properties and the bank tier.": "ملف الحفظ المفتوح بالكامل المستخدم لدراسة المرائب والملابس والعقارات ومستوى البنك.",
+"The numbers are issues and pull requests on GitHub:": "الأرقام هي بلاغات وطلبات دمج على GitHub:"
 }

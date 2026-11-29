@@ -1553,7 +1553,6 @@
 "Lower": "Понизить",
 "Raise": "Поднять",
 "Refill or set the ammo for every weapon Lucia and Jason carry, and add guns they don’t have yet.": "Пополни или задай боеприпасы для всего оружия, которое носят Lucia и Jason, и добавь оружие, которого у них ещё нет.",
-"Image credits": "Источники изображений",
 "GTA VI artwork © Rockstar Games.": "Иллюстрации GTA VI © Rockstar Games.",
 "Save Garage is a fan-made tool, not made, approved or endorsed by Rockstar Games or Take-Two Interactive.": "Save Garage — фанатская программа: её не создавали, не одобряли и не поддерживают Rockstar Games и Take-Two Interactive.",
 "GTA VI artwork": "Иллюстрации GTA VI",
@@ -1714,5 +1713,18 @@
 "Updates never touch your saves, your backups or your sign-in. The version you have is shown at the bottom of the page.": "Обновления никогда не трогают твои сохранения, резервные копии и вход. Твоя версия указана внизу страницы.",
 "Nothing changed, and Save Garage stays on the version you have. A download that didn’t finish or failed a check is tried again at the next check, or when you click Check for updates. The file update/update.log in the data folder says what happened.": "Ничего не изменилось, и Save Garage остаётся на твоей версии. Загрузка, которая не завершилась или не прошла проверку, повторяется при следующей проверке или когда ты нажмёшь «Проверить обновления». В файле update/update.log в папке данных записано, что произошло.",
 "Save Garage keeps working on the version you have. It checks again when it starts and every {0} hours, or when you click Check for updates.": "Save Garage продолжает работать на твоей версии. Он проверяет снова при запуске и каждые {0} часов или когда ты нажмёшь «Проверить обновления».",
-"If you need it to reach GarlicSaves, set it to bypass the local network (LAN) instead.": "Если он нужен тебе для доступа к GarlicSaves, вместо этого включи в нём обход локальной сети (LAN)."
+"If you need it to reach GarlicSaves, set it to bypass the local network (LAN) instead.": "Если он нужен тебе для доступа к GarlicSaves, вместо этого включи в нём обход локальной сети (LAN).",
+"Credits": "Благодарности",
+"Save Garage builds on the work of the projects and people below.": "Save Garage опирается на работу проектов и людей, перечисленных ниже.",
+"Built on": "Основано на",
+"Save Garage started from it: the local service, the money editor and the GarlicSaves client.": "Save Garage вырос из этого проекта: локальный сервис, редактор денег и клиент GarlicSaves.",
+"Save Garage uses its PS5 Data Transfer code and signs in to GarlicSaves the way it does.": "Save Garage использует код этого проекта для функции «Перенос данных» на PS5 и входит в GarlicSaves тем же способом.",
+"Save Garage unlocks the {0} story cheats with its list of where the save keeps each one.": "Save Garage разблокирует все сюжетные читы ({0}) по списку этого проекта, где указано, в каком месте сохранения хранится каждый из них.",
+"Contributors": "Участники",
+"sending back to PS5 Pro and other consoles that ask for IPv6 data (#{0}, #{1}, #{2}, #{3}), the PS5 menu names in every language (#{4}), and the send-back troubleshooting from players in China (#{5}).": "отправка обратно на PS5 Pro и другие консоли, которые запрашивают данные по IPv6 (#{0}, #{1}, #{2}, #{3}), названия меню PS5 на всех языках (#{4}) и устранение неполадок с отправкой обратно, пришедшее от игроков из Китая (#{5}).",
+"the PS5 Pro findings behind the send-back fix (#{0}).": "находки на PS5 Pro, на которых основано исправление отправки обратно (#{0}).",
+"the strength, cardio and focus levels (HelloMoon-{0}/save-garage#{1}) and the capacity bars (#{2}).": "уровни силы, кардио и концентрации (HelloMoon-{0}/save-garage#{1}) и шкалы запаса (#{2}).",
+"(on Discord)": "(в Discord)",
+"the fully unlocked save used to research garages, clothing, properties and the bank tier.": "полностью открытое сохранение, на котором изучают гаражи, одежду, недвижимость и уровень банка.",
+"The numbers are issues and pull requests on GitHub:": "Номера — это обращения и пул-реквесты на GitHub:"
 }

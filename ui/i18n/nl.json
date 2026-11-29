@@ -1553,7 +1553,6 @@
 "Lower": "Verlagen",
 "Raise": "Verhogen",
 "Refill or set the ammo for every weapon Lucia and Jason carry, and add guns they don’t have yet.": "Vul de munitie aan of stel die in voor elk wapen dat Lucia en Jason dragen, en voeg wapens toe die ze nog niet hebben.",
-"Image credits": "Beeldverantwoording",
 "GTA VI artwork © Rockstar Games.": "Artwork van GTA VI © Rockstar Games.",
 "Save Garage is a fan-made tool, not made, approved or endorsed by Rockstar Games or Take-Two Interactive.": "Save Garage is een tool van fans, niet gemaakt, goedgekeurd of gesteund door Rockstar Games of Take-Two Interactive.",
 "GTA VI artwork": "Artwork van GTA VI",
@@ -1714,5 +1713,18 @@
 "Updates never touch your saves, your backups or your sign-in. The version you have is shown at the bottom of the page.": "Updates komen nooit aan je savegames, je back-ups of je aanmelding. Welke versie je hebt, staat onderaan de pagina.",
 "Nothing changed, and Save Garage stays on the version you have. A download that didn’t finish or failed a check is tried again at the next check, or when you click Check for updates. The file update/update.log in the data folder says what happened.": "Er is niets veranderd, en Save Garage blijft op de versie die je hebt. Een download die niet afkwam of niet door een controle kwam, wordt bij de volgende controle opnieuw geprobeerd, of als je op “Zoeken naar updates” klikt. In het bestand update/update.log in de gegevensmap staat wat er gebeurd is.",
 "Save Garage keeps working on the version you have. It checks again when it starts and every {0} hours, or when you click Check for updates.": "Save Garage blijft gewoon werken met de versie die je hebt. Het controleert opnieuw bij het starten en elke {0} uur, of als je op “Zoeken naar updates” klikt.",
-"If you need it to reach GarlicSaves, set it to bypass the local network (LAN) instead.": "Heb je die nodig om GarlicSaves te bereiken, stel hem dan zo in dat hij het lokale netwerk (LAN) omzeilt."
+"If you need it to reach GarlicSaves, set it to bypass the local network (LAN) instead.": "Heb je die nodig om GarlicSaves te bereiken, stel hem dan zo in dat hij het lokale netwerk (LAN) omzeilt.",
+"Credits": "Dankwoord",
+"Save Garage builds on the work of the projects and people below.": "Save Garage bouwt voort op het werk van de projecten en mensen hieronder.",
+"Built on": "Gebaseerd op",
+"Save Garage started from it: the local service, the money editor and the GarlicSaves client.": "Save Garage is uit dit project voortgekomen: de lokale dienst, de geldeditor en de GarlicSaves-client.",
+"Save Garage uses its PS5 Data Transfer code and signs in to GarlicSaves the way it does.": "Save Garage gebruikt de code van dit project voor Dataoverdracht van de PS5 en meldt zich op dezelfde manier aan bij GarlicSaves.",
+"Save Garage unlocks the {0} story cheats with its list of where the save keeps each one.": "Save Garage speelt de {0} verhaalcheats vrij met de lijst van dit project, waarin staat waar de savegame elke cheat bewaart.",
+"Contributors": "Bijdragers",
+"sending back to PS5 Pro and other consoles that ask for IPv6 data (#{0}, #{1}, #{2}, #{3}), the PS5 menu names in every language (#{4}), and the send-back troubleshooting from players in China (#{5}).": "het terugsturen naar de PS5 Pro en andere consoles die om IPv6-gegevens vragen (#{0}, #{1}, #{2}, #{3}), de PS5-menunamen in elke taal (#{4}) en de probleemoplossing bij het terugsturen die van spelers in China kwam (#{5}).",
+"the PS5 Pro findings behind the send-back fix (#{0}).": "de bevindingen op een PS5 Pro waarop de oplossing voor het terugsturen berust (#{0}).",
+"the strength, cardio and focus levels (HelloMoon-{0}/save-garage#{1}) and the capacity bars (#{2}).": "de niveaus voor kracht, cardio en focus (HelloMoon-{0}/save-garage#{1}) en de capaciteitsbalken (#{2}).",
+"(on Discord)": "(op Discord)",
+"the fully unlocked save used to research garages, clothing, properties and the bank tier.": "de volledig vrijgespeelde savegame waarmee garages, kleding, vastgoed en het bankniveau worden onderzocht.",
+"The numbers are issues and pull requests on GitHub:": "De nummers zijn issues en pull requests op GitHub:"
 }

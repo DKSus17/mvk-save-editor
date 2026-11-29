@@ -19,6 +19,18 @@ Save Garage is licensed under the GNU General Public License v3.0 (see [LICENSE]
   its unlock entry, challenge tracker and button sequence (cheats.csv at commit 69df6155), and its finding that the
   story unlock marker lets the cheats be used before the story ends. EizoVoid tested the unlock on a PS5.
 
+## Contributors
+
+The people who helped make Save Garage, as the app's Credits view and the README list them. The numbers are issues and
+pull requests at https://github.com/NotHGM/save-garage, except HelloMoon-1/save-garage#4, an issue on HelloMoon-1's
+copy.
+
+- **HelloMoon-1**: sending back to PS5 Pro and other consoles that ask for IPv6 data (#10, #14, #18, #23), the PS5 menu
+  names in every language (#35), and the send-back troubleshooting from players in China (#31).
+- **ImNotTom**: the PS5 Pro findings behind the send-back fix (#10).
+- **ShujiJaeger**: the strength, cardio and focus levels (HelloMoon-1/save-garage#4) and the capacity bars (#22).
+- **slaysohard** (on Discord): the fully unlocked save used to research garages, clothing, properties and the bank tier.
+
 ## Changes in Save Garage
 
 Modified from the projects above, November 2026:
@@ -68,7 +80,7 @@ These are not covered by the GPL, which covers Save Garage's own code and drawin
   `ui/art/weapons` and `ui/art/vehicles` come from GTA Wiki (https://gta.wiki), resized; they show GTA VI and are used
   as fair use under the wiki's own tag for game images (the wiki's CC BY-NC-SA 3.0 licence covers its text, not these
   files). `ui/art/CREDITS.md` credits every image, with a link to its source and its uploader, and the app shows the
-  same credits in its Image credits view.
+  same credits in its Credits view.
 - **Archivo** (Omnibus-Type) and **Onest** (the Onest project authors) fonts, SIL Open Font License 1.1
   (`ui/fonts/Archivo-OFL.txt`, `ui/fonts/Onest-OFL.txt`).
 - **Lucide** icons, ISC licence (`ui/icons-LICENSE.txt`). The GitHub mark is from Simple Icons, CC0.

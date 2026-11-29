@@ -1553,7 +1553,6 @@
 "Lower": "Senken",
 "Raise": "Erhöhen",
 "Refill or set the ammo for every weapon Lucia and Jason carry, and add guns they don’t have yet.": "Fülle die Munition für jede Waffe, die Lucia und Jason tragen, auf oder lege sie fest, und füge Waffen hinzu, die sie noch nicht haben.",
-"Image credits": "Bildnachweise",
 "GTA VI artwork © Rockstar Games.": "Artwork aus GTA VI © Rockstar Games.",
 "Save Garage is a fan-made tool, not made, approved or endorsed by Rockstar Games or Take-Two Interactive.": "Save Garage ist ein Tool von Fans, das weder von Rockstar Games noch von Take-Two Interactive entwickelt, genehmigt oder unterstützt wird.",
 "GTA VI artwork": "Artwork aus GTA VI",
@@ -1714,5 +1713,18 @@
 "Updates never touch your saves, your backups or your sign-in. The version you have is shown at the bottom of the page.": "Updates ändern nie deine Spielstände, deine Sicherungen oder deine Anmeldung. Welche Version du hast, steht unten auf der Seite.",
 "Nothing changed, and Save Garage stays on the version you have. A download that didn’t finish or failed a check is tried again at the next check, or when you click Check for updates. The file update/update.log in the data folder says what happened.": "Es hat sich nichts geändert, und Save Garage bleibt auf deiner Version. Ein Download, der nicht fertig wurde oder eine Prüfung nicht bestanden hat, wird bei der nächsten Prüfung erneut versucht oder wenn du auf „Nach Updates suchen“ klickst. In der Datei update/update.log im Datenordner steht, was passiert ist.",
 "Save Garage keeps working on the version you have. It checks again when it starts and every {0} hours, or when you click Check for updates.": "Save Garage läuft mit deiner Version weiter. Es prüft beim Start und alle {0} Stunden erneut oder wenn du auf „Nach Updates suchen“ klickst.",
-"If you need it to reach GarlicSaves, set it to bypass the local network (LAN) instead.": "Wenn du es brauchst, um GarlicSaves zu erreichen, stell es stattdessen so ein, dass es das lokale Netzwerk (LAN) umgeht."
+"If you need it to reach GarlicSaves, set it to bypass the local network (LAN) instead.": "Wenn du es brauchst, um GarlicSaves zu erreichen, stell es stattdessen so ein, dass es das lokale Netzwerk (LAN) umgeht.",
+"Credits": "Danksagungen",
+"Save Garage builds on the work of the projects and people below.": "Save Garage baut auf der Arbeit der folgenden Projekte und Menschen auf.",
+"Built on": "Basiert auf",
+"Save Garage started from it: the local service, the money editor and the GarlicSaves client.": "Save Garage ist aus diesem Projekt hervorgegangen: der lokale Dienst, der Geld-Editor und der GarlicSaves-Client.",
+"Save Garage uses its PS5 Data Transfer code and signs in to GarlicSaves the way it does.": "Save Garage nutzt den Code dieses Projekts für die PS5-Datenübertragung und meldet sich auf dieselbe Weise bei GarlicSaves an.",
+"Save Garage unlocks the {0} story cheats with its list of where the save keeps each one.": "Save Garage schaltet die {0} Story-Cheats mit der Liste dieses Projekts frei, in der steht, wo der Spielstand jeden einzelnen speichert.",
+"Contributors": "Mitwirkende",
+"sending back to PS5 Pro and other consoles that ask for IPv6 data (#{0}, #{1}, #{2}, #{3}), the PS5 menu names in every language (#{4}), and the send-back troubleshooting from players in China (#{5}).": "das Zurücksenden an die PS5 Pro und andere Konsolen, die IPv6-Daten anfordern (#{0}, #{1}, #{2}, #{3}), die PS5-Menünamen in jeder Sprache (#{4}) und die von Spielern in China stammende Fehlerbehebung beim Zurücksenden (#{5}).",
+"the PS5 Pro findings behind the send-back fix (#{0}).": "die auf einer PS5 Pro gewonnenen Erkenntnisse, auf denen die Lösung fürs Zurücksenden beruht (#{0}).",
+"the strength, cardio and focus levels (HelloMoon-{0}/save-garage#{1}) and the capacity bars (#{2}).": "die Stufen für Stärke, Cardio und Fokus (HelloMoon-{0}/save-garage#{1}) und die Kapazitätsleisten (#{2}).",
+"(on Discord)": "(auf Discord)",
+"the fully unlocked save used to research garages, clothing, properties and the bank tier.": "der vollständig freigeschaltete Spielstand, mit dem Garagen, Kleidung, Immobilien und die Bankstufe untersucht werden.",
+"The numbers are issues and pull requests on GitHub:": "Die Nummern sind Issues und Pull Requests auf GitHub:"
 }

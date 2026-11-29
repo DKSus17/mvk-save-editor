@@ -1553,7 +1553,6 @@
 "Lower": "Bajar",
 "Raise": "Subir",
 "Refill or set the ammo for every weapon Lucia and Jason carry, and add guns they don’t have yet.": "Recarga o ajusta la munición de cada arma que llevan Lucia y Jason, y añade armas que aún no tienen.",
-"Image credits": "Créditos de las imágenes",
 "GTA VI artwork © Rockstar Games.": "Ilustraciones de GTA VI © Rockstar Games.",
 "Save Garage is a fan-made tool, not made, approved or endorsed by Rockstar Games or Take-Two Interactive.": "Save Garage es una herramienta hecha por fans, no creada, aprobada ni respaldada por Rockstar Games ni por Take-Two Interactive.",
 "GTA VI artwork": "Ilustraciones de GTA VI",
@@ -1714,5 +1713,18 @@
 "Updates never touch your saves, your backups or your sign-in. The version you have is shown at the bottom of the page.": "Las actualizaciones nunca tocan tus partidas, tus copias de seguridad ni tu inicio de sesión. La versión que tienes aparece en la parte inferior de la página.",
 "Nothing changed, and Save Garage stays on the version you have. A download that didn’t finish or failed a check is tried again at the next check, or when you click Check for updates. The file update/update.log in the data folder says what happened.": "No ha cambiado nada, y Save Garage sigue en tu versión. Una descarga que no terminó o que no pasó una comprobación se reintenta en la siguiente comprobación, o cuando haces clic en Buscar actualizaciones. El archivo update/update.log de la carpeta de datos indica qué pasó.",
 "Save Garage keeps working on the version you have. It checks again when it starts and every {0} hours, or when you click Check for updates.": "Save Garage sigue funcionando con tu versión. Vuelve a comprobarlo al iniciarse y cada {0} horas, o cuando haces clic en Buscar actualizaciones.",
-"If you need it to reach GarlicSaves, set it to bypass the local network (LAN) instead.": "Si lo necesitas para conectarte a GarlicSaves, configúralo para que omita la red local (LAN)."
+"If you need it to reach GarlicSaves, set it to bypass the local network (LAN) instead.": "Si lo necesitas para conectarte a GarlicSaves, configúralo para que omita la red local (LAN).",
+"Credits": "Créditos",
+"Save Garage builds on the work of the projects and people below.": "Save Garage se basa en el trabajo de los proyectos y las personas que aparecen abajo.",
+"Built on": "Basado en",
+"Save Garage started from it: the local service, the money editor and the GarlicSaves client.": "Save Garage partió de este proyecto: el servicio local, el editor de dinero y el cliente de GarlicSaves.",
+"Save Garage uses its PS5 Data Transfer code and signs in to GarlicSaves the way it does.": "Save Garage usa el código de este proyecto para la Transferencia de datos de la PS5 e inicia sesión en GarlicSaves de la misma forma.",
+"Save Garage unlocks the {0} story cheats with its list of where the save keeps each one.": "Save Garage desbloquea los {0} trucos de la historia con la lista de este proyecto, que indica dónde guarda la partida cada uno.",
+"Contributors": "Colaboradores",
+"sending back to PS5 Pro and other consoles that ask for IPv6 data (#{0}, #{1}, #{2}, #{3}), the PS5 menu names in every language (#{4}), and the send-back troubleshooting from players in China (#{5}).": "el envío de vuelta a la PS5 Pro y a otras consolas que piden datos por IPv6 (#{0}, #{1}, #{2}, #{3}), los nombres de los menús de la PS5 en todos los idiomas (#{4}) y la solución de problemas del envío de vuelta que llegó de jugadores en China (#{5}).",
+"the PS5 Pro findings behind the send-back fix (#{0}).": "los hallazgos en una PS5 Pro en los que se basa la corrección del envío de vuelta (#{0}).",
+"the strength, cardio and focus levels (HelloMoon-{0}/save-garage#{1}) and the capacity bars (#{2}).": "los niveles de fuerza, cardio y concentración (HelloMoon-{0}/save-garage#{1}) y las barras de capacidad (#{2}).",
+"(on Discord)": "(en Discord)",
+"the fully unlocked save used to research garages, clothing, properties and the bank tier.": "la partida totalmente desbloqueada que se usa para investigar garajes, ropa, propiedades y el nivel del banco.",
+"The numbers are issues and pull requests on GitHub:": "Los números son incidencias y pull requests en GitHub:"
 }

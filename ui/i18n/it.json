@@ -1553,7 +1553,6 @@
 "Lower": "Abbassa",
 "Raise": "Alza",
 "Refill or set the ammo for every weapon Lucia and Jason carry, and add guns they don’t have yet.": "Ricarica o imposta le munizioni di ogni arma che portano Lucia e Jason, e aggiungi le armi che non hanno ancora.",
-"Image credits": "Crediti delle immagini",
 "GTA VI artwork © Rockstar Games.": "Artwork di GTA VI © Rockstar Games.",
 "Save Garage is a fan-made tool, not made, approved or endorsed by Rockstar Games or Take-Two Interactive.": "Save Garage è uno strumento fatto da fan, non creato, approvato né sostenuto da Rockstar Games o Take-Two Interactive.",
 "GTA VI artwork": "Artwork di GTA VI",
@@ -1714,5 +1713,18 @@
 "Updates never touch your saves, your backups or your sign-in. The version you have is shown at the bottom of the page.": "Gli aggiornamenti non toccano mai i tuoi salvataggi, i tuoi backup o il tuo accesso. La versione che hai è indicata in fondo alla pagina.",
 "Nothing changed, and Save Garage stays on the version you have. A download that didn’t finish or failed a check is tried again at the next check, or when you click Check for updates. The file update/update.log in the data folder says what happened.": "Non è cambiato niente, e Save Garage resta alla tua versione. Un download che non si è concluso o non ha superato un controllo viene ritentato al controllo successivo, o quando clicchi su Cerca aggiornamenti. Il file update/update.log nella cartella dei dati indica cosa è successo.",
 "Save Garage keeps working on the version you have. It checks again when it starts and every {0} hours, or when you click Check for updates.": "Save Garage continua a funzionare con la tua versione. Ricontrolla all’avvio e ogni {0} ore, o quando clicchi su Cerca aggiornamenti.",
-"If you need it to reach GarlicSaves, set it to bypass the local network (LAN) instead.": "Se ti serve per raggiungere GarlicSaves, impostalo invece in modo che escluda la rete locale (LAN)."
+"If you need it to reach GarlicSaves, set it to bypass the local network (LAN) instead.": "Se ti serve per raggiungere GarlicSaves, impostalo invece in modo che escluda la rete locale (LAN).",
+"Credits": "Crediti",
+"Save Garage builds on the work of the projects and people below.": "Save Garage si basa sul lavoro dei progetti e delle persone qui sotto.",
+"Built on": "Basato su",
+"Save Garage started from it: the local service, the money editor and the GarlicSaves client.": "Save Garage è nato da questo progetto: il servizio locale, l’editor del denaro e il client di GarlicSaves.",
+"Save Garage uses its PS5 Data Transfer code and signs in to GarlicSaves the way it does.": "Save Garage usa il codice di questo progetto per il Trasferimento dei dati della PS5 e accede a GarlicSaves allo stesso modo.",
+"Save Garage unlocks the {0} story cheats with its list of where the save keeps each one.": "Save Garage sblocca i {0} trucchi della storia con l’elenco di questo progetto, che indica dove il salvataggio conserva ciascuno di essi.",
+"Contributors": "Collaboratori",
+"sending back to PS5 Pro and other consoles that ask for IPv6 data (#{0}, #{1}, #{2}, #{3}), the PS5 menu names in every language (#{4}), and the send-back troubleshooting from players in China (#{5}).": "il reinvio alla PS5 Pro e alle altre console che chiedono dati via IPv6 (#{0}, #{1}, #{2}, #{3}), i nomi dei menu della PS5 in ogni lingua (#{4}) e la risoluzione dei problemi del reinvio arrivata dai giocatori in Cina (#{5}).",
+"the PS5 Pro findings behind the send-back fix (#{0}).": "le scoperte fatte su una PS5 Pro alla base della correzione del reinvio (#{0}).",
+"the strength, cardio and focus levels (HelloMoon-{0}/save-garage#{1}) and the capacity bars (#{2}).": "i livelli di forza, cardio e concentrazione (HelloMoon-{0}/save-garage#{1}) e le barre di capacità (#{2}).",
+"(on Discord)": "(su Discord)",
+"the fully unlocked save used to research garages, clothing, properties and the bank tier.": "il salvataggio completamente sbloccato usato per studiare garage, abbigliamento, proprietà e il livello della banca.",
+"The numbers are issues and pull requests on GitHub:": "I numeri sono issue e pull request su GitHub:"
 }

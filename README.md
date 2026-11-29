@@ -3,6 +3,7 @@
 <p align="center">
   <a href="../../releases/latest"><b>Download the latest release</b></a>
   &nbsp;&nbsp;|&nbsp;&nbsp; <a href="https://savegarage.dev"><b>savegarage.dev</b></a>
+  &nbsp;&nbsp;|&nbsp;&nbsp; <a href="https://github.com/sponsors/NotHGM">Sponsor</a>
   &nbsp;&nbsp;|&nbsp;&nbsp; Windows, macOS and Linux &nbsp;&nbsp;|&nbsp;&nbsp; Free and open source (GPL-3.0)
 </p>
 
@@ -325,6 +326,17 @@ folder with the official embeddable Python, a Mac launcher, and a self-contained
 Each holds a `build.json` that tells the updater what kind of build it is. [`scripts/sign_release.py`](scripts/sign_release.py)
 signs `SHA256SUMS.txt` with the release key and checks the signature the way the app does.
 `scripts/build_windows.bat` and `scripts/build_macos.sh` make single-folder builds with PyInstaller on those systems.
+
+## Support, contributing and citing
+
+- **Sponsor:** Save Garage is free and stays free. If it saved you hours, you can support its development through
+  [GitHub Sponsors](https://github.com/sponsors/NotHGM).
+- **Problems and ideas:** open an [issue](../../issues/new/choose); the form asks for what helps. Never attach a save
+  file: it contains your PlayStation account ID. Security or privacy problems go privately to the address on
+  [savegarage.dev/safety](https://savegarage.dev/safety#report).
+- **Pull requests:** one topic each, story mode only; the template has the checklist.
+- **Citing:** if you use Save Garage or its findings about the save format in your own work, cite it from
+  [CITATION.cff](CITATION.cff) (GitHub's "Cite this repository" button gives APA and BibTeX).
 
 ## Credits and license
 

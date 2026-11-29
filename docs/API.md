@@ -170,7 +170,8 @@ and `errors` says why:
   `skillChoices` (60 and 99), `profileMin` and `profileMax` (-100 and 0.25), `profileNewGame` (-25), `vestArmour` (150).
 - `levels`: `characters`, one per character (`key`, `name` and `levels`: `muscle` (strength), `cardio` and `focus`, each
   `{"value", "stat", "max"}`, counted from 0 as the save keeps them: `value` is the level the game reads, `stat` the
-  copy in the stats, `max` 4 for strength and 3 for the others); `max` and `problem` (a refusal code).
+  copy in the stats, `max` 4 for strength and 3 for the others; strength also has `progress`, its progress in quarter
+  levels, and `progressConsistent`, whether that falls inside the level); `max` and `problem` (a refusal code).
 - `growth`: `characters`, one per character (`key`, `name` and `capacities`: `healthmax`, `staminamax`,
   `meleestaminamax` and `specialabilitymax`, each `{"value", "label", "max", "consistent"}`); `max` (100) and
   `problem` (a refusal code). `consistent` says whether the save's four copies of that capacity agree.
@@ -321,8 +322,11 @@ Every key may be left out, and every edit is checked against the save before any
 - `levels` sets strength (`muscle`, 0 to 4), `cardio` and `focus` (0 to 3), counted from 0 as the save keeps them (the
   game shows them from 1). Both copies are written: the character's record in ScriptCharacterPhysique, which the game
   reads when the save loads, and `currentlevel` in the stats, with `numlevelups` for cardio and focus so that ups minus
-  downs still gives the level. A level that changes has its progress points set to 0. Refused when a record or stat
-  isn't where Save Garage expects (`levels_layout`).
+  downs still gives the level. A level that changes has its progress points set to 0. Strength's progress in quarter
+  levels (`$0x98a91935` in the same record; the level is that value divided by 4, rounded down, in every game-written
+  save) is set to 4 times the level, the start of it, unless it is already inside the level; a save an older version
+  left at strength 4 with 0 is put right when strength is set again. Refused when a record or stat isn't where Save
+  Garage expects (`levels_layout`).
 - `growth` sets a health, stamina, melee-stamina or focus capacity (0 to 100), the length of the bar rather than the
   level. All four copies are set alike: attribute slots 0-3 and their repeats at 30-33, plus the `points` and `rank`
   rows in the stats. A game save can hold different values in those copies; in that case all four are set to the

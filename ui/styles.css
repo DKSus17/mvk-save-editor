@@ -676,6 +676,11 @@ details.more-opts > .callout { margin-bottom: var(--sg-space-5); }
 .cheat-acts { display: grid; gap: var(--sg-space-3); justify-items: start; margin-bottom: var(--sg-space-5); }
 .cheat-opt { display: grid; gap: .1rem; max-width: 64ch; }
 .cheat-opt .help { padding-inline-start: 3.45rem; font-size: var(--sg-text-small); color: var(--sg-text-2); }   /* under the label, past the switch */
+/* an option with its explanation under it, past the switch: Download's "Use an earlier download again" (pull request #33) */
+.opt { display: grid; gap: .1rem; max-width: 64ch; }
+.opt .help { padding-inline-start: 3.45rem; font-size: var(--sg-text-small); color: var(--sg-text-2); }
+.callout.reused { margin: calc(-1 * var(--sg-space-3)) 0 var(--sg-space-5); }
+.when { font-variant-numeric: tabular-nums; unicode-bidi: isolate; }
 .cheats-part > .callout { margin-bottom: var(--sg-space-4); }
 .cheat-how { margin-bottom: var(--sg-space-3); }
 .cheat-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: var(--sg-space-3); margin: 0; padding: 0; list-style: none; }

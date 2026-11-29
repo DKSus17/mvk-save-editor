@@ -1,5 +1,9 @@
 """checklist: each line says whether the item data behind it agrees (itemsAgree), from the module parts /api/completion
 already reads; a line set without its items reads false, a line no reader can check reads null."""
+import pathlib
+import sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))  # synth.py, when run on its own
+
 import unittest
 
 import synth

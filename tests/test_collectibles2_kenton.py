@@ -1,6 +1,10 @@
 """collectibles2: Kenton's counter (numcollected.collectiblesetscompleted) and his 30 treasures (stateFlags 7 once
 returned) are read, the KENTON line has its counter in the checklist, and turnedInCounts (the fifth column) is read and
 never written."""
+import pathlib
+import sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))  # synth.py, when run on its own
+
 import json
 import unittest
 

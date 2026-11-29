@@ -1,6 +1,10 @@
 """Four smaller fixes from the 100% save: the compendium's second animal counter stops at the tabs' 232, the vehicle
 page sum is not an invariant, a gang operation cleared everywhere may have no successful hit, and Tyrone buys
 jewelry."""
+import pathlib
+import sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))  # synth.py, when run on its own
+
 import unittest
 
 import synth

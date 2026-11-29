@@ -1,6 +1,10 @@
 """activities2: the medal scale is 0 none, 1 passed, 2 bronze, 3 silver, 4 gold (a genuinely completed save holds all 42
 shooting-range courses at 4 with 42 bronze, silver and gold and 126 medals in all). Courses an older version left at 3
 read as silver and are raised to gold without being counted twice."""
+import pathlib
+import sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))  # synth.py, when run on its own
+
 import unittest
 
 import synth

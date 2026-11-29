@@ -1,5 +1,9 @@
 """levels: setting strength also writes the physique record's $0x98a91935, strength progress in quarter levels
 (the level is floor(value / 4) in every game-written record), as 4 x the level, the start of it."""
+import pathlib
+import sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))  # synth.py, when run on its own
+
 import json
 import unittest
 

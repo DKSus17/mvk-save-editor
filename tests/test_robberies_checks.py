@@ -1,6 +1,10 @@
 """robberies: the vault default includes Fleeca - Tequesta (a small bank with a vault), a vault on its own is written as
 the game writes a vault job (0x80800), kiosks are read with the convenience stores' counter but never marked, and each
 checklist line is checked against the sum of its per-type counters."""
+import pathlib
+import sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))  # synth.py, when run on its own
+
 import unittest
 
 import synth

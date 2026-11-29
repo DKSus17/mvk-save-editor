@@ -660,15 +660,27 @@ details.more-opts[open] > summary::before { transform: rotate(45deg); }
 [dir="rtl"] details.more-opts[open] > summary::before { transform: rotate(-45deg) scaleX(-1); }
 details.more-opts > .note { margin-bottom: var(--sg-space-5); }
 details.more-opts > .callout { margin-bottom: var(--sg-space-5); }
-.field.cheat { grid-template-columns: 1fr auto; align-items: start; }
-.field.cheat .inputs { justify-content: flex-end; }
-.field.cheat .cheat-name { display: block; }
-.field.cheat .effect { display: block; font-weight: 400; }
-.field.cheat .help b { font-weight: 600; color: var(--sg-text-1); }
-.cheats { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sg-space-3); }
-.field.cheat.unmatched .cheats { grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: var(--sg-space-4) var(--sg-space-5); }
-.field.cheat.unmatched .cheat-name { font-size: .9375rem; }
-.field.cheat > .name > .help { margin: 0 0 var(--sg-space-3); }
+/* Cheats: one pick for all of them, the story option, the game's warning, then every cheat as a card whose buttons are
+   D-pad presses in key caps (in the order they're pressed; the arrows point where the pad does, never mirrored) */
+.cheat-acts { display: grid; gap: var(--sg-space-3); justify-items: start; margin-bottom: var(--sg-space-5); }
+.cheat-opt { display: grid; gap: .1rem; max-width: 64ch; }
+.cheat-opt .help { padding-inline-start: 3.45rem; font-size: var(--sg-text-small); color: var(--sg-text-2); }   /* under the label, past the switch */
+.cheats-part > .callout { margin-bottom: var(--sg-space-4); }
+.cheat-how { margin-bottom: var(--sg-space-3); }
+.cheat-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: var(--sg-space-3); margin: 0; padding: 0; list-style: none; }
+.cheat { display: grid; align-content: start; gap: .3rem; min-width: 0; padding: .8rem 1rem .9rem; border-radius: var(--sg-radius-md); background: var(--sg-surface-1); border: 1px solid var(--sg-line-1); }
+.cheat-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .15rem .75rem; }
+.cheat .nm { font-weight: 600; overflow-wrap: anywhere; }
+.cheat .fx { font-size: var(--sg-text-small); color: var(--sg-text-2); }
+.cheat .cond { font-size: var(--sg-text-label); color: var(--sg-text-3); }
+.cheat .cond b { font-weight: 600; color: var(--sg-text-2); }
+.cheat .done-mark { font-size: var(--sg-text-label); }
+.cheat .will { display: inline-flex; align-items: center; gap: .4rem; font-size: var(--sg-text-label); font-weight: 600; color: var(--sg-text-accent); }
+.cheat .will::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--sg-accent-solid); box-shadow: 0 0 6px var(--sg-coral); }
+.dpad { display: flex; flex-wrap: wrap; gap: 3px; margin: .3rem 0 .15rem; padding: 0; list-style: none; }
+.dpad li { display: grid; place-items: center; width: 1.625rem; height: 1.625rem; border-radius: var(--sg-radius-xs); background: var(--sg-surface-2); color: var(--sg-text-1);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .1), inset 0 0 0 1px var(--sg-line-2), 0 2px 0 var(--sg-surface-sunken); }
+.dpad .icon { width: .95rem; height: .95rem; }
 
 /* Trophies: what an edit can and can't do, each with its sign */
 .facts { display: grid; gap: var(--sg-space-3); }
@@ -791,8 +803,7 @@ details.more-opts > .callout { margin-bottom: var(--sg-space-5); }
   .money-top .bank-stack { position: static; max-width: 24rem; }
 }
 @media (max-width: 860px) {
-  .field, .field.cheat { grid-template-columns: 1fr; }
-  .field.cheat .inputs { justify-content: flex-start; }
+  .field { grid-template-columns: 1fr; }
   .caps dl > div { grid-template-columns: 2.75rem minmax(0, 1fr); }
   .caps dd.r { grid-column: 2; grid-row: 3; justify-self: start; margin-top: .2rem; }
   .step:not(.current) { font-size: 0; gap: 0; padding-inline: .2rem; }
@@ -847,7 +858,6 @@ details.more-opts > .callout { margin-bottom: var(--sg-space-5); }
 [dir="rtl"] .cash, [dir="rtl"] .num, [dir="rtl"] .fig, [dir="rtl"] input[type="number"], [dir="rtl"] .title-card strong, [dir="rtl"] .comp-summary .big, [dir="rtl"] .upd-status .pct { direction: ltr; }
 [dir="rtl"] [data-no-i18n] { unicode-bidi: plaintext; }
 [dir="rtl"] .weapons li .nm, [dir="rtl"] .vehicles span { unicode-bidi: plaintext; }
-[dir="rtl"] .field.cheat .cheat-name[data-no-i18n] { text-align: right; }
 
 /* ================================================================ reduced motion: every state arrives, instantly (tokens.css collapses the durations) */
 @media (prefers-reduced-motion: reduce) {

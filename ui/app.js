@@ -98,7 +98,7 @@
     save_inventory_damaged: 'This character’s inventory already breaks a rule the game keeps, such as an item listed twice, so guns are left alone to keep it safe.',
     save_item_limit: 'There isn’t room in the inventory for these guns, because Save Garage always leaves 300 slots free.',
     save_not_offered: 'That gun can’t be added to this character. Reload the page and try again.',
-    save_cheats_layout: 'This save’s cheat trackers don’t look the way Save Garage expects, so they are left alone.',
+    save_cheats_layout: 'This save’s cheat lists don’t look the way Save Garage expects, so they are left alone.',
     save_read_only: 'That part of the save is read-only.',
     save_not_editable: 'Only numbers and true/false values can be changed.',
     save_bad_request: 'The edit didn’t match this save. Reload the page and try again.',
@@ -594,7 +594,7 @@
   // the figure after the edits picked so far, once the app has worked it out
   function afterOf(s) {
     const P = S.preview[s.file], d = S.drafts[s.file];
-    if (!P?.data?.ok || P.busy || !d || (!Object.keys(d.completion || {}).length && !Object.keys(d.stats || {}).length && !gunCount(d.guns))) return null;
+    if (!P?.data?.ok || P.busy || !d || (!Object.keys(checklistPicks(d.completion)).length && !Object.keys(d.stats || {}).length && !gunCount(d.guns))) return null;
     return P.data.overall.computed;
   }
 
@@ -743,15 +743,30 @@
   const repairOn = (file, key) => !!draftOf(file).repairOn?.[key];
   const draftList = d => ({money: Object.values(d.money), ammo: Object.values(d.ammo), stats: Object.values(d.stats), world: {...(d.world || {})},
                            raw: Object.values(d.raw || {}), completion: JSON.parse(JSON.stringify(d.completion || {})), guns: JSON.parse(JSON.stringify(d.guns || {}))});
-  const compCount = c => ['compendium', 'discovery', 'challenges', 'gyms', 'activities', 'robberies', 'fencing', 'activities2', 'hoops', 'vehicles', 'collectibles', 'cheats'].filter(k => c && c[k]).length;
+  // the Completion parts the 100% checklist counts, one change each
+  const COMP_PARTS = ['compendium', 'discovery', 'challenges', 'gyms', 'activities', 'robberies', 'fencing', 'activities2', 'hoops', 'vehicles', 'collectibles'];
+  const partCount = c => COMP_PARTS.filter(k => c && c[k]).length;
+  // the cheats pick (challenges.apply_cheats): {cheats: 'all' | [ids], story_flag: true}, or the older {trackers}, as
+  // [unlocks cheats, sets the story flag]. On a save whose cheats are read, what it has already isn't a change (a pick
+  // copied from another save can hold that)
+  function cheatPick(p, C) {
+    if (!p) return [false, false];
+    if (p.trackers) return [true, false];
+    const known = !!(C && !C.problem && C.cheats?.length), all = known && C.cheats.every(c => c.unlocked && c.trackerDone);
+    return [p.cheats === 'all' ? !all : (p.cheats || []).length > 0, !!p.story_flag && !(known && C.storyFlag?.set)];
+  }
+  // Completion picks as changes: one per part, and the cheats up to two (unlocking them, using them before the ending)
+  const compCount = (c, file) => partCount(c) + cheatPick(c?.cheats, S.comp[file]?.cheats).filter(Boolean).length;
+  // what the checklist preview works with: the cheats change no 100% line, so they're left out of it
+  const checklistPicks = c => Object.fromEntries(Object.entries(c || {}).filter(([k]) => k !== 'cheats'));
   // World edits: each key is one change, except a character's object ({meter, skills, profile, vest}), where each counts,
   // and the levels and capacities ({lucia: {muscle, cardio, focus}, jason: {...}}), where each value counts
   const worldCount = w => Object.entries(w || {}).reduce((n, [k, v]) => n + (k === 'lucia' || k === 'jason' ? Object.keys(v || {}).length
     : k === 'levels' || k === 'growth' ? Object.values(v || {}).reduce((m, c) => m + Object.keys(c || {}).length, 0) : 1), 0);
   // guns to add: {lucia: [weapon ids], jason: [...]}, each gun one change
   const gunCount = g => Object.values(g || {}).reduce((n, v) => n + (v || []).length, 0);
-  const editCount = d => Object.keys(d.money).length + Object.keys(d.ammo).length + Object.keys(d.stats).length + worldCount(d.world)
-                         + Object.keys(d.raw || {}).length + compCount(d.completion) + gunCount(d.guns);
+  const editCount = (d, file) => Object.keys(d.money).length + Object.keys(d.ammo).length + Object.keys(d.stats).length + worldCount(d.world)
+                         + Object.keys(d.raw || {}).length + compCount(d.completion, file) + gunCount(d.guns);
   const stable = v => v && typeof v === 'object' && !Array.isArray(v) ? `{${Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',')}}` : JSON.stringify(v);
   const worldKey = w => stable(w || {});
   const gunsKey = g => stable(Object.fromEntries(Object.entries(g || {}).filter(([, v]) => (v || []).length).map(([k, v]) => [k, [...v].sort()])));
@@ -1162,9 +1177,10 @@
     if (st.length) await setStunts(file, st);
     else { S.mainKey = ''; renderMain(); renderPending(); renderCounts(); }
   }
+  // Clear picks: the checklist's picks; the cheats pick has its own Undo
   async function clearPicks(file) {
-    const d = draftOf(file);
-    d.completion = {};
+    const d = draftOf(file), cheats = d.completion?.cheats;
+    d.completion = cheats ? {cheats} : {};
     await setStunts(file, []);
   }
 
@@ -1172,12 +1188,12 @@
   function schedulePreview(file) {
     const P = S.preview[file] || (S.preview[file] = {});
     const d = draftOf(file);
-    const body = {file, stats: Object.values(d.stats), completion: d.completion, guns: d.guns || {}};
+    const body = {file, stats: Object.values(d.stats), completion: checklistPicks(d.completion), guns: d.guns || {}};
     const sig = JSON.stringify(body);
     if (sig === P.want) return;
     P.want = sig;
     clearTimeout(P.t);
-    if (!Object.keys(d.completion || {}).length && !Object.keys(d.stats).length && !gunCount(d.guns)) { P.data = null; P.sig = sig; P.busy = false; return; }
+    if (!Object.keys(body.completion).length && !Object.keys(d.stats).length && !gunCount(d.guns)) { P.data = null; P.sig = sig; P.busy = false; return; }
     P.busy = true;
     P.t = setTimeout(async () => {
       let data;
@@ -1191,7 +1207,7 @@
   function compSummary(s) {
     const C = S.comp[s.file], ck = C.checklist, P = S.preview[s.file] || {}, d = draftOf(s.file);
     const now = ck?.overall ? (ck.overall.stored ?? ck.overall.computed) : null;
-    const picks = compCount(d.completion) + ((S.stuntSel[s.file]?.size) ? 1 : 0);
+    const picks = partCount(d.completion) + ((S.stuntSel[s.file]?.size) ? 1 : 0);      // the cheats change no 100% line
     const ready = P.data?.ok && !P.busy;
     const after = picks && ready ? P.data.overall.computed : null;
     const pct = v => v == null ? '–' : `${nf2.format(v)}%`;
@@ -1282,26 +1298,50 @@
       <details class="more-opts" data-keep="compLeft" ${S.keep.compLeft ? 'open' : ''}><summary>What’s left to play in the game</summary>${leftToPlay(s) || '<p class="note">Not available for this save.</p>'}</details>`;
   }
 
-  // ---- cheats: the cheat unlock trackers (challenges.py, set d6d53427), shown read-only. Tested on a PS5, completing a
-  // tracker doesn't unlock its cheat: when the game unlocks one it also sets the cheat's entry in the unlock catalog
-  // (block 6df5d2cf) from 0 to 2, and that entry is known for only one cheat so far (dev_scratch/cheats). A tracker
-  // completed without it might also keep the game from unlocking the cheat later, so the page doesn't offer it.
-  const cheatText = c => `${c.name ? `<span class="cheat-name" data-no-i18n>${esc(c.name)}</span>` : ''}<span class="${c.name ? 'effect' : 'cheat-name'}">${esc(c.effect)}</span>
-    <span class="help"><b>To unlock:</b> ${esc(c.unlock)}</span>`;
+  // ---- cheats: GTA VI's 61 story cheats (challenges.read_cheats; engine/cheatdata.py is EizoVoid's mapping from
+  // GTA-VI-61-CheatCodes-Unlocker, whose author tested the unlock on a PS5). One pick unlocks them all the way the game
+  // unlocks one ({cheats: 'all'}); the option also sets the story marker, which lets them be used before the ending
+  // (story_flag, offered only while the save's marker isn't set). What the save has already isn't a change. The names
+  // are the game's own, never translated; each cheat's buttons are drawn as D-pad arrows.
+  const DPAD = {UP: ['dpad-up', 'Up'], DOWN: ['dpad-down', 'Down'], LEFT: ['dpad-left', 'Left'], RIGHT: ['dpad-right', 'Right']};
+  // the presses in order, each an arrow in a key cap with its word for screen readers. The arrows point where the pad
+  // does, so they're never mirrored, also right to left (where the presses read from the right, like any list)
+  const dpad = buttons => `<ol class="dpad">${(buttons || []).filter(b => DPAD[b]).map(b => `<li>${ic(DPAD[b][0])}<span class="vh">${DPAD[b][1]}</span></li>`).join('')}</ol>`;
   function cheatParts(s) {
-    const C = S.comp[s.file].cheats;
+    const C = S.comp[s.file].cheats, p = draftOf(s.file).completion.cheats;
     if (!C) return '<p class="note">This part of the save can’t be read yet.</p>';
     if (C.problem) return `<div class="callout">${esc(ERR['save_' + C.problem] || ERR.save_layout_changed)}</div>`;
-    const head = `<div class="section-head"><h3>Cheat unlocks</h3>
-        <p>The game unlocks a cheat when you meet its condition, and keeps a tracker for each one in the save. ${nf.format(C.done)} of ${nf.format(C.of)} are complete in this save. Tested on a PS5, completing a tracker isn’t enough: the game also marks the unlock in a list, and the entry for most cheats isn’t known yet. So cheats can’t be unlocked here for now.</p></div>`;
-    const ctl = e => e.done >= e.of ? '<span class="done-mark">Unlocked</span>' : '';
-    const rows = C.entries.map(e => {
-      if (e.kind === 'single') return `<div class="field cheat"><div class="name">${cheatText(e.cheats[0])}</div><div class="inputs">${ctl(e)}</div></div>`;
-      const note = e.kind === 'pair' ? '' : `<span class="help">Save Garage hasn’t seen these ${nf.format(e.of)} trackers hold any progress in a save, so it can’t tell which cheat each one is.</span>`;
-      return `<div class="field cheat ${e.kind}"><div class="name">${note}<ul class="cheats">${e.cheats.map(c => `<li>${cheatText(c)}</li>`).join('')}</ul></div>
-        <div class="inputs">${ctl(e)}</div></div>`;
-    }).join('');
-    return `<div class="group">${head}<div class="fields">${rows}</div></div>`;
+    const n = C.cheats.length, all = p?.cheats === 'all', has = C.cheats.every(c => c.unlocked && c.trackerDone);
+    const act = all && !has ? '<span class="note">Will be unlocked. Save edits to apply it.</span> <button class="btn small" data-act="cheats-undo">Undo</button>'
+      : `<button class="btn" data-act="cheats-add" ${has ? 'disabled' : ''}>${has ? 'All unlocked' : `Unlock all ${n} cheats`}</button>`;
+    const flag = C.storyFlag?.set ? '' : `<div class="cheat-opt"><label class="toggle small"><input type="checkbox" role="switch" id="cheat-flag" aria-describedby="cheat-flag-help" ${p?.story_flag ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Let me use them before the story ends</label>
+        <p class="help" id="cheat-flag-help">This also turns on a flag the game uses after the ending, so some menus meant for after the story may show early.</p></div>`;
+    const card = c => `<li class="cheat"><div class="cheat-top"><span class="nm" data-no-i18n>${esc(c.name)}</span>${c.unlocked ? '<span class="done-mark">Unlocked</span>' : all ? '<span class="will">Will be unlocked</span>' : ''}</div>
+      ${c.effect ? `<p class="fx">${esc(c.effect)}</p>` : ''}${dpad(c.buttons)}${c.condition ? `<p class="cond"><b>To unlock:</b> ${esc(c.condition)}</p>` : ''}</li>`;
+    return `<div class="group cheats-part"><div class="section-head"><h3>Cheat unlocks</h3>${riskTag('caution')}
+        <p>Unlocks the story cheats as if you had met each one’s condition in the game. EizoVoid tested the same edit on a PS5. ${nf.format(C.unlocked)} of ${nf.format(n)} are unlocked in this save. The game has one more, Super Jump, that can’t be unlocked here yet.</p></div>
+      <div class="cheat-acts"><div class="row">${act}</div>${flag}</div>
+      <div class="callout">Using a cheat in the game turns off trophies and saving for the rest of that session. The game warns about this when you use one. Unlocking a cheat here doesn’t use it.</div>
+      <p class="note cheat-how">To use a cheat, press up on the D-pad to take out the phone, then hold L1 and R1 and press its buttons.</p>
+      <ul class="cheat-list">${C.cheats.map(card).join('')}</ul></div>`;
+  }
+  // the story option: on its own it changes only the marker ({cheats: []}); with Unlock all it goes along. Nothing else
+  // on the page shows it, so the switch keeps its place and lights up without a new render
+  function onCheatFlag(el) {
+    const s = slotOf(S.slot);
+    if (!s) return;
+    const d = draftOf(s.file).completion, all = d.cheats?.cheats === 'all';
+    if (el.checked) d.cheats = {cheats: all ? 'all' : [], story_flag: true};
+    else if (all) d.cheats = {cheats: 'all'};
+    else delete d.cheats;
+    renderPending(); renderCounts();
+  }
+  // the cheats pick in the review list, a line for each part that changes the save (the older {trackers} pick as before)
+  function cheatReview(p, C) {
+    if (p?.trackers) return [{label: 'Cheat trackers', value: '', newValue: `${p.trackers === 'all' ? 'all' : p.trackers.length} completed`}];
+    const [unlock, flag] = cheatPick(p, C), known = !!(C && !C.problem && C.cheats?.length), n = known ? C.cheats.length : 61;
+    return [unlock && (p.cheats === 'all' ? {label: `Cheats: ${n} unlocked`, value: known ? C.unlocked : '', newValue: n} : {label: 'Cheats to unlock', value: '', newValue: p.cheats.length}),
+      flag && {label: 'Cheats usable before the ending', value: false, newValue: true}].filter(Boolean);
   }
 
   function compParts(s) {
@@ -1792,7 +1832,7 @@
     const n = {money: Object.keys(d.money).length, ammo: Object.keys(d.ammo).length + gunCount(d.guns), stats: 0, all: 0};
     const feat = new Set((S.detail[S.slot]?.featured || []).flatMap(f => f.entries.map(e => `${e.group}:${e.row}`)));
     const stunt = S.stuntKeys[S.slot] || new Set();
-    n.completion = compCount(d.completion); n.world = worldCount(d.world); n.data = Object.keys(d.raw || {}).length;
+    n.completion = compCount(d.completion, S.slot); n.world = worldCount(d.world); n.data = Object.keys(d.raw || {}).length;
     for (const k of Object.keys(d.stats)) n[stunt.has(k) ? 'completion' : feat.has(k) ? 'stats' : 'all']++;
     for (const el of $$('[data-count]')) el.textContent = n[el.dataset.count] || '';
   }
@@ -1816,10 +1856,10 @@
     const target = sendTarget(st);
     const done = job.kind === 'upload' && job.stage === 'uploaded';
     const edited = (st.slots || []).filter(x => x.modified);
-    const summary = edited.length ? `<div class="panel"><h2 class="h3">What’s being sent</h2><ul class="review" style="max-height:none">${edited.map(x =>
-      (x.changes || []).slice(0, 60).map(c => `<li><span>${esc(missionName(x))}: ${esc(changeLabel(c))}</span><span>${c.count > 1 ? `${nf.format(c.count)} changes` : c.from === '' || c.from == null ? esc(fmtChange(c.to)) : `${esc(fmtChange(c.from))} to ${esc(fmtChange(c.to))}`}</span></li>`).join('')
-      + ((x.changes || []).length > 60 ? `<li><span>${esc(missionName(x))}: and ${nf.format(x.changes.length - 60)} more changes</span><span></span></li>` : '') ||
-      `<li><span>${esc(missionName(x))}</span><span>edited</span></li>`).join('')}</ul></div>` : '';
+    const summary = edited.length ? `<div class="panel"><h2 class="h3">What’s being sent</h2><ul class="review" style="max-height:none">${edited.map(x => { const ch = sentChanges(x.changes);
+      return ch.slice(0, 60).map(c => `<li><span>${esc(missionName(x))}: ${esc(changeLabel(c))}</span><span>${c.count > 1 ? `${nf.format(c.count)} changes` : c.from === '' || c.from == null ? esc(fmtChange(c.to)) : `${esc(fmtChange(c.from))} to ${esc(fmtChange(c.to))}`}</span></li>`).join('')
+      + (ch.length > 60 ? `<li><span>${esc(missionName(x))}: and ${nf.format(ch.length - 60)} more changes</span><span></span></li>` : '') ||
+      `<li><span>${esc(missionName(x))}</span><span>edited</span></li>`; }).join('')}</ul></div>` : '';
     const all = sortedSlots(st);
     const total = Math.max(st.fileCount || 0, all.length);
     const allList = all.length ? `<div class="panel"><h2 class="h3">All ${total} saves are sent back</h2>
@@ -1888,6 +1928,19 @@
   }
 
   const changeLabel = c => c.label || ({bank: 'Bank account', savings: 'Family Savings', cash: 'Cash'})[c.kind] || c.kind;
+  // a saved save's changes (slot.changes) as the Send back step lists them: the engine names each cheat it unlocked
+  // ("Cheat unlocked: Drunk", docs/API.md), up to 61 lines, so those are one line with their count
+  const CHEAT_LINES = [['Cheat unlocked: ', 'Cheats unlocked'], ['Cheat tracker completed: ', 'Cheat trackers completed']];
+  function sentChanges(list) {
+    const out = [], group = {};
+    for (const c of list || []) {
+      const name = CHEAT_LINES.find(([pre]) => String(c.label || '').startsWith(pre))?.[1];
+      if (!name) out.push(c);
+      else if (group[name]) { group[name].count += c.count || 1; group[name].label = name; }
+      else out.push(group[name] = {...c, count: c.count || 1});
+    }
+    return out;
+  }
   const fmtChange = v => typeof v === 'boolean' ? (v ? 'yes' : 'no') : typeof v === 'number' ? (Number.isInteger(v) ? nf.format(v) : nf2.format(v)) : String(v);
 
   // ------------------------------------------------------------ job box
@@ -1985,7 +2038,7 @@
   // ------------------------------------------------------------ pending bar
   // ---- copying one save's edits to others (issue #27): the server matches each edit to the same thing in each save
   const otherSlots = (st, s) => (st.slots || []).filter(x => x.file !== s.file);
-  const dirtySlots = st => (st.slots || []).filter(x => S.drafts[x.file] && dirty(x) && editCount(draftOf(x.file)));
+  const dirtySlots = st => (st.slots || []).filter(x => S.drafts[x.file] && dirty(x) && editCount(draftOf(x.file), x.file));
   const copyButton = st => (st.slots || []).length > 1 ? ` <button class="btn" data-act="copy-open" aria-expanded="${S.copyOpen}">${ic('copy')}Copy to other saves</button>` : '';
   // one job for every save with edits not saved yet; on a save already saved it names the others
   function saveAllButton(st, busy) {
@@ -2032,7 +2085,7 @@
     const s = slotOf(S.slot);
     if (!st || viewFor(st) !== 'edit' || !s) { hideBar(false); return; }
     const d = draftOf(s.file);
-    const n = editCount(d);
+    const n = editCount(d, s.file);
     const isDirty = dirty(s);
     const busy = running();
     if (!n && !s.modified) { hideBar(true); return; }
@@ -2070,7 +2123,7 @@
       cp.hoops && {label: 'Basketball hoops: all', value: '', newValue: 'scored'},
       cp.vehicles && {label: 'Vehicle compendium: up to 200 base models', value: '', newValue: 'discovered'},
       cp.collectibles && {label: 'Collectibles: ' + cp.collectibles.categories.join(', '), value: '', newValue: 'found'},
-      cp.cheats && {label: 'Cheat trackers', value: '', newValue: `${cp.cheats.trackers.length} completed`}].filter(Boolean);
+      ...cheatReview(cp.cheats, S.comp[s.file]?.cheats)].filter(Boolean);
     const gunList = Object.entries(d.guns || {}).filter(([, v]) => (v || []).length)
       .map(([k, v]) => ({label: `Guns added (${k === 'lucia' ? 'Lucia' : 'Jason'})`, value: '', newValue: v.length}));
     const list = [...Object.values(d.money), ...Object.values(d.ammo), ...gunList, ...Object.values(d.stats), ...worldList, ...Object.values(d.raw || {}), ...compList];
@@ -2230,7 +2283,7 @@
     }
     if (a === 'update-restart') {               // Save Garage starts again and installs the update; refused while a task runs
       if (running()) return;
-      const unsaved = (S.state?.slots || []).some(x => editCount(draftOf(x.file)) && dirty(x));
+      const unsaved = (S.state?.slots || []).some(x => editCount(draftOf(x.file), x.file) && dirty(x));
       if (unsaved && !confirm(T('Restart Save Garage now? Edits you haven’t saved here are lost.'))) return;
       const from = S.state?.version, host = S.state?.console?.host || null;
       api('/api/update/restart', {}).then(() => { S.restarting = {from, host, down: false, at: Date.now()}; renderUpdate(); renderStatus(); })
@@ -2373,6 +2426,15 @@
       S.mainKey = ''; renderMain(); renderPending(); renderCounts();
       return;
     }
+    if (a === 'cheats-add' || a === 'cheats-undo') {   // all the cheats; the story option stays as it is
+      const d = draftOf(S.slot).completion, flag = !!d.cheats?.story_flag;
+      if (a === 'cheats-add') d.cheats = flag ? {cheats: 'all', story_flag: true} : {cheats: 'all'};
+      else if (flag) d.cheats = {cheats: [], story_flag: true};
+      else delete d.cheats;
+      S.mainKey = ''; renderMain(); renderPending(); renderCounts();
+      $(`[data-act="${a === 'cheats-add' ? 'cheats-undo' : 'cheats-add'}"]`)?.focus({preventScroll: true});   // the keyboard stays on the pick
+      return;
+    }
     if (a === 'guns-all' || a === 'guns-none') {
       const s = slotOf(S.slot), d = draftOf(s.file), who = b.dataset.who;
       const c = S.detail[s.file]?.guns?.characters?.find(x => x.key === who);
@@ -2471,7 +2533,7 @@
     if (a === 'save') {
       const s = slotOf(S.slot);
       const d = draftList(draftOf(s.file));
-      const none = !d.money.length && !d.ammo.length && !d.stats.length && !Object.keys(d.world).length && !d.raw.length && !compCount(d.completion) && !gunCount(d.guns);
+      const none = !d.money.length && !d.ammo.length && !d.stats.length && !Object.keys(d.world).length && !d.raw.length && !compCount(d.completion, s.file) && !gunCount(d.guns);
       if (none && !s.modified) return;
       if (none) {
         if (confirm(T('You removed every edit for this save. Put its original back instead?'))) act('/api/restore', {}, () => { S.drafts = {}; });
@@ -2536,6 +2598,7 @@
   document.addEventListener('change', e => {
     const el = e.target;
     if (el.dataset.gun && el.type === 'checkbox') onGun(el);
+    if (el.id === 'cheat-flag') onCheatFlag(el);
     if (el.dataset.stacks && el.type === 'checkbox') onStacks(el);
     if (el.dataset.edit && el.type === 'checkbox') onEdit(el);
     if (el.dataset.raw && el.type === 'checkbox') onRaw(el);
@@ -2555,7 +2618,7 @@
   });
 
   window.addEventListener('beforeunload', e => {
-    const s = S.state?.slots?.find(x => editCount(draftOf(x.file)) && dirty(x));
+    const s = S.state?.slots?.find(x => editCount(draftOf(x.file), x.file) && dirty(x));
     if (s) { e.preventDefault(); e.returnValue = ''; }
   });
 

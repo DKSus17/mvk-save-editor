@@ -53,7 +53,8 @@ BuckMe tier, and `tier` names the highest the save has: `standard` ($15,000), `s
 or `black` ($2,000,000, the game's own top limit: 15,000 + 85,000 + 400,000 + 1,500,000, one money row in each box).
 The game spends only a box's first row; `extraRows` counts the rows after it under the own boxes other than the
 $85,000 box (third-party editors put hundreds under the Black box, which BuckMe shows as a $1,000,000,000 limit). Any
-bank edit empties them, so setting the bank to `max` makes it all spendable, and no stacks are ever added there. `maxStacks` is the limit with
+bank edit empties them, so setting the bank to `max` makes it all spendable, and no stacks are ever added there.
+`maxStacks` is the limit with
 them: a $85,000 stack under the bank's $85,000 box for every inventory slot left above the 300 kept free, at most
 `stackCap` (100) stacks in all, and equal to `max` when the save has no $85,000 box yet. The stacks are experimental
 and may not be spendable (issue #8), and thousands of them made the game nearly freeze whenever it paid (issue #21);
@@ -376,7 +377,7 @@ character), `bad_request`, `verify_failed` (the result isn't the old inventory p
 `lines` is `"all"` or a list of `bankjobs`, `paydayloans`, `smashngrabs`, `stickups`, `vaults` and `convenience`;
 `stickups` is `"convenience"` (the default) or `"convenience_liquor"`. `vaults` says which banks get their vault marked:
 `"likely"` (the default: the five banks with a vault seen in game-written saves and the other large banks, 13 in all,
-so VAULTS HIT reads 13 and the game shows 8 / 8), `"known"` (only the five), `"large"` (the name versions 1.36 and
+so VAULTS HIT reads 13 and the game should show 8 / 8), `"known"` (only the five), `"large"` (the name versions 1.36 and
 earlier used, now the same as `"likely"`: the large banks alone missed Fleeca - Tequesta), `"none"`, or a list of bank
 ids. A vault on its own is written as the game writes a vault job, hit and vault without the fully-hit mark; a bank
 that is also marked fully hit gets both. Kiosks, delis and gun shops are read only: asking for one is refused with

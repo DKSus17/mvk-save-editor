@@ -1,3 +1,4 @@
+import io
 import ipaddress
 import json
 from pathlib import Path
@@ -219,6 +220,17 @@ class LocalIPv6Tests(unittest.TestCase):
     def test_eof_before_console_close_preserves_retry(self):
         self.upload_stages(['GFP5 file complete id=1 bytes=8 path=save0', 'response complete cmd=0xb3'],
                            ended=False, error='upload_incomplete')
+
+    def test_quit_waits_for_the_last_receipts(self):
+        # the PS5 is still getting the last files: closing Save Garage now would cut them off
+        h = app.H.__new__(app.H)
+        h.client_address, h.path, h.command, h.request_version = ('127.0.0.1', 50000), '/api/quit', 'POST', 'HTTP/1.1'
+        h.requestline, h.headers = 'POST /api/quit HTTP/1.1', {'Host': 'localhost', 'Content-Length': '0'}
+        h.rfile, h.wfile = io.BytesIO(), io.BytesIO()
+        with patch.dict(app.JOB, status='running', stage='waiting_receipts'), patch.object(app.threading, 'Thread') as exit_later:
+            h.do_POST()
+        self.assertIn(b'"error": "busy"', h.wfile.getvalue())
+        exit_later.assert_not_called()
 
     def test_unknown_interface_and_unrelated_messages(self):
         with patch('psutil.net_if_addrs', return_value={}):

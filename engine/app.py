@@ -2309,7 +2309,7 @@ class H(BaseHTTPRequestHandler):
                 CANCEL.set(); kill_proc()
                 return self._send(200, {'ok': True})
             if path == '/api/quit':
-                if JOB['status'] == 'running' and JOB['stage'] in ('console_connected', 'transferring'):
+                if JOB['status'] == 'running' and JOB['stage'] in ('console_connected', 'transferring', 'waiting_receipts'):
                     raise Fail('busy')
                 self._send(200, {'ok': True})
                 threading.Thread(target=lambda: (time.sleep(0.3), kill_proc(), os._exit(0)), daemon=True).start()

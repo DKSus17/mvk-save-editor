@@ -2,7 +2,7 @@
 
 Save Garage serves its web UI and a JSON API from the same address, `http://127.0.0.1:7283` by default. Requests
 are accepted only from allowed client networks (this computer by default) with a matching `Host` header, and POST
-bodies are JSON. Long tasks run in the background: a POST returns at once and progress appears in `state.job`.
+bodies are JSON (the [Xbox save](#xbox-saves-experimental-not-tested-on-an-xbox-yet) endpoints also take raw files). Long tasks run in the background: a POST returns at once and progress appears in `state.job`.
 
 ## GET /api/state
 
@@ -318,6 +318,7 @@ slot 24 to 100; an armour part's fArmour goes up to its fMaxArmour, and fMaxArmo
 | `/api/signin` | none | Starts signing in to GarlicSaves, in the background, or goes on with the sign-in under way. Answers `state.garlic` |
 | `/api/signin/cancel` | none | Stops the sign-in under way; a key GarlicSaves gives after that isn't kept. Answers `state.garlic` |
 | `/api/signout` | none | Forgets the GarlicSaves sign-in on this computer: its entry in `config.json` and its key. Refused with `busy` while a task runs. Answers `state.garlic` |
+| `/api/xbox/…` | raw bytes or JSON | Xbox-format saves, experimental and not tested on an Xbox yet: see [Xbox saves](#xbox-saves-experimental-not-tested-on-an-xbox-yet) |
 
 Each edit names the value it replaces (`value`) and the new one (`newValue`); an edit whose `value` no longer matches
 the save is refused. A money edit is `{"inv": 0, "idx": 384, "value": 85000, "newValue": 500000}`, and a value above the
@@ -697,6 +698,121 @@ car outside), `property`, `spot`, `spotId`: the spot it stands in as `spots` nam
 `editionCar`), `editionCars`, `propertiesOwned` (`value`, the game's `rule` and whether they agree), `items`, `itemsFree`,
 `itemLimit`, `itemReserve`, `itemMax`, `maxVehicles`, `size`, `autosaveMax`, `upgrades` and `trunks` (`supported` and
 `why`), `tags` and `problem` (a refusal code when the save can't be edited).
+
+## Xbox saves (experimental, not tested on an Xbox yet)
+
+engine/xboxsave.py reads and writes GTA VI's own save container, so a story save in the Xbox Series format can be
+edited like a PS5 one. Nothing of it has been tried on an Xbox: every response says `"experimental": true` and
+`"tested": false`, and the page should say "Not tested yet" wherever it offers it. Story saves only (`SARC0000` to
+`SARC0015`); the Player and SettingsProfileSettings files are refused.
+
+**There is no known way to copy a save to or from a retail Xbox Series console.** Microsoft's console has no file
+access, no USB copy and no save export; Dev Mode doesn't run retail games; the official tool that downloads cloud saves
+is for the game's publisher; unofficial cloud downloaders only read, and none is known to put a save back. So these
+endpoints are for files a player already has, and for when a way to move them appears.
+
+### The container
+
+GTA VI writes every story save as an ASAV container, on PS5 (where GarlicSaves takes it apart: the JSAV Save Garage
+edits is its content, and the container itself comes back in `chives.dat`) and on Xbox alike:
+
+| Offset | What |
+|---|---|
+| 0x000 | `ASAV`, then the version: **1 on PS5, 2 on Xbox** |
+| 0x008 | kind (1 a story save), 3, and the flags 0x180 (encrypted, with an integrity trailer) |
+| 0x018 | 0x170 + the packed size, 0x170 + the JSAV's size |
+| 0x020 | when the game saved (Unix seconds), then the title the load menu shows (UTF-16) |
+| 0x128 | the slot: `SARC0000`… (`SARC0015` is the Autosave, `sdimg_sce_sdmemory/memory.dat` on PS5) |
+| 0x150 | 0x10000 on the Autosave; the PS5's `SAVEDATA_LIST_PARAM`; the completion percentage (float); the slot's number |
+| 0x160 | the header checksum (Jenkins one-at-a-time over signed bytes, seeded 0x4BF672ED, of the header with this field zeroed) |
+| 0x168 | the container's end |
+| 0x170 | AES-256-CTR of the PKCS#7-padded LZ4 block of the JSAV, then a 32-byte integrity trailer (HMAC-SHA256) |
+
+A PS5 save and an Xbox save of the same progress have the same encrypted bytes: converting one into the other changes
+the version, the checksum and the trailer, nothing else ("1 to 1"). On PS5 the Autosave file is a fixed 2 MiB with old
+bytes after the container's end; an Xbox blob ends with the container. On Xbox the game keeps each slot in a
+connected-storage container named after it, holding two blobs: **Save Game Data** (the container, version 2) and **Save
+Game Header** (296 bytes made from it: a version, 6; the data's size and joaat; its time, list value, both sizes and
+title; and a joaat chained over those). The whole layout is in engine/xboxsave.py.
+
+### The key values
+
+Decrypting, packing and the trailer need four values (the AES key, the counter's start and the trailer's two SHA-256
+states) that are the same for every save. **Save Garage has none of them.** They are read, as text and never run, from a
+copy of `gta6_save_tool.py` in alfizari's GTA-6-Save-decrypt (commit ea3b8f4, SHA-256
+`c3d68ab1112b276d2bb91ceab80ad757e29e5216860b111b9e23ed3574605be4`; it has no licence, so Save Garage doesn't ship it)
+or from the JSON Save Garage keeps them in, and they must match `xboxsave.KEYS_FINGERPRINT`, a SHA-256 of them that can't
+be turned back into them. They are kept as `xbox/keys.json` in the data folder, mode 600. `inspect`, the header, its
+checksum and the Save Game Header need no key.
+
+### Endpoints
+
+All of them answer this computer only (a client from elsewhere gets HTTP 403, whatever `SAVEGARAGE_ALLOW` says), need
+no console and no GarlicSaves sign-in, and send nothing anywhere: the one download, the key file, happens only when the
+user asks for it. Uploads are raw `application/octet-stream` bodies of 1 byte to 32 MiB (the key file at most 256 KiB),
+as for the local files of pull request #34. Errors are HTTP 409 `{"error": "<code>", "detail": "…"}`.
+
+| Request | Body | Answer |
+|---|---|---|
+| `GET /api/xbox/status` | none | `{"experimental": true, "tested": false, "keys": false, "keysSource": "<the file's address>", "keysSourceSha256": "…", "maxBytes": 33554432, "imports": [{"id", "name", "slot", "title", "platform", "created"}]}`, newest import first |
+| `POST /api/xbox/keys` | the key file (octet-stream) | Keeps its four values once they match the fingerprint (`xbox_keys_unknown` otherwise). Answers the status |
+| `POST /api/xbox/keys` | `{"fetch": true}` | Downloads the key file from its published address (HTTPS through the proxy in use, at most 256 KiB) and keeps its values only when it is exactly that file. Only on the user's request |
+| `POST /api/xbox/keys` | `{"forget": true}` | Removes the kept values |
+| `POST /api/xbox/inspect` | any file | What it is, without the key and without keeping anything (below) |
+| `POST /api/xbox/import` | an Xbox "Save Game Data" blob; a PS5 container or a GarlicSaves `chives.dat` is read the same way | Checks and decodes it, keeps the container and its JSAV under `xbox/imports/<id>/` in the data folder (the last 20 imports) and answers what `inspect` does, plus `id`, `created`, `source` (`asav` or `slayer`), and `ps5`: `{"subtitle", "listParam"}`, what a PS5 slot's `param.sfo` would show for it (`SUBTITLE`, and `SAVEDATA_LIST_PARAM` as `listParam` gives it) |
+| `GET /api/xbox/jsav?id=…` | none | The import's JSAV, as `application/octet-stream`, named like the local files (`SARC0003`, or `memory.dat` for the Autosave) |
+| `POST /api/xbox/export?id=…` | none, or the edited JSAV (octet-stream) | The import as an Xbox save: as it came when there is no body or the JSAV is unchanged (a PS5 container converted 1 to 1), else the edited JSAV packed into a new container that keeps the import's title, slot, time and percentage. Answers a zip (below) |
+| `POST /api/xbox/export?slot=…` | none | A slot of the PS5 download (`sdimg_SAVEDATASARC0001`, `sdimg_sce_sdmemory`) as an Xbox save: unedited, the game's own container from the slot's `chives.dat`, converted 1 to 1 and checked against the decrypted copy; once Save Garage edited it, the edited save packed into a new container with the slot's header. Refused with `busy` while a task runs. Answers a zip |
+
+`inspect` (and `import`) describe a file as:
+
+```jsonc
+{
+  "format": "asav",               // asav (a container), slayer (a GarlicSaves chives.dat holding one), jsav (already
+                                  // decoded: open it as a local file), save-game-header (the 296-byte blob), unknown
+  "platform": "xbox",             // or ps5 (version 1)
+  "version": 2, "kind": 1, "slot": "SARC0003", "name": "SARC0003",   // name: memory.dat for the Autosave
+  "title": "Mission name", "time": 1795000000, "autosave": false, "percent": 32.67,
+  "listParam": "30a41c00",        // the 4 bytes at 0x154 as the file stores them, the PS5's SAVEDATA_LIST_PARAM
+  "encrypted": true, "checksumOk": true, "story": true, "packedSize": 403233, "size": 1306752, "fileSize": 403440,
+  "supported": true, "why": null  // why: the refusal code when supported is false
+}
+```
+
+An export is `application/zip`, named `SARC0003-xbox.zip`: `SARC0003/Save Game Data`, `SARC0003/Save Game Header` and
+a `README.txt` saying what they are and that they are not tested on an Xbox. Every container written is decoded again
+and must give back the JSAV it was made from; a container converted 1 to 1 keeps the game's own encrypted bytes.
+
+Error codes: `xbox_bad_upload` (not octet-stream, empty or too big), `xbox_not_a_save`, `xbox_already_decoded` (a
+JSAV: open it as a local file), `xbox_header_blob_only` (the Save Game Header blob, not the save), `xbox_not_story` (a
+Player or settings file), `xbox_unknown_version`, `xbox_unknown_flags` (a container the game doesn't write for a story
+save), `xbox_bad_header`, `xbox_bad_checksum`, `xbox_truncated`, `xbox_bad_tag` (the integrity trailer doesn't match:
+damaged, or not written by the game), `xbox_bad_padding`, `xbox_bad_lz4`, `xbox_size_mismatch`, `xbox_not_jsav`,
+`xbox_bad_jsav`, `xbox_too_big`, `xbox_container_mismatch` (a slot's `chives.dat` doesn't hold the save decrypted next to
+it), `xbox_no_container` (GarlicSaves sent no `chives.dat` with the slot), `xbox_no_import`, `xbox_keys_missing`,
+`xbox_keys_unknown`, `xbox_keys_download`, `xbox_verify_failed`, and `no_slot`, `busy` and `bad_request` as elsewhere.
+
+### With the local files of pull request #34
+
+Pull request #34 opens a decrypted save offline (`POST /api/local-open?name=…` with the raw JSAV, then the usual
+patch and preview calls with its `selectionId`, and `GET /api/local-file?selectionId=…` for the edited file). An Xbox
+save goes through the same editor:
+
+1. **Open a save file:** the page sends the chosen file to `POST /api/xbox/inspect` first. `jsav` goes to
+   `/api/local-open` as now; `asav` or `slayer` with `supported: true` goes on as an Xbox save; anything else shows
+   `why`. Without the key values, the page asks for the key file (`POST /api/xbox/keys`) and says where it is published.
+2. **Import:** `POST /api/xbox/import` with the file. Then `GET /api/xbox/jsav?id=…` and `POST /api/local-open?name=<name>`
+   with those bytes. The editor works as for any local file; the page keeps the import's `id` with the `selectionId`.
+3. **Back to Xbox:** `GET /api/local-file?selectionId=…`, then `POST /api/xbox/export?id=…` with those bytes, and the
+   page saves the zip.
+4. **To a PS5 slot instead:** the edited JSAV goes to `/api/recover-slot` as any local file does (GarlicSaves packs it
+   for the signed-in account). `ps5.subtitle` and `ps5.listParam` are what the PS5 load menu should show for it; the
+   pull request now keeps the destination slot's own title, so using them is a choice for the merge.
+5. **PS5 to Xbox:** with a PS5 download open, `POST /api/xbox/export?slot=…` for any slot.
+
+When both are merged, steps 2 and 3 can happen on the server instead: `import` with `?open=1` calls `open_decrypted(name,
+jsav, title)` and keeps the import's `id` in the state, and `export?id=…` without a body reads the edited file from
+`local_result()` when that import is the one open.
 
 ## Signing in to GarlicSaves
 

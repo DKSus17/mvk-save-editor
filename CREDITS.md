@@ -18,6 +18,12 @@ Save Garage is licensed under the GNU General Public License v3.0 (see [LICENSE]
   Unlocking the 61 story cheats (`engine/cheatdata.py`, `challenges.apply_cheats`) uses its mapping of each cheat to
   its unlock entry, challenge tracker and button sequence (cheats.csv at commit 69df6155), and its finding that the
   story unlock marker lets the cheats be used before the story ends. EizoVoid tested the unlock on a PS5.
+- **gta6-ps5-to-victory** by Noamb15, MIT (https://github.com/Noamb15/gta6-ps5-to-victory).
+  The experimental Xbox Series save support (`engine/xboxsave.py`) ports its code for the game's ASAV save container
+  (`src/asav.rs` and `src/victory.rs` at commit a930de4): the header and its checksum, the integrity trailer, the LZ4
+  block decoder, the conversion between the PS5 and Xbox versions of a save and the Xbox "Save Game Header". The MIT
+  licence's notice is at the top of `engine/xboxsave.py`. The rest of the module (the checks and error codes, the LZ4
+  packer, SHA-256 from a given state, the key-file reading and the API) is Save Garage's own.
 
 ## Contributors
 
@@ -57,6 +63,9 @@ Modified from the projects above, November 2026:
   HelloMoon-1.
 - 1.35.0: unlocking the 61 story cheats (engine and API), with EizoVoid's cheat mapping from
   GTA-VI-61-CheatCodes-Unlocker.
+- Xbox Series X|S saves, experimental and not tested on an Xbox yet (engine and API): reading, editing and writing the
+  game's save container, and converting a save between the PS5 and Xbox versions, ported in part from Noamb15's
+  gta6-ps5-to-victory.
 - A new interface design with GTA VI artwork, character cards, skill rings and weapon and vehicle pictures (see
   "Artwork, images, fonts and icons" below).
 
@@ -66,6 +75,11 @@ Modified from the projects above, November 2026:
   upgraded vehicles, every clothing item, all properties and the bank's top tier. Decrypting and studying it shows
   where the game keeps these, which is what editing them in Save Garage builds on: the Black tier's fourth money box
   ($2,000,000), and the last 167 of the map's 889 regions, which its game-written map list holds.
+- The save container's encryption, integrity trailer and header checksum were worked out by **alfizari**
+  (GTA-6-Save-decrypt, https://github.com/alfizari/GTA-6-Save-decrypt), with checksum fixes by **earthonion**, and the
+  Xbox "Save Game Header" was first documented by **LilBigJP** (ztrx-ps5-save-import,
+  https://github.com/LilBigJP/ztrx-ps5-save-import, GPL-3.0), as gta6-ps5-to-victory credits them. No code of theirs is
+  in Save Garage.
 
 ## Services and assets
 
@@ -73,6 +87,10 @@ Modified from the projects above, November 2026:
   Garage signs in to it with your own GarlicSaves account and sends the worker key GarlicSaves gives that sign-in.
 - **psutil** by Giampaolo Rodola, BSD 3-Clause License (its licence is in the package): finds the IPv6 address of the
   network adapter a PS5 uses when it asks for IPv6 data.
+- **The key values for Xbox-format saves are not part of Save Garage.** They are published in `gta6_save_tool.py` of
+  alfizari's GTA-6-Save-decrypt, which has no licence, so Save Garage never ships that file or anything from it: it reads
+  four values out of a copy the user gives (or downloads at the user's request, checked by its SHA-256), never runs it,
+  and checks the values against a fingerprint that can't be turned back into them.
 
 ## Artwork, images, fonts and icons
 

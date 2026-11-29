@@ -1413,7 +1413,7 @@ def job_upload(target=None):
     if MAC:     # a Mac on Wi-Fi often misses the console's search broadcast, so the source announces itself
         env['DT_CONSOLE_IP'] = c['host']
     t0 = time.monotonic()
-    slotreuse.invalidate_group(console_dir() / 'sessions', user['id'], STATE['title'])
+    slotreuse.invalidate_group(console_dir() / 'sessions')
     p = spawn(['poc.dt_source'], env=env)
     stage('waiting_console')
     files = 0; finished = False

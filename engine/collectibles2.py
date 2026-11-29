@@ -14,7 +14,8 @@ THE TABLES (section e4fcc5fa, CodeSaveBlock; unchanged from collectibles.py)
 
 WHICH KEY IS WHICH (names are joaat of lower-case strings; '#' = members of a numbered family whose prefix is not
 cracked, grouped by inverting joaat over the numeric suffix)
-  Unique (722 keys: 430 named, bddb04f2 + 3 probable magazines, 146 in the scan family, 142 unidentified)
+  Unique (722 keys: 430 named, bddb04f2 + 3 probable magazines, 146 in the scan family, 30 Kenton treasures,
+          112 unidentified)
     basketballhoop0..99 ..................... 100  hoops (hoops.py)
     pinkflamingoslocation001a..107a (+18) ... 125  COCAINE FLAMINGOS
     streetartaholtrashloc001..112 ........... 112  Ahol Street Art (no checklist line)

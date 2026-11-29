@@ -147,6 +147,20 @@ class LocalIPv6Tests(unittest.TestCase):
         calls = self.upload_stages(first + [first[0]] + last, count=2)
         self.assertEqual(calls[-1].args, ('uploaded',))
 
+    def test_complete_send_does_not_wait_for_receipts(self):
+        # every file and the finish are in when the PS5 closes: no "Waiting for the remaining files" (and its Cancel)
+        # during the last seconds; the page stays on "Sending your save" until "Your save is back on the PS5"
+        calls = self.upload_stages(['GFP5 file complete id=1 bytes=8 path=save0', 'GFP5 file complete id=1 bytes=8 path=save1',
+                                    'response complete cmd=0xb3', 'response complete cmd=0x94'], count=2)
+        self.assertNotIn(('waiting_receipts',), [c.args for c in calls])
+        self.assertEqual([c.args for c in calls[-2:]], [('transferring',), ('uploaded',)])
+
+    def test_close_before_the_finish_waits_for_it(self):
+        calls = self.upload_stages(['GFP5 file complete id=1 bytes=8 path=save0', 'response complete cmd=0x94',
+                                    'response complete cmd=0xb3'])
+        self.assertIn(('waiting_receipts',), [c.args for c in calls])
+        self.assertEqual(calls[-1].args, ('uploaded',))
+
     def test_eof_before_console_close_preserves_retry(self):
         self.upload_stages(['GFP5 file complete id=1 bytes=8 path=save0', 'response complete cmd=0xb3'],
                            ended=False, error='upload_incomplete')

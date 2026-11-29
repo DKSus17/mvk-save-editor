@@ -1435,12 +1435,12 @@ def job_upload(target=None):
             finished = True
         elif 'response complete cmd=0x94' in low:
             closed = True
-            if files:
+            if files and not (finished and files == total):
                 stage('waiting_receipts', hint=None)
                 # Data and control lines come from different threads. A late receipt or
                 # a new control connection can still arrive after this notification.
                 drain_until = time.monotonic() + UPLOAD_RECEIPT_WAIT
-            else:
+            elif not files:
                 # A control-session close does not report what is on the destination console.
                 with LOCK:
                     network_hint = isinstance(JOB.get('hint'), dict)

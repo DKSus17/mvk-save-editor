@@ -45,6 +45,12 @@ Modified from the projects above, November 2026:
 - A new interface design with GTA VI artwork, character cards, skill rings and weapon and vehicle pictures (see
   "Artwork, images, fonts and icons" below).
 
+## Research
+
+- **slaysohard** (on Discord) provided a GTA VI save with nearly everything in the game unlocked: full garages with
+  upgraded vehicles, every clothing item, all properties and the bank's top tier. Decrypting and studying it shows
+  where the game keeps these, which is what editing them in Save Garage builds on.
+
 ## Services and assets
 
 - **GarlicSaves** (https://garlicsaves.com) decrypts and re-encrypts saves and derives Data Transfer keys. Save

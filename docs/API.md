@@ -542,6 +542,107 @@ job's error.
 The older shape still works as before, `{"trackers": ["0c7d4ae2", "d40c07aa"]}` or `{"trackers": "all"}` (all 62):
 it completes the chosen trackers only and leaves the unlock lists alone, which on a PS5 doesn't unlock the cheats.
 
+### Garage: vehicles and properties (engine)
+
+`savedit.apply(b, {"garage": {...}})` adds vehicles to garage spots and gives garages and properties
+(`engine/garage.py`, data in `engine/garagedata.py`). It is engine only for now: the Garage tab isn't built, so
+`/api/patch` doesn't forward a `garage` key yet (when it does, it goes through `patch_edits` like `guns`, and its log
+lines have `what: "garage"` with a `label`, `from` and `to` like the other features). Thanks to slaysohard on Discord
+for the mega save and the 100% save, which much of the catalogue comes from. Experimental: nothing here has been loaded
+on a PS5 yet.
+
+```jsonc
+"garage": {
+  "add": [
+    {"model": "440851d8"},                              // Comet S2 at the first free spot, with its donor record
+    {"model": "c1e908d2", "spot": "72254fb4:1", "record": "donor"},
+    {"model": "9d0450ca", "record": "none"},            // a Maverick: never seen in a game-written garage
+    {"model": "2bd3b846", "edition": true},             // the Vintage Vice City '55 Stanier, as the game writes it before delivery
+    {"model": "0bba2261", "edition": true, "record": "donor"}   // the GTA+ Elegy, delivered (its garage comes with it)
+  ],
+  "properties": {"give": ["3ce76600", "1d285cdb"], "ledger": true},
+  "experimental": false,                                // true to give safehouses, impound lots and the like, or park in a safehouse's parking
+  "autosave": true                                      // optional: this file is the Autosave, so keep it within the size limit
+}
+```
+
+**Models.** `model` is the 8-digit model hash (joaat of the model name) of one of the 334 models in
+`garagedata.MODELS` (the research catalogue). Each has a tag: `garage_seen` (172: its class, cars, SUVs, pickups, vans,
+bikes, is seen parked in a game-written garage; `seen` says whether this very model was), `garage_unseen` (157:
+aircraft, boats, military, emergency and police vehicles, trains, trailers and props, and off-road, truck, utility,
+industrial and transport classes, never seen in a game-written garage, so they may not spawn) and `edition` (5: the
+Ultimate Edition '72 Deviant, '70 Riata, '67 Transgressor and Kit Car and the Vintage Vice City '55 Stanier). Every
+model is offered, as the owner chose; the tag and the catalogue's `reason` say what is known.
+
+**Records.** `record` is `"donor"`, `"none"` or `"auto"` (the default). A donor is one vehicle record of the same model
+that some save holds (53 models: 32 from the owner's saves, 13 from the 100% save, 8 from the mega save), kept in the
+garage form the game writes when it parks a car: the header and the parts word stream as they were, one plate TLV with
+the plate `SGARAGE `, and its CRC-32. It is written to the Vehicles section under a new id, which becomes the row's
+SaveKey. `"none"` writes SaveKey 0, as the game does for an edition car it hasn't delivered yet; the game makes the
+record when the car first spawns. `"auto"` uses the donor unless it still carries upgrade words (17 donors: game-written
+nitrous or upgrade words in the stream, listed in `upgrades`), and for an edition car means `"none"`. `"donor"` for a
+model without one is refused (`no_donor`).
+
+**Spots.** A spot id is `"<property>:<n>"` for a property's garage (spot `n` from 0) or `"<property>:ambient:<n>"` for a
+story safehouse's parking, as `read()` lists them; `"<property>"` alone takes its first free spot. A `garage_0N` has N
+spots. A spot is taken when a car under that garage uses it, or an edition car names that property and spot. Without
+`spot` the first free spot of the garages the save owns (or gets in the same edit) is used: garages first, then a story
+safehouse's own garage, then edition garages, `garage_02` from spot 1 as the game parks; parking spots only with
+`experimental`, and impound lots never (`bad_spot`). The car's row goes in Lucia's vehicles list under the `garage_0N`
+row, with its trunk (`vehicle_trunk_storage_<n>`) when every game-written row of the model has that size; ParkingSpots,
+Properties, a new serial, VehicleBitSets 32 with a record and 0 without, and the rest as the game writes a parked car.
+
+**Edition cars.** `"edition": true` (models `fe6d9e0b` Dominator Buggy, `0bba2261` Elegy, `2bd3b846` '55 Stanier) adds
+the Ultimate Edition Dominator Buggy, the GTA+ Elegy or the Vintage Vice City '55 Stanier the way the game writes them: in
+`vehicle_storage_exclusive` at the car's own slot, pointing at spot 0 of its edition garage, with its kit, registration
+and trunk. Without a record it is the car before delivery, exactly as the game writes it (SaveKey 0); with the donor
+record it is the delivered car, and its edition garage is given with it when the save lacks it. A save that has the car
+is left alone. `spot` isn't taken (`bad_spot`), and a model without an edition car is refused (`no_edition_car`).
+
+**Properties.** `give` lists property ids from `read()`. Each gets its rows exactly as every save that has it writes
+them (the property, its containers and their `garage_0N`, consecutive GUIDs), its unlock-list state the one the game gives
+it while owned, `propertiesowned` + 1 when the game counts it, and, for a garage Vice City Real Estate sells, the
+checking-ledger entry the game writes for a purchase (`Vice City Real Estate`, owner Lucia, the next EntryId, the
+running balance) with the amount 0, since nothing is paid; the oldest entry goes when the list holds 100, as the game
+keeps it. `"ledger": false` leaves the entry out, as the game does for the garages the story gives. 39 properties, by
+`kind`: `garage` 17 (12 seen in game-written saves, 5 only in the mega save, `layout: "mega"`; 82398b06, 72254fb4 and
+the stockyard are the ones the story gives in playthrough A), `edition` 3 (GTA+ `a5e222d4`, Ultimate Edition
+`3a65e599`, Vintage Vice City `6b73f22b`), and, only with `"experimental": true` (`experimental_only` otherwise):
+`safehouse` 5 (the story safehouses, which the story never lets coexist), `story` 1 (`398a64a7`, no garage), `impound` 11
+(every save has them) and `unavailable` 2 (garages no save shows on sale). Properties the save owns are skipped.
+
+**Not supported yet** (`not_supported_yet`): upgrades (`upgrades`, `engine`, `transmission`, `turbo`, `nitrous`,
+`boost`, `brakes`, `suspension`, `armour`, `stage`, `mods` in an add or at the top) and a `trunk` other than the model's own
+size (`read()` gives `trunk` per model; `null` when no game-written row shows it). Which item is which engine stage is
+not known yet: that needs a PS5 session.
+
+**Idempotent.** A property the save owns, an edition car it has, a car named without `spot` whose model it has, and a spot
+that holds that model already are skipped, so the same edit applied again changes nothing; the same edit of the same
+save always writes the same bytes. Whatever is added is checked after: the inventory must be the old one plus exactly
+the planned rows (each list's columns, Items, ParentGuids), every other inventory and section as it was, the records'
+checksums right.
+
+**Budgets.** Items may grow up to `money.ITEM_MAX` as for guns and items (4,095 less the 300 kept free where money.py
+has no `ITEM_MAX`): `item_limit`. At most 40 vehicles, as the phone lists (`vehicle_limit`). app.py refuses every
+Autosave edit whose memory.dat would pass `savedit.AUTOSAVE_MAX` (`autosave_too_big`); with `"autosave": true` the
+engine checks the same limit itself.
+
+Refused, with nothing written: `bad_request`, `unknown_model`, `unknown_property`, `experimental_only`,
+`not_supported_yet`, `no_edition_car`, `no_donor`, `no_free_spot`, `spot_taken`, `bad_spot`, `not_owned` (a spot of a
+property the save doesn't own or get), `garage_layout` (the inventory isn't shaped as the game writes it, or an owned
+property's rows don't match its layout), `inventory_damaged` (a Guid used twice, Items not listing every row once, a
+dangling parent index, a ParentGuids entry without a child), `item_limit`, `vehicle_limit`, `guid_overflow`,
+`autosave_too_big`, `verify_failed`. In a job's error they carry the `save_` prefix.
+
+`garage.read(b)` gives what a Garage tab needs: `vehicles` (each with `model`, `label`, `where`, `property`, `spot`,
+`record`), `spots` (`id`, `property`, `label`, `garage`, `ambient`, `index`, `free`, `experimental`) and `freeSpots`,
+`properties` (all 39: `id`, `kind`, `label`, `name`, `owned`, `layoutOk`, `experimental`, `layout`, `garages`, `catalog`
+(the unlock state), `counted`, `sold`, `storyGiven`), `catalogue` (all 334: `model`, `name`, `label`, `class`, `tag`,
+`seen`, `trunk`, `edition`, `reason`, `owned`, `donor` with `source`, `words`, `bytes`, `upgrades` and `note`, and
+`editionCar`), `editionCars`, `propertiesOwned` (`value`, the game's `rule` and whether they agree), `items`, `itemsFree`,
+`itemLimit`, `itemReserve`, `itemMax`, `maxVehicles`, `size`, `autosaveMax`, `upgrades` and `trunks` (`supported` and
+`why`), `tags` and `problem` (a refusal code when the save can't be edited).
+
 ## Signing in to GarlicSaves
 
 GarlicSaves authorises each installation with the user's own GarlicSaves account (device authorisation, as GarlicTransfer

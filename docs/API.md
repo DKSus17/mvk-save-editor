@@ -88,7 +88,7 @@ Everything the Completion tab shows, one key per part: `stunts`, `compendium`, `
 `vehicles`, `collectibles` and `cheats`. A part a save can't show yet (an early save lacks some records) is `null`, and
 `errors` says why, so the other parts still work.
 
-`cheats` is GTA VI's 61 story-mode cheats (engine/cheatdata.py, the mapping from EizoVoid's GTA-VI-Early-Cheats).
+`cheats` is GTA VI's 61 story-mode cheats (engine/cheatdata.py, the mapping from EizoVoid's GTA-VI-61-CheatCodes-Unlocker).
 `cheats.cheats` lists them in that order, each `{"name": "Drunk", "id": "1dbf68a3", "tracker": "731194da", "buttons":
 ["UP", "LEFT", "RIGHT", "UP", "UP", "LEFT", "RIGHT", "UP", "LEFT", "RIGHT"], "effect": "Instantly makes you and your
 partner drunk.", "condition": "Spend $2,500 on alcohol.", "state": 0, "unlocked": false, "trackerDone": false}`: `id` is
@@ -317,7 +317,7 @@ character), `bad_request`, `verify_failed` (the result isn't the old inventory p
 "completion": {"cheats": {"cheats": ["1dbf68a3", "93c167e8"]}}     // unlock or tracker ids; story_flag is optional (false)
 ```
 
-Unlocks the chosen cheats the way the game unlocks one (the edit EizoVoid's GTA-VI-Early-Cheats makes, tested by its
+Unlocks the chosen cheats the way the game unlocks one (the edit EizoVoid's GTA-VI-61-CheatCodes-Unlocker makes, tested by its
 author on a PS5, game 01.002.001). Each chosen cheat gets bit 2 of its state in the unlock lists (the `UnlockItemHashArray`
 and `UnlockItemPackedDataArray` of CodeSaveBlocks sections 6df5d2cf and 7f587594; 0 becomes 2) and its tracker
 completed (`isComplete` true and the empty parameter), the two things the game writes when a cheat's condition is met.

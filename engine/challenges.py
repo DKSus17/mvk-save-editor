@@ -65,7 +65,7 @@ CHEATS (read_cheats, apply_cheats: the Completion tab's cheat list)
   every save), so the checklist is unchanged. Tested on a PS5, a completed tracker alone doesn't unlock its cheat.
   Using a cheat in the game turns off trophies and saving for that session (the game's own warning).
 
-  UNLOCKING (cheatdata.py: EizoVoid's GTA-VI-Early-Cheats, GPL-3.0, tested by its author on a PS5). The game also keeps
+  UNLOCKING (cheatdata.py: EizoVoid's GTA-VI-61-CheatCodes-Unlocker, GPL-3.0, tested by its author on a PS5). The game also keeps
   each cheat's unlock state in the save's unlock lists: the CodeSaveBlocks sections holding an UnlockItemHashArray
   (int_array of ids) and an UnlockItemPackedDataArray (char_array, one state per id), 6df5d2cf and 7f587594 (038b7dfc
   and 84ca8078 are empty). It sets bit 2 of the state (0 -> 2) in the same step as it completes the tracker: in every

@@ -1,7 +1,8 @@
 # Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
 #
 # The cheat mapping below (each cheat's name, its id in the save's unlock lists, its challenge tracker and its button
-# sequence) is from EizoVoid's GTA-VI-Early-Cheats, https://github.com/Eizovoid/GTA-VI-Early-Cheats (GPL-3.0),
+# sequence) is from EizoVoid's GTA-VI-61-CheatCodes-Unlocker (formerly GTA-VI-Early-Cheats),
+# https://github.com/Eizovoid/GTA-VI-61-CheatCodes-Unlocker (GPL-3.0),
 # cheats.csv at commit 69df6155. Its author tested the unlock it makes on a real PS5: GTA VI PPSA38500, game version
 # 01.002.001, PS5 firmware 13.60. Thanks to EizoVoid for finding and testing it.
 """GTA VI's 61 story-mode cheats (data for challenges.read_cheats and challenges.apply_cheats).

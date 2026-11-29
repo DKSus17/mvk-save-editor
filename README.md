@@ -2,6 +2,7 @@
 
 <p align="center">
   <a href="../../releases/latest"><b>Download the latest release</b></a>
+  &nbsp;&nbsp;|&nbsp;&nbsp; <a href="https://savegarage.dev"><b>savegarage.dev</b></a>
   &nbsp;&nbsp;|&nbsp;&nbsp; Windows, macOS and Linux &nbsp;&nbsp;|&nbsp;&nbsp; Free and open source (GPL-3.0)
 </p>
 
@@ -12,7 +13,7 @@ Save Garage edits your **GTA VI story-mode save on PS5**: money, ammo and stats.
 nothing on the console. Your PS5 sends the save to your computer through its own Data Transfer feature, you edit it in
 your browser, and the PS5 takes it back the same way.
 
-<p align="center"><img src="assets/screens/editor-money.png" alt="The Money tab: the bank up to what its own money boxes hold, with larger amounts as an experimental option" width="88%"></p>
+<p align="center"><img src="assets/screens/editor-overview.png" alt="The Overview of a save: Lucia and Jason with their strength, cardio and focus levels as rings and the cash they carry, and the BuckMe bank card" width="88%"></p>
 
 ## What you can change
 
@@ -32,7 +33,7 @@ your browser, and the PS5 takes it back the same way.
 Every edit in the app carries one of those labels, so you always know how safe it is. Edits are always applied to
 your original save, and the original is backed up on your computer before anything changes.
 
-<p align="center"><img src="assets/screens/editor-completion.png" alt="The Completion tab: the game's 100% checklist, from 67.51% to 89.81% after picking everything" width="49%">&nbsp;<img src="assets/screens/editor-guns.png" alt="The Ammo tab: picking guns Lucia doesn't have yet" width="49%"></p>
+<p align="center"><img src="assets/screens/editor-money.png" alt="The Money tab: the bank up to what its own money boxes hold, with larger amounts as an experimental option" width="32%">&nbsp;<img src="assets/screens/editor-completion.png" alt="The Completion tab: the game's 100% checklist, from 67.51% to 89.81% after picking everything" width="32%">&nbsp;<img src="assets/screens/editor-guns.png" alt="The Ammo tab: picking guns Lucia doesn't have yet, with a picture of each" width="32%"></p>
 
 ## Before you start
 

@@ -72,7 +72,7 @@ class LocalIPv6Tests(unittest.TestCase):
                      'title': 'test', 'user': {'name': 'example', 'id': '1'}, 'entryId': 1}
             stack.enter_context(patch.dict(app.STATE, state))
             stack.enter_context(patch.dict(app.JOB))
-            for name in ('run_tool', 'prefix_path', 'relay', 'refused_key_request', 'log'):
+            for name in ('run_tool', 'backup_ready', 'prefix_path', 'relay', 'refused_key_request', 'log'):
                 stack.enter_context(patch.object(app, name))
             stack.enter_context(patch.object(app.time, 'sleep'))
             stack.enter_context(patch.object(app, 'spawn', return_value=SimpleNamespace(stdout=lines)))

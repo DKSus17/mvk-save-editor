@@ -392,6 +392,14 @@ folder, written with mode 600 (a `config.json` holding a sign-in that others can
 (engine/bootstrap.py) never write to the data folder's `config.json`. The `workerKey` setting of versions before 1.30.0
 is no longer read.
 
+## Local decrypted files
+
+`POST /api/local-open?name=SARC0000` accepts raw application/octet-stream JSAV data (up to 32 MiB); `memory.dat` is also accepted. The response is the editor state with `localEdit: true`. Use the normal slot, preview and patch APIs. Include the current `selectionId` in the patch. This mode stores local edits without signing in or packaging for a console. Export with `GET /api/local-file?selectionId=…`. Close with `POST /api/local-close` and the same selection ID. To prepare a return, close the local editor, select a backed-up destination slot, then POST the exported bytes to `/api/recover-slot?file=…&selectionId=…` as application/octet-stream. Packaging uses the signed-in account and creates a new local session.
+
+`GET /api/local-library` lists saved local edits. Reopen an entry with `POST /api/local-reopen` and its `id`. For a selected console, `GET /api/local-history` lists earlier downloads. `POST /api/open-history` takes the selected `session` and checks its local files before opening.
+
+The offline library endpoints accept loopback clients only. GET /api/offline-backups lists downloads; pass ?backup=ID for its slot names. POST /api/open-backup-slot takes backup and name. GET /api/local-history includes sent session IDs. GET /api/state includes draftSession (stable across reopening a session) and snapshot.date, older, and sent. A recovery copy is stored under the original download’s recoveries directory and excluded from automatic restore. The local_saved stage means edits are written locally.
+
 ## Updates
 
 `state.update` is what engine/updater.py reports (README.md, "Updates", tells users the same):
@@ -423,9 +431,3 @@ this build, or files missing), `network` (the download didn't finish), `disk`, `
 `start_failed` (the new version didn't answer `/api/state` within 90 s, or stopped before it did, so the old version
 was put back) or `internal`. A version that didn't start or couldn't be installed (`start_failed`, `install_failed`)
 is not tried again; the other failures are retried at the next check.
-
-### Local decrypted files
-
-`POST /api/local-open?name=SARC0000` accepts raw application/octet-stream JSAV data (up to 32 MiB); `memory.dat` is also accepted. The response is the editor state with `localEdit: true`. Use the normal slot, preview and patch APIs. Include the current `selectionId` in the patch. This mode stores local edits without signing in or packaging for a console. Export with `GET /api/local-file?selectionId=…`. Close with `POST /api/local-close` and the same selection ID. To prepare a return, close the local editor, select a backed-up destination slot, then POST the exported bytes to `/api/recover-slot?file=…&selectionId=…` as application/octet-stream. Packaging uses the signed-in account and creates a new local session.
-
-`GET /api/local-library` lists saved local edits. Reopen an entry with `POST /api/local-reopen` and its `id`. For a selected console, `GET /api/local-history` lists earlier downloads. `POST /api/open-history` takes the selected `session` and checks its local files before opening.

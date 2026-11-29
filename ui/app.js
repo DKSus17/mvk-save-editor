@@ -502,12 +502,19 @@
       const backups = history.sessions || history.backups || [];
       const files = library.files || [];
       const multipleDevices = new Set(backups.filter(id => id.includes('/')).map(id => id.split('/')[0])).size > 1;
-      const date = id => esc(backupDate(id) + (multipleDevices ? ' · ' + id.split('/')[0].slice(-4) : ''));
-      const backup = (id, latest) => `<button class="btn backup-card" data-act="choose-backup" data-sent="${history.sent?.includes(id) || false}" data-older="${!latest}" data-id="${esc(id)}">
-        ${latest ? esc(T(st.console ? 'Continue from latest download' : 'Open latest downloaded backup')) + ' · ' : ''}${date(id)} ${history.sent?.includes(id) ? esc(T('Previously sent')) : ''}</button>`;
+      const backup = (id, latest) => {
+        const sent = history.sent?.includes(id) || false;
+        const date = backupDate(id);
+        const title = latest ? T(st.console ? 'Continue from latest download' : 'Open latest downloaded backup') : '';
+        return `<button class="btn backup-card" data-act="choose-backup" data-sent="${sent}" data-older="${!latest}" data-id="${esc(id)}">
+          <span class="backup-caption">${title ? `<strong>${esc(title)}</strong>` : ''}
+            <time datetime="${esc(date.replace(' ', 'T'))}">${esc(date)}</time>
+            ${multipleDevices ? `<small>PS5 · ${esc(id.split('/')[0].slice(-4))}</small>` : ''}
+            ${sent ? `<small>${esc(T('Previously sent'))}</small>` : ''}</span>${ic('chevron-right', 1)}</button>`;
+      };
       const edit = f => `<button class="btn" data-act="saved-edit" data-id="${esc(f.id)}">${esc(slotLabel(f.name))} · ${esc(new Date(f.modified * 1000).toLocaleString())}</button>`;
       box.innerHTML = (backups.length ? backup(backups[0], true) : '') +
-        (backups.length > 1 ? `<details><summary>${esc(T('Earlier downloads'))}</summary><div class="row">${backups.slice(1).map(id => backup(id, false)).join('')}</div></details>` : '') +
+        (backups.length > 1 ? `<details><summary>${esc(T('Earlier downloads'))}</summary><div class="backup-list">${backups.slice(1).map(id => backup(id, false)).join('')}</div></details>` : '') +
         (files.length ? `<details ${backups.length ? '' : 'open'}><summary>${esc(T('Saved local edits'))}</summary><div class="row">${files.map(edit).join('')}</div></details>` : '') +
         (!files.length && !backups.length ? `<p class="note">${esc(T('No saves here yet. Download from your PS5 or import a backup below.'))}</p>` : '') +
         '<div data-backup-slots aria-live="polite"></div>';

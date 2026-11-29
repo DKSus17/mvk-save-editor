@@ -13,6 +13,7 @@ The whole app state, polled about once a second by the UI.
   "console": {"host": "192.168.1.20", "name": "PS5", "hostId": "AABBCCDDEEFF", "firmware": "14230000", "sameSubnet": true} | null,
   "paired": true,
   "network": {"ok": true, "proxy": false} | null,     // set after POST /api/network
+  "reuseSummary": {"localGroup": true, "sourceDate": "20261128-120000", "decrypted": 1, "total": 2},
   "hasSession": true,                                 // a save has been downloaded
   "readyToUpload": false,                             // edits are saved and waiting to be sent
   "slots": [{
@@ -152,7 +153,7 @@ slot 24 to 100; an armour part's fArmour goes up to its fMaxArmour, and fMaxArmo
 | `/api/discover` | none | Searches the network for PS5 consoles |
 | `/api/console` | `{"host": "192.168.1.20"}` | Selects a console |
 | `/api/pair` | none | Starts pairing (once per console) |
-| `/api/download` | none | Downloads, backs up and decrypts the GTA VI saves |
+| `/api/download` | optional `{"reuse": true}` | Downloads, backs up and decrypts the GTA VI saves |
 | `/api/choose-account` | `{"owner": "<account id>"}` | Answers the download's question when several PS5 accounts have a GTA VI save: while the job's stage is `choose_account`, `job.accounts` lists `{id, name, saves}` and only those ids are accepted |
 | `/api/stunt-edits` | `{"file": "…", "groups": ["jumps", "base", "bridges"]}` | The stat edits that mark those stunt types found and completed, for the page to add to `stats` |
 | `/api/preview` | `{"file": "…", "stats": [...], "completion": {...}, "guns": {...}}` | Works out the 100% checklist as it would be after these edits, without writing anything: `{"ok": true, "overall": {...}, "lines": [{key, value, of, percent, done}]}`, or `{"ok": false, "failed": [part names]}` naming the parts that fail on this save (`guns` among them) |
@@ -180,6 +181,15 @@ or `false`, bank only) also takes those Family Savings boxes and their money row
 so BuckMe's limit is the game's own again; with the same amount it changes nothing else. Errors come back as HTTP 409
 `{"error": "<code>", "detail": "…"}`. `/api/pair`, `/api/download`, `/api/patch` and `/api/upload` go through
 GarlicSaves and are refused with `not_signed_in` until Save Garage is signed in.
+
+### Download reuse
+
+A download fetches fresh images unless the client explicitly sends a boolean `reuse: true`.
+With this option, the source download date is returned in `reuseSummary.sourceDate`.
+Before sending, the editor tries to remove every prior download marker for the console. Reused sessions are never automatically restored.
+The versioned per-slot and signed-image caches live under the console data folder, with hashed account paths,
+private directories (0700 on POSIX), and a 512 MiB file budget per cache. Old caches may be removed while
+the application is closed. Original backups live separately.
 
 ### Download errors
 

@@ -597,6 +597,7 @@
           <li><strong>When this page asks, hold the PS5 power button for about one second, then let go. It beeps after you let go.</strong></li>
         </ol>
         <div class="row"><button class="btn primary" data-act="download" ${running() ? 'disabled' : ''}>${ic('download')}Download save</button></div>
+        <label><input type="checkbox" data-reuse-download>Reuse an earlier download if its timestamp and size match (may miss newer progress)</label>
         ${jobBox('download')}
       </div>`;
   }
@@ -640,6 +641,7 @@
       <div class="saves" role="group" aria-label="Choose a save">${sortedSlots(st).map(x => `
         <button class="save" data-act="slot" data-file="${esc(x.file)}" aria-pressed="${x.file === s.file}">
           <span class="k">${label(x)}</span><span class="t" data-no-i18n>${esc(missionName(x))}</span>${x.modified ? '<span class="m">Edited</span>' : ''}</button>`).join('')}</div>
+      ${st.reuseSummary ? `<p><span>${esc(T(st.reuseSummary.localGroup ? 'Reused the verified local download' : 'Received save images from the PS5'))}</span> ${esc((st.reuseSummary.sourceDate || '').replace(/^(....)(..)(..)-(..)(..)(..)$/, '$1-$2-$3 $4:$5:$6'))} · <span>Decrypted slots reused</span> ${st.reuseSummary.decrypted} / ${st.reuseSummary.total}</p>` : ''}
       ${(st.skipped || []).length ? `<div class="callout skipped"><div>Save Garage couldn’t read these saves, so they can’t be edited this time. They stay on the PS5 as they are, and you can edit the other saves as usual. Downloading again later may help.<ul class="skipped-list">${st.skipped.map(x => `
         <li><span>${label(x)}</span>: <span data-no-i18n>${esc(skippedName(x))}</span></li>`).join('')}</ul></div></div>` : ''}
       <div class="sections" role="tablist" aria-label="What to edit">${SECTIONS.map(([id, name, icon]) => `
@@ -2488,7 +2490,7 @@
     // pairing, downloading, saving edits and sending need the GarlicSaves sign-in: without it, the sign-in step comes first
     if (['pair', 'download', 'upload'].includes(a) && mustSignIn(S.state)) { goSignIn(SIGNIN_BACK[a]); return; }
     if (a === 'pair') { act('/api/pair'); return; }
-    if (a === 'download') { act('/api/download'); return; }
+    if (a === 'download') { act('/api/download', {reuse: main.querySelector('[data-reuse-download]')?.checked === true}); return; }
     if (a === 'choose-account') { act('/api/choose-account', {owner: b.dataset.owner}); return; }
     if (a === 'cancel') { act('/api/cancel'); return; }
     if (a === 'update-check') {

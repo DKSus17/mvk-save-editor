@@ -55,7 +55,7 @@
     choose_account: 'Choose the PS5 account', downloading: 'Downloading your save', decrypting: 'Decrypting your save', ready: 'Your save is ready to edit',
     patching: 'Applying your edits', encrypting: 'Encrypting the edited save', importing: 'Getting the save ready to send',
     ready_to_upload: 'Edits saved and ready to send', preparing: 'Preparing the transfer',
-    resigning: 'Signing the saves for the other account', resign_check: 'Checking the copy for the other account', waiting_console: 'Waiting for Data Transfer on the PS5',
+    resigning: 'Signing the saves for the other account', resign_check: 'Checking the copy for the other account', waiting_receipts: 'Waiting for the remaining files', waiting_console: 'Waiting for Data Transfer on the PS5',
     console_connected: 'PS5 connected. Keep this page open.', transferring: 'Sending your save', uploaded: 'Your save is back on the PS5', starting: 'Starting'};
   // GarlicSaves limits the jobs it takes from each sign-in's key: in a download's key requests (key_rate_limited) or in
   // decrypting and encrypting a save (garlic_rate_limited)
@@ -104,7 +104,7 @@
     save_bad_request: 'The edit didn’t match this save. Reload the page and try again.',
     no_change: 'Nothing changed. Edit a value first.',
     port_in_use: 'Ports 1004 to 1006 are already in use. Close any other save-transfer tool or another copy of Save Garage.',
-    upload_incomplete: 'Only part of the transfer was confirmed. Keep your local backup and retry the transfer.',
+    upload_incomplete: 'Only part of the save reached the PS5. Your backup is safe, so send it again.',
     upload_failed: 'Sending failed. Check the PS5 and the network, then try again.',
     download_failed: 'The download failed. Go back to the PS5 home screen and try again.',
     // the PS5 asked for IPv6 data, psutil couldn't be loaded and Windows' own adapter list couldn't be read (PR #18)
@@ -1992,8 +1992,8 @@
               <div class="row">${job.accounts.map(a => `<button class="btn primary" data-act="choose-account" data-owner="${esc(a.id)}">${ic('user')}<span data-no-i18n>${esc(a.name)}</span></button>`).join('')}</div>
               <div class="detail">These accounts each have a GTA VI save on this PS5.</div></div>` : ''}
             ${uploadNetworkHelp(job.hint)}
-            ${job.hint === 'upload_no_files_yet' ? '<div class="callout">The control connection closed before any file finished. If the PS5 is still transferring, wait. Otherwise retry Data Transfer.</div>' : ''}
-            ${['waiting_console', 'pair_waiting_console', 'connecting', 'key_retry', 'key_rate_wait', 'need_power', 'choose_account'].includes(job.stage) ? '<div class="row"><button class="link" data-act="cancel">Cancel</button></div>' : ''}
+            ${job.hint === 'upload_no_files_yet' ? '<div class="callout">The PS5 stopped before any file arrived. If it is still transferring, wait. Otherwise start Data Transfer again.</div>' : ''}
+            ${['waiting_receipts', 'waiting_console', 'pair_waiting_console', 'connecting', 'key_retry', 'key_rate_wait', 'need_power', 'choose_account'].includes(job.stage) ? '<div class="row"><button class="link" data-act="cancel">Cancel</button></div>' : ''}
             ${logBlock(job)}</div>`;
         } else if (job.status === 'error') {
           const code = job.error?.code || 'internal';
@@ -2026,7 +2026,7 @@
 
   // the stages a job goes through, using the job's own stage names: done, current, to come
   const STAGES = {pair: ['pair_waiting_console', 'pair_reading', 'paired'], download: ['connecting', 'need_power', 'reading_list', 'downloading', 'decrypting', 'ready'],
-    patch: ['patching', 'encrypting', 'importing', 'ready_to_upload'], upload: ['preparing', 'waiting_console', 'console_connected', 'transferring', 'uploaded']};
+    patch: ['patching', 'encrypting', 'importing', 'ready_to_upload'], upload: ['preparing', 'waiting_console', 'console_connected', 'transferring', 'waiting_receipts', 'uploaded']};
   const STAGE_AT = {key_retry: 'connecting', key_rate_wait: 'connecting', choose_account: 'reading_list', resigning: 'preparing', resign_check: 'preparing'};
   function stageList(job) {
     const list = STAGES[job.kind], at = list ? list.indexOf(STAGE_AT[job.stage] || job.stage) : -1;

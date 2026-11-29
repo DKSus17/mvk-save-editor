@@ -181,6 +181,10 @@ so BuckMe's limit is the game's own again; with the same amount it changes nothi
 `{"error": "<code>", "detail": "…"}`. `/api/pair`, `/api/download`, `/api/patch` and `/api/upload` go through
 GarlicSaves and are refused with `not_signed_in` until Save Garage is signed in.
 
+During send-back, `waiting_receipts` allows cancellation while the last file receipts arrive (120 seconds of inactivity).
+A close before any file arrives keeps the job waiting with the `upload_no_files_yet` hint.
+A partial or mismatched set of files fails with `upload_incomplete`.
+
 ### Download errors
 
 A download that fails ends with `job.status` `error` and `job.error` `{"code": "…", "detail": "…"}`, where `detail` is

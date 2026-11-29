@@ -1303,6 +1303,9 @@ def upload_network_hint(line):
             'platform': sys.platform}
 
 
+UPLOAD_RECEIPT_WAIT = 120
+
+
 def upload_lines(stream, deadline):
     """Read independent control/data notifications with a deadline only while draining a closed session."""
     events = queue.SimpleQueue()
@@ -1370,8 +1373,6 @@ def job_upload(target=None):
             continue
         if 'session ended' in low or 'connection ended' in low or 'traceback' in low or 'error' in low:
             refused_key_request(t0)             # a channel closed because GarlicSaves turned its key request down
-        if 'no ipv6 address on the network adapter' in low:
-            raise Fail('ipv6_needed', line)     # the PS5 asked for IPv6 data (issue #7) and this adapter has none
         if 'could not read windows network adapters' in low:
             raise Fail('adapter_query_failed', line)
         if 'psutil package is missing' in low:
@@ -1390,7 +1391,7 @@ def job_upload(target=None):
                 log('The console reconnected without opening the IPv6 data connection (TCP 1005).')
         if '[tcp] connection from' in low:
             # A new control connection starts a fresh attempt. Never pool receipts across attempts.
-            if files or finished or closed:
+            if (files or finished or closed) and not (finished and files == total):
                 completed.clear()
                 files, finished, closed = 0, False, False
                 with LOCK:
@@ -1401,7 +1402,7 @@ def job_upload(target=None):
         elif 'gfp5 id=' in low and ' path=' in low and files == 0:
             stage('transferring', hint=None)
         elif drain_until is not None and '[data] gfp5 chunk' in low:
-            drain_until = time.monotonic() + 120
+            drain_until = time.monotonic() + UPLOAD_RECEIPT_WAIT
         elif 'gfp5 file complete' in low:
             match = re.search(r'GFP5 file complete id=(\d+) bytes=(\d+) path=(.+)$', line)
             if not match:
@@ -1410,21 +1411,22 @@ def job_upload(target=None):
             if expected.get(key) != int(match[2]):
                 raise Fail('upload_incomplete')
             if key not in completed and drain_until is not None:
-                drain_until = time.monotonic() + 120
+                drain_until = time.monotonic() + UPLOAD_RECEIPT_WAIT
             completed.add(key)
             files = len(completed)
+            if files == 1 and not closed:
+                stage('transferring', hint=None)
             with LOCK:
-                if files == 1:
-                    JOB.update(stage='transferring', hint=None)
                 JOB['progress'] = {'files': files, 'total': total}
         elif 'response complete cmd=0xb3' in low:
             finished = True
         elif 'response complete cmd=0x94' in low:
             closed = True
-            if files or finished:
+            if files:
+                stage('waiting_receipts', hint=None)
                 # Data and control lines come from different threads. A late receipt or
                 # a new control connection can still arrive after this notification.
-                drain_until = time.monotonic() + 120
+                drain_until = time.monotonic() + UPLOAD_RECEIPT_WAIT
             else:
                 # A control-session close does not report what is on the destination console.
                 with LOCK:
@@ -1439,7 +1441,7 @@ def job_upload(target=None):
         if closed and finished and files == total:
             break
     if files and (files != total or not finished or not closed):
-        raise Fail('upload_incomplete', f'{files}/{total}')
+        raise Fail('upload_incomplete', '%d/%d' % (files, total))
     if not (closed and finished and files == total):
         refused_key_request(t0)
         raise Fail('upload_failed', 'process ended')

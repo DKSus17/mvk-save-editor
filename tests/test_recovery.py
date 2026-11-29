@@ -11,6 +11,20 @@ import app
 
 
 class RecoveryTests(unittest.TestCase):
+    def test_offline_picker_lists_complete_sessions_and_supported_slot_names(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(app, 'DATA', Path(folder)):
+            sessions = app.DATA / 'consoles/0123456789AB/sessions'
+            session = sessions / '20261125-175836'
+            (sessions / '20261126-120000/dec').mkdir(parents=True)
+            (session / 'orig').mkdir(parents=True)
+            for name in ('SARC0004', 'SARC12345', 'memory.dat'):
+                dirname = 'sdimg_sce_sdmemory' if name == 'memory.dat' else 'sdimg_SAVEDATA' + name
+                slot = session / 'dec' / dirname
+                slot.mkdir(parents=True)
+                (slot / name).touch()
+            self.assertEqual(app.offline_backups(), {'0123456789AB/20261125-175836': session})
+            self.assertEqual(app.backup_slots(session), {'SARC0004': '', 'memory.dat': ''})
+
     def test_reject_truncation_bad_sections_and_version(self):
         ids = (app.money.SEC_INV, app.money.SEC_STAT, app.money.SEC_LEDGER)
         offset = 16 + 20 * len(ids)

@@ -1290,7 +1290,7 @@ SESSION_FIELDS = ('session', 'slots', 'user', 'users', 'title', 'fileCount', 'se
                   'entryId', 'readyToUpload', 'skipped')
 
 
-def open_decrypted(filename, data):
+def open_decrypted(filename, data, subtitle=''):
     if not re.fullmatch(r'SARC[0-9]{4}|memory\.dat', filename):
         raise Fail('invalid_recovery_file')
     validate_recovery(data)
@@ -1303,10 +1303,38 @@ def open_decrypted(filename, data):
         folder.mkdir(parents=True)
         (folder / filename).write_bytes(data)
         slot = read_slot(name, folder, standalone=True)
+        if subtitle:
+            slot['subtitle'] = subtitle
         LOCAL_PREVIOUS.update({key: STATE.get(key) for key in SESSION_FIELDS})
         STATE.update(localEdit=True, session=str(dest), slots=[slot], user=None, users=[], title=None, fileCount=1,
                      selectionId=secrets.token_hex(12), entryId=None, readyToUpload=False, skipped=[])
         CACHE.clear()
+
+
+def offline_backups():
+    sessions = {}
+    for path in (DATA / 'consoles').glob('*/sessions/*'):
+        device = path.parent.parent.name
+        if (re.fullmatch(r'[0-9a-fA-F]{12}', device) and re.fullmatch(r'\d{8}-\d{6}', path.name)
+                and (path / 'dec').is_dir() and (path / 'orig').is_dir()):
+            sessions[device + '/' + path.name] = path
+    return sessions
+
+
+def backup_slots(session):
+    slots = {}
+    for folder in sorted((session / 'dec').glob('sdimg_*')):
+        if not re.fullmatch(r'sdimg_(?:SAVEDATASARC[0-9]{4}|sce_sdmemory)', folder.name):
+            continue
+        name = inner_name(folder.name)
+        if not (folder / name).is_file():
+            continue
+        try:
+            title = sfo_fields(folder / 'sce_sys/param.sfo').get('SUBTITLE', '')
+        except (OSError, ValueError, IndexError, struct.error):
+            title = ''
+        slots[name] = title if isinstance(title, str) else ''
+    return slots
 
 
 def local_edit_files():
@@ -1658,6 +1686,15 @@ class H(BaseHTTPRequestHandler):
                 if (not STATE.get('localEdit') or parse_qs(url.query).get('selectionId') != [STATE['selectionId']]):
                     return self._send(409, {'error': 'no_session'})
                 return self._send(200, raw=local_result(STATE['slots'][0]).read_bytes(), ctype='application/octet-stream')
+        if path == '/api/offline-backups':
+            backups = offline_backups()
+            query = parse_qs(url.query)
+            if 'backup' in query:
+                session = backups.get(query['backup'][0])
+                if session is None:
+                    return self._send(404, {'error': 'no_session'})
+                return self._send(200, {'slots': backup_slots(session)})
+            return self._send(200, {'backups': sorted(backups, key=lambda key: (key.split('/')[1], key), reverse=True)})
         if path == '/api/local-library':
             return self._send(200, {'files': local_edit_files()})
         if path == '/api/local-history':
@@ -1767,6 +1804,18 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, {'job': start_job('recover', lambda: job_recover(name, selection, data))})
             body = json.loads(self.rfile.read(n) or b'{}') if n else {}
             path = self.path.split('?')[0]
+            if path == '/api/open-backup-slot':
+                backup = body.get('backup')
+                session = offline_backups().get(backup) if isinstance(backup, str) else None
+                name = body.get('name')
+                slots = backup_slots(session) if session is not None else {}
+                if not isinstance(name, str) or name not in slots:
+                    raise Fail('no_session')
+                folder = 'sdimg_sce_sdmemory' if name == 'memory.dat' else 'sdimg_SAVEDATA' + name
+                with (session / 'dec' / folder / name).open('rb') as source:
+                    data = source.read(MAX_RECOVERY + 1)
+                open_decrypted(name, data, slots[name])
+                return self._send(200, public_state())
             if path == '/api/local-reopen':
                 entry = next((e for e in local_edit_files() if e['id'] == body.get('id')), None)
                 if not entry:

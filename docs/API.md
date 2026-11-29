@@ -181,10 +181,6 @@ so BuckMe's limit is the game's own again; with the same amount it changes nothi
 `{"error": "<code>", "detail": "…"}`. `/api/pair`, `/api/download`, `/api/patch` and `/api/upload` go through
 GarlicSaves and are refused with `not_signed_in` until Save Garage is signed in.
 
-During send-back, `waiting_receipts` allows cancellation while the last file receipts arrive (120 seconds of inactivity).
-A close before any file arrives keeps the job waiting with the `upload_no_files_yet` hint.
-A partial or mismatched set of files fails with `upload_incomplete`.
-
 ### Download errors
 
 A download that fails ends with `job.status` `error` and `job.error` `{"code": "…", "detail": "…"}`, where `detail` is
@@ -224,6 +220,17 @@ sets `job.hint` to `{"code": "local_ipv6", "adapter": "<adapter name, or empty>"
 The adapter's addresses come from psutil; on Windows, when psutil can't be loaded, from Windows itself (PowerShell's
 `Get-NetIPAddress`, pull request #18). Sending back ends with `adapter_query_failed` when that fails too, and with
 `tool_failed` when psutil is missing on another system.
+
+While sending back, `job.progress` counts the files the PS5 confirms, each checked against the upload's manifest
+(pull request #32): a confirmation that isn't one of its files, or with another size, ends the send with
+`upload_incomplete`, whose `detail` names the file (its name only, never the folders, which hold the PS5 user's ID) and
+the bytes that arrived against those sent. When the PS5 closes its side before every file is confirmed, the job waits
+for the rest at the stage `waiting_receipts` (part of "Sending your save" in the page's list of steps), which
+`/api/cancel` ends (with `upload_incomplete`). The 120 s wait restarts with each file or data chunk; when it runs out with files missing, the send
+ends with `upload_incomplete`, naming them. A new connection from the PS5 starts the count again, unless every file and
+the PS5's finish notification are in already; then nothing more is waited for. A close before any file arrived keeps
+the job waiting at `waiting_console` with `job.hint` `upload_no_files_yet` (unless a network hint above is showing); the
+next connection from the PS5, or a file arriving after all, clears it.
 
 `/api/upload` takes `{"to": "<user ID>"}` (one of `state.users`) to send the session's saves to another account on the same
 PS5. Every file of the save is re-signed for that account's PSN account ID (from the PS5's transfer data) with

@@ -2716,14 +2716,10 @@
     if (b.tagName === 'A') return;
     e.preventDefault();
     if (a === 'go') {
-      if (b.dataset.view === 'send') {
-        api('/api/state?verifyBackup=1').then(st => {
-          S.localError = null; S.manualView = 'send'; S.mainKey = '';
-          onState(st); main.focus({preventScroll: true});
-        }).catch(e => toast(ERR[e.code] || ERR.internal));
-        return;
-      }
       const v = b.dataset.view;
+      // Send back opens at once, and a full check of the backup follows (about a second for a whole download), which
+      // redraws it if the backup doesn't match; sending checks it again on the server anyway (pull request #34)
+      if (v === 'send') api('/api/state?verifyBackup=1').then(st => { if (S.manualView === 'send') onState(st); }).catch(() => {});
       if (SIDE.includes(v) && !SIDE.includes(S.manualView)) S.sideFrom = S.manualView;   // Credits and Help come back to this step
       S.localError = null; S.manualView = v === 'back' ? S.sideFrom || null : v; if (v !== 'signin') S.signinFor = null; S.mainKey = '';
       renderRoute(); renderMain(); renderSigninLeft(); renderJob(); renderPending();

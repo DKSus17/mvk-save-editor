@@ -106,6 +106,14 @@ a small bank, among them) and `likelyVaults` the 13 the default marks. `location
 delis and a kiosk (`writable` false: read only); the convenience stores' row of `types` counts fully hit kiosks
 (`kiosks`, `kiosksFullyHit`), as the game does, though a kiosk isn't one of the line's 72 stores.
 
+In `collectibles`, the `kenton` category reads the line's counter, `numcollected.collectiblesetscompleted` (`counter`,
+`counterRow`, and `counterMatches`: whether the KENTON percentage is what that counter gives), the 30 `treasures`
+(`found`, and `returned`: those the game marked returned to Kenton) and the N.S. del Ocio doubloons, and `soldDollars`
+(what Kenton paid). It stays read only: asking for it is refused with `not_offered`. The checklist's KENTON line now
+has this counter too. The `cards` category adds `turnedIn` and `turnedInSum` (cards the player turned in, the table's
+fifth column, `turnedInCounts`), `setsTurnedIn` and `soldDollars`; `tables.turnedIn` counts turned-in entries in the
+whole table. Turned-in entries are never changed, and the column is never written.
+
 `cheats` is GTA VI's 61 story-mode cheats (engine/cheatdata.py, the mapping from EizoVoid's GTA-VI-61-CheatCodes-Unlocker).
 `cheats.cheats` lists them in that order, each `{"name": "Drunk", "id": "1dbf68a3", "tracker": "731194da", "buttons":
 ["UP", "LEFT", "RIGHT", "UP", "UP", "LEFT", "RIGHT", "UP", "LEFT", "RIGHT"], "effect": "Instantly makes you and your

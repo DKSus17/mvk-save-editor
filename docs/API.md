@@ -88,6 +88,14 @@ Everything the Completion tab shows, one key per part: `stunts`, `compendium`, `
 `vehicles`, `collectibles` and `cheats`. A part a save can't show yet (an early save lacks some records) is `null`, and
 `errors` says why, so the other parts still work.
 
+In `activities2`, the shooting-range and race-challenge lines read the game's medal scale, `highestmedal` 0 none,
+1 passed, 2 bronze, 3 silver, 4 gold: each item has `medal` (the stored value), `medalName` and `gold`, and the line
+has `medals` (items per medal name, e.g. `{"gold": 42}`) and `belowGold` (items `full` would still raise to gold).
+Versions 1.36 and earlier wrote 3 as gold; those items now read as silver, `consistent` is `false` while the counter
+still counts them, and `full` raises them to 4 and the counters to their recount, without counting them twice. Each
+line's `confidence` is `verified`, `inferred` or `counter_only`; shooting ranges are `verified` (the values a genuinely
+completed save holds; scores aren't written) and race challenges stay `inferred`.
+
 `cheats` is GTA VI's 61 story-mode cheats (engine/cheatdata.py, the mapping from EizoVoid's GTA-VI-61-CheatCodes-Unlocker).
 `cheats.cheats` lists them in that order, each `{"name": "Drunk", "id": "1dbf68a3", "tracker": "731194da", "buttons":
 ["UP", "LEFT", "RIGHT", "UP", "UP", "LEFT", "RIGHT", "UP", "LEFT", "RIGHT"], "effect": "Instantly makes you and your

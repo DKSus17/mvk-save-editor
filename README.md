@@ -8,10 +8,16 @@
 
 > **Official releases come only from this repository's [Releases](../../releases) page,** and every one since 1.30.0 is
 > signed with Save Garage's release key. Copies and builds published anywhere else are not made or checked by NotHGM.
+> The website, [savegarage.dev](https://savegarage.dev), links only to those releases and shows
+> [how to check a download](https://savegarage.dev/safety#verify).
 
-Save Garage edits your **GTA VI story-mode save on PS5**: money, ammo and stats. It needs no jailbreak and installs
-nothing on the console. Your PS5 sends the save to your computer through its own Data Transfer feature, you edit it in
-your browser, and the PS5 takes it back the same way.
+Save Garage edits your **GTA VI story-mode save on PS5**: money, ammo and guns, stats, levels, the 100% checklist and
+more. It needs no jailbreak and installs nothing on the console. Your PS5 sends the save to your computer through its
+own Data Transfer feature, you edit it in your browser, and the PS5 takes it back the same way.
+
+**Website: [savegarage.dev](https://savegarage.dev)**, with the [step-by-step guide](https://savegarage.dev/guide),
+[answers to common questions](https://savegarage.dev/faq), [what's safe and how to check a
+download](https://savegarage.dev/safety) and the [changelog](https://savegarage.dev/changelog).
 
 <p align="center"><img src="assets/screens/editor-overview.png" alt="The Overview of a save: Lucia and Jason with their strength, cardio and focus levels as rings and the cash they carry, and the BuckMe bank card" width="88%"></p>
 
@@ -33,7 +39,8 @@ your browser, and the PS5 takes it back the same way.
 Every edit in the app carries one of those labels, so you always know how safe it is. Edits are always applied to
 your original save, and the original is backed up on your computer before anything changes.
 
-<p align="center"><img src="assets/screens/editor-money.png" alt="The Money tab: the bank up to what its own money boxes hold, with larger amounts as an experimental option" width="32%">&nbsp;<img src="assets/screens/editor-completion.png" alt="The Completion tab: the game's 100% checklist, from 67.51% to 89.81% after picking everything" width="32%">&nbsp;<img src="assets/screens/editor-guns.png" alt="The Ammo tab: picking guns Lucia doesn't have yet, with a picture of each" width="32%"></p>
+<p align="center"><img src="assets/screens/editor-money.png" alt="The Money tab: the BuckMe card, cash for Lucia and Jason, and the bank up to what its own money boxes hold" width="49%">&nbsp;<img src="assets/screens/editor-guns.png" alt="The Ammo tab: picking guns Lucia doesn't have yet, with a picture of each" width="49%"></p>
+<p align="center"><img src="assets/screens/editor-completion.png" alt="The Completion tab: the game's 100% checklist, from 67.51% to 89.81% after picking everything" width="49%">&nbsp;<img src="assets/screens/editor-world.png" alt="The World tab: Lucia's special meter, skills, and her strength, cardio and focus levels as rings with Lower and Raise" width="49%"></p>
 
 ## Before you start
 
@@ -44,6 +51,9 @@ your original save, and the original is backed up on your computer before anythi
   [Signing in to GarlicSaves](#signing-in-to-garlicsaves)).
 
 ## How to use it
+
+The same steps with pictures, and a fix for every error message, are in the
+[guide on savegarage.dev](https://savegarage.dev/guide).
 
 1. **Download and start Save Garage** from [Releases](../../releases/latest). Your browser opens the editor at
    `http://127.0.0.1:7283`. Keep the small Save Garage window open while you use it.
@@ -75,7 +85,7 @@ your original save, and the original is backed up on your computer before anythi
    Data and Game/App Settings, then Saved Data (PS5), then Console Storage, then Delete. Then click Send save to
    PS5 and on the PS5 open Data Transfer, pick **Save Garage** and choose Start Transfer.
 
-<p align="center"><img src="assets/screens/send-back.png" alt="The Send back step: what is being sent and every save that goes back" width="88%"></p>
+<p align="center"><img src="assets/screens/connect.png" alt="Step 1, Connect: find your PS5 on the home network, and what you can change" width="49%">&nbsp;<img src="assets/screens/send-back.png" alt="Step 6, Send back: what is being sent and every save that goes back" width="49%"></p>
 
 Start small: change a couple of things, send the save back and check it loads before you change more. If a save
 won't load, delete it on the PS5, click **Put the originals back** and send again.
@@ -191,6 +201,8 @@ backups or GarlicSaves sign-in.
 
 ## Related
 
+- [savegarage.dev](https://savegarage.dev): the website, with the step-by-step guide, the FAQ, safety and how
+  to check a download, and the changelog.
 - [GTA 6 hash database](https://github.com/NotHGM/gta6-hash-database): every name Save Garage has decoded (stats, items,
   vehicles, missions, save keys) with the evidence for each, plus 1.1 million GTA VI hashes from the community's name
   lists, as searchable text tables.
@@ -256,6 +268,9 @@ backups or GarlicSaves sign-in.
 - **Online play isn't affected.** Save Garage edits story-mode saves only.
 
 ## Troubleshooting
+
+More answers, named after the exact messages the app shows, are in the
+[guide's troubleshooting](https://savegarage.dev/guide#troubleshooting) and the [FAQ](https://savegarage.dev/faq).
 
 | Problem | Fix |
 |---|---|

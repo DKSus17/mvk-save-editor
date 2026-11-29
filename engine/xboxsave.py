@@ -623,7 +623,7 @@ def describe(h, raw_len=None):
     out = {'platform': PLATFORMS.get(h.version), 'version': h.version, 'kind': h.kind, 'slot': h.slot,
            'name': name_for(h.slot) if is_story(h) else None, 'title': h.title, 'time': h.time,
            'autosave': h.slot == AUTOSAVE_SLOT, 'percent': round(h.percent, 4) if math.isfinite(h.percent) else None,
-           'listParam': '%08x' % h.list_param, 'encrypted': bool(h.flags & ENCRYPTED),
+           'listParam': struct.pack('<I', h.list_param).hex(), 'encrypted': bool(h.flags & ENCRYPTED),
            'checksumOk': h.checksum_ok, 'story': is_story(h), 'packedSize': h.clear - HDR if h.clear > HDR else None,
            'size': h.decoded - HDR if h.decoded > HDR else None}
     try:

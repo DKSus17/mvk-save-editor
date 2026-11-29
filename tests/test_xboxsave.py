@@ -212,6 +212,8 @@ class Container(unittest.TestCase):
         d = X.detect(self.xbox)
         self.assertEqual((d['format'], d['platform'], d['slot'], d['name'], d['supported'], d['checksumOk']),
                          ('asav', 'xbox', 'SARC0003', 'SARC0003', True, True))
+        self.assertEqual(d['listParam'], X.ps5_menu_fields(X.parse_header(self.xbox))['SAVEDATA_LIST_PARAM'].hex())
+        self.assertEqual(d['listParam'], '30a41c00')                     # the bytes of 0x001ca430, as the file stores them
         self.assertEqual(X.detect(self.ps5)['platform'], 'ps5')
         wrapped = b'SLAYER1\0' + struct.pack('<II', 1, 8) + b'SARC0003' + struct.pack('<Q', len(self.ps5)) + self.ps5
         self.assertEqual(X.unwrap_slayer(wrapped), self.ps5)

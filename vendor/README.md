@@ -22,7 +22,8 @@ Changes made for Save Garage:
   (1.31.2, pull request #18).
 - `dt_source.py` (pull request #32): the `GFP5 file complete` line also names the file's path, so the app can check
   each file the PS5 confirms against the upload's manifest.
+- `dt_backend.py` (pull request #33): `download()` takes an optional `reuse_save` hook, which the download worker passes
+  only when reusing an earlier download is asked for. For each save entry it may name a verified earlier download of
+  it, whose files are used instead of the console's; otherwise the console supplies the files.
 - Modules this app doesn't use (`dt_export_zip.py`, `dt_ftp_server.py`, `dt_save_editor.py`) and the `local_worker`
   and `ncdt_oracle` folders for jailbroken consoles are not included.
-
-The optional `reuse_save` hook in `poc/dt_backend.py` lets the download worker use a verified local entry when explicitly requested; otherwise the console supplies the files.

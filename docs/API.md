@@ -13,7 +13,7 @@ The whole app state, polled about once a second by the UI.
   "console": {"host": "192.168.1.20", "name": "PS5", "hostId": "AABBCCDDEEFF", "firmware": "14230000", "sameSubnet": true} | null,
   "paired": true,
   "network": {"ok": true, "proxy": false} | null,     // set after POST /api/network
-  "reuseSummary": {"localGroup": true, "sourceDate": "20261128-120000", "decrypted": 1, "total": 2},
+  "reuseSummary": {"localGroup": true, "sourceDate": "20261128-120000", "decrypted": 1, "total": 2} | null,   // see Download reuse
   "hasSession": true,                                 // a save has been downloaded
   "readyToUpload": false,                             // edits are saved and waiting to be sent
   "slots": [{
@@ -190,6 +190,14 @@ Before sending, the editor tries to remove every prior download marker for the c
 The versioned per-slot and signed-image caches live under the console data folder, with hashed account paths,
 private directories (0700 on POSIX), and a 512 MiB file budget per cache. Old caches may be removed while
 the application is closed. Original backups live separately.
+
+`state.reuseSummary` says how the last download was made. `localGroup` is true when the whole download is an earlier
+one used again (only with `reuse: true`), and `sourceDate` is then that download's date (its folder name,
+`YYYYMMDD-HHMMSS` in this computer's time; `null` otherwise). `decrypted` counts the story saves, of the `total` in the
+download (the readable ones and those left out in `skipped`), whose decrypted copy came from the per-slot cache instead
+of a GarlicSaves decrypt. `reuseSummary` is `null` until a download, and after a restored session. A reuse goes by the
+dates and sizes in the PS5's transfer data, which a save sent to the PS5 from another computer, another data folder or
+an older Save Garage leaves as they were: it then picks the older copy, as the page says beside its switch.
 
 ### Download errors
 

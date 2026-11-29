@@ -168,7 +168,8 @@ RESTART = threading.Event()                                 # set by /api/update
 SRV = {'s': None}
 
 STATE = {'console': None, 'paired': False, 'session': None, 'user': None, 'entryId': None, 'title': None, 'fileCount': 0,
-         'slots': [], 'skipped': [], 'users': [], 'readyToUpload': False, 'network': None, 'reuseSummary': None}
+         'slots': [], 'skipped': [], 'users': [], 'readyToUpload': False, 'network': None, 'reuseSummary': None,
+         'platform': None}
 JOB = {'id': 0, 'kind': None, 'status': 'idle', 'stage': None, 'needPower': False, 'progress': None, 'error': None, 'hint': None, 'accounts': None,
        'wait': None, 'log': []}
 CHOICE = {'event': threading.Event(), 'owner': None}      # the PS5 account picked on the download page
@@ -1444,10 +1445,14 @@ def job_patch(slot_file, edits):
 
 LOCAL_PREVIOUS = {}
 SESSION_FIELDS = ('session', 'slots', 'user', 'users', 'title', 'fileCount', 'selectionId',
-                  'entryId', 'readyToUpload', 'skipped', 'reuseSummary')
+                  'entryId', 'readyToUpload', 'skipped', 'reuseSummary', 'platform')
 
 
-def open_decrypted(filename, data, subtitle=''):
+def open_decrypted(filename, data, subtitle='', platform=None):
+    """Open a decrypted save on its own (localEdit). platform, for a save that came from another platform or with its
+    container (docs/API.md, "Saves from other platforms"): {'info': what state.platform shows, 'container': the ASAV it
+    came in or None, 'base': the profile zip it came from or None}; kept in the session's platform/ folder, so the
+    edited save can go back the way it came."""
     if not re.fullmatch(r'SARC[0-9]{4}|memory\.dat', filename):
         raise Fail('invalid_recovery_file')
     validate_recovery(data)
@@ -1462,9 +1467,11 @@ def open_decrypted(filename, data, subtitle=''):
         slot = read_slot(name, folder, standalone=True)
         if subtitle:
             slot['subtitle'] = subtitle
+        public = platform_keep(dest, filename, data, platform) if platform else None
         LOCAL_PREVIOUS.update({key: STATE.get(key) for key in SESSION_FIELDS})
         STATE.update(localEdit=True, session=str(dest), slots=[slot], user=None, users=[], title=None, fileCount=1,
-                     selectionId=secrets.token_hex(12), entryId=None, readyToUpload=False, skipped=[], reuseSummary=None)
+                     selectionId=secrets.token_hex(12), entryId=None, readyToUpload=False, skipped=[], reuseSummary=None,
+                     platform=public)
         CACHE.clear()
 
 
@@ -1757,6 +1764,9 @@ def job_recover(name, selection_id, data):
     if len(data) > (sess / 'orig' / name).stat().st_size:
         raise Fail('invalid_recovery_file')
     validate_recovery(data, slot_bytes(slot))
+    if slot['file'] == savedit.AUTOSAVE_FILE and len(data) > savedit.AUTOSAVE_MAX:
+        # as job_patch: the Autosave goes back into a fixed 2 MiB chives.dat (a save from another platform can be bigger)
+        raise Fail('save_autosave_too_big', '%d bytes, at most %d' % (len(data), savedit.AUTOSAVE_MAX))
     if not backup_ready(sess, owner, title, entry_id):
         raise Fail('incomplete_backup')
     if not slot.get('modified') and data == slot_bytes(slot):
@@ -2261,6 +2271,321 @@ def xbox_zip(data):
     return buf.getvalue(), '%s-xbox.zip' % h.slot
 
 
+# ---------------- Saves from other platforms: Xbox Series, VIctory and Whiplash. EXPERIMENTAL, not tested there yet ----
+# (docs/API.md, "Saves from other platforms"). engine/platforms.py finds the save in what the player has (a file, a slot
+# folder, a profile zip, a backup) and writes an edited save back the way each platform takes it. The /api/platform/
+# endpoints answer this computer only, as /api/xbox/ does; uploads and exports stay in the data folder's platform/
+# folder, the newest PLATFORM_KEEP of each. Nothing is written to a game's own folders, and nothing goes anywhere.
+import platforms
+
+PLATFORM_KEEP = 12
+PLATFORM_TARGETS = ('xbox', 'victory', 'whiplash', 'ps5-file')
+PLATFORM_MODES = {'xbox': ('blobs',), 'victory': ('profile', 'alone', 'folder'), 'whiplash': ('backup', 'folder'),
+                  'ps5-file': ('file',)}
+PLATFORM_NAMES = {'ps5': 'PS5', 'xbox': 'Xbox Series', 'victory': 'VIctory', 'whiplash': 'Whiplash'}
+PLATFORM_README = {
+    'victory': '''GTA VI story save for VIctory, made by Save Garage {version}: {what}.
+
+EXPERIMENTAL: NOT TESTED ON VICTORY YET. Keep the zip VIctory makes of your saves before an import.
+
+1. Put this zip in the Saves folder beside game_scarlett_master.exe (where F1 > EXPORT SAVE puts its zips).
+2. In the game, press F1 > IMPORT SAVE and pick this zip.
+3. Restart the game. VIctory puts the import in place at the start, after zipping your old saves into the Saves folder
+   ("backup before import ...").
+4. Load the save from Load Game.
+
+{keeps}
+''',
+    'victory-folder': '''GTA VI story save, made by Save Garage {version}: {what}.
+
+EXPERIMENTAL: NOT TESTED ON VICTORY OR WHIPLASH YET. Keep a copy of your saves folder first.
+
+The zip holds one slot's folder, {folder}, with a newer version (v{n}) than the
+one you have. With the game closed, copy the 7952987A folder in this zip into the game's data folder (the one that holds
+7952987A), and let it merge with the folders there or replace that slot's folder. The game reads the newest version.
+''',
+    'whiplash': '''GTA VI story save for Whiplash, made by Save Garage {version}: {what}.
+
+EXPERIMENTAL: NOT TESTED ON WHIPLASH YET.
+
+This is your backup of the game's 7952987A folder with that one save changed: {keeps}
+1. Close the game.
+2. In the game's data folder, rename the 7952987A folder (to 7952987A-before, for example), so you keep it.
+3. Put the 7952987A folder from this zip in its place.
+4. Start the game and load the save. To go back, delete the new folder and give the old one its name again.
+
+A build with VIctory's F1 > IMPORT SAVE can import this zip instead: put it in the Saves folder beside the game.
+''',
+    'xbox': '''GTA VI story save in the Xbox Series format, made by Save Garage {version}: {what}.
+
+EXPERIMENTAL: NOT TESTED ON AN XBOX.
+
+{slot}/Save Game Data      the save: the game's ASAV container, version 2 (Xbox)
+{slot}/Save Game Header    the 296-byte header the game keeps next to it
+
+On an Xbox the game keeps these two blobs in a connected-storage container named {slot}. There is no known way yet to
+copy a save to or from a retail Xbox Series console, so this is for tools that can, now or later.
+'''}
+
+
+def platform_dir():
+    return DATA / 'platform'
+
+
+def platform_prune(root, keep=PLATFORM_KEEP):
+    kept = sorted((p for p in root.glob('*') if XBOX_ID_RE.fullmatch(p.name)), key=lambda p: p.stat().st_mtime, reverse=True)
+    for p in kept[keep:]:
+        shutil.rmtree(p, ignore_errors=True)
+
+
+def platform_status():
+    return dict(xbox_status(), maxUpload=platforms.MAX_UPLOAD, platforms=list(platforms.PLATFORMS), targets=list(PLATFORM_TARGETS))
+
+
+def platform_store(name, data):
+    """Keep an upload (a file or a zip) and say what it is (platforms.inspect: no key needed)."""
+    name = str(name or '')[-200:]
+    info = platforms.inspect(name, data)
+    root = platform_dir() / 'uploads'
+    uid = secrets.token_hex(12)
+    d = root / uid
+    d.mkdir(parents=True)
+    (d / 'upload.bin').write_bytes(data)
+    public = dict(info, id=uid, fileName=name.replace('\\', '/').rsplit('/', 1)[-1], created=int(time.time()))
+    (d / 'info.json').write_text(json.dumps(public), 'utf-8')
+    platform_prune(root)
+    return public
+
+
+def platform_upload(uid):
+    d = platform_dir() / 'uploads' / str(uid)
+    if not isinstance(uid, str) or not XBOX_ID_RE.fullmatch(uid) or not (d / 'info.json').is_file():
+        raise Fail('platform_no_upload')
+    info = json.loads((d / 'info.json').read_text('utf-8'))
+    return (d / 'upload.bin').read_bytes(), info
+
+
+def platform_public(got, info, base=None):
+    """What state.platform shows of a save opened from another platform (docs/API.md)."""
+    out = {'source': got['platform'], 'platforms': got['platforms'], 'kind': got['kind'], 'slot': got['slot'],
+           'name': got['name'], 'title': got.get('title'), 'container': got.get('container') is not None,
+           'fileName': info.get('fileName'), 'experimental': True, 'tested': False, 'base': None}
+    if base is not None:
+        out['base'] = {'kind': info.get('kind'), 'profile': info.get('profile'),
+                       'saves': [{k: s.get(k) for k in ('slot', 'name', 'title', 'percent', 'supported')} for s in info.get('saves', [])]}
+    return out
+
+
+def platform_keep(dest, filename, jsav, platform):
+    """Keep what a save opened with platform info needs to go back: its container and profile, in dest/platform/."""
+    d = dest / 'platform'
+    d.mkdir()
+    if platform.get('container'):
+        (d / 'container.asav').write_bytes(platform['container'])
+    if platform.get('base'):
+        (d / 'base.zip').write_bytes(platform['base'])
+    # the save the container holds: the one opened now, or, for a save edited earlier and opened again, the one it was
+    # opened from first (an export of the edited save must never fall back on the container's 1-to-1 copy)
+    sha = platform['containerSha256'] if 'containerSha256' in platform else \
+        hashlib.sha256(jsav).hexdigest() if platform.get('container') else None
+    info = dict(platform['info'], jsavSha256=sha)
+    (d / 'info.json').write_text(json.dumps(info), 'utf-8')
+    return {k: v for k, v in info.items() if k != 'jsavSha256'}
+
+
+def platform_reload(folder):
+    """The platform info of a save edited on this computer, to open it again with it (local-reopen)."""
+    d = folder / 'platform'
+    try:
+        info = json.loads((d / 'info.json').read_text('utf-8'))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(info, dict):
+        return None
+    container = (d / 'container.asav').read_bytes() if (d / 'container.asav').is_file() else None
+    base = (d / 'base.zip').read_bytes() if (d / 'base.zip').is_file() else None
+    sha = info.pop('jsavSha256', None)
+    return {'info': info, 'container': container, 'base': base, 'containerSha256': sha}
+
+
+def platform_from_backup(folder, name, data, subtitle):
+    """A PS5 save opened on its own from a download on this computer keeps the game's own container (chives.dat),
+    so it can go to another platform 1 to 1."""
+    try:
+        container = xboxsave.unwrap_slayer((folder / 'chives.dat').read_bytes())
+        if container is None:
+            return None
+        h = xboxsave.parse_header(container)
+    except (OSError, xboxsave.XboxSaveError):
+        return None
+    got = {'platform': 'ps5', 'platforms': ['ps5'], 'kind': 'download', 'slot': h.slot, 'name': name, 'title': subtitle,
+           'container': container}
+    return {'info': platform_public(got, {'fileName': name}), 'container': container, 'base': None}
+
+
+def platform_open(uid, save_id):
+    """Open one save of an upload in the editor, as a local file with its platform."""
+    if JOB['status'] == 'running' or STATE.get('localEdit'):
+        raise Fail('busy')                          # a file open on its own is closed first, as for every local file
+    data, info = platform_upload(uid)
+    got = platforms.extract(info.get('fileName') or '', data, save_id, xbox_keys())
+    base = data if got.get('profile') is not None else None
+    public = platform_public(got, info, base)
+    open_decrypted(got['name'], got['jsav'], got.get('title') or '', {'info': public, 'container': got.get('container'), 'base': base})
+
+
+def platform_source(body):
+    """The save an export starts from: the file open on its own, or a save of the PS5 download (body['file'])."""
+    if STATE.get('localEdit'):
+        if body.get('selectionId') != STATE.get('selectionId'):
+            raise Fail('selection_changed')
+        sl = STATE['slots'][0]
+        sess = Path(STATE['session'])
+        kept = platform_reload(sess) or {}
+        info = kept.get('info') or {}
+        jsav = local_result(sl).read_bytes()
+        slot = info.get('slot') or (xboxsave.AUTOSAVE_SLOT if sl['inner'] == 'memory.dat' else sl['inner'])
+        return {'jsav': jsav, 'slot': slot, 'title': info.get('title') or sl.get('subtitle') or '', 'container': kept.get('container'),
+                'containerSha256': kept.get('containerSha256'), 'base': kept.get('base'), 'source': info.get('source') or 'ps5',
+                'name': sl['inner']}
+    if JOB['status'] == 'running':
+        raise Fail('busy')
+    sl = slot_by_file(body.get('file') or '') if STATE['session'] else None
+    if not sl:
+        raise Fail('no_slot')
+    original = slot_bytes(sl)
+    edited = Path(STATE['session']) / 'mod' / Path(sl['dir']).name / sl['inner']
+    jsav = edited.read_bytes() if sl.get('modified') and edited.is_file() else original
+    container = None
+    try:
+        container = xboxsave.unwrap_slayer((Path(sl['dir']) / 'chives.dat').read_bytes())
+    except OSError:
+        pass
+    slot = xboxsave.AUTOSAVE_SLOT if sl['inner'] == 'memory.dat' else sl['inner']
+    return {'jsav': jsav, 'slot': slot, 'title': sl.get('subtitle') or '', 'container': container,
+            'containerSha256': hashlib.sha256(original).hexdigest() if container else None, 'base': None, 'source': 'ps5',
+            'name': sl['inner']}
+
+
+def platform_base(body, src):
+    """The profile an export writes into: an upload the page names (body['base']), the one the save came from
+    ('source', the default), or none ('none')."""
+    b = body.get('base', 'source')
+    if b == 'none':
+        return None, None
+    if b == 'source' or b is None:
+        data = src.get('base')
+        if data is None:
+            return None, None
+    else:
+        data, info = platform_upload(b)
+        if info.get('kind') not in ('profile', 'backup'):
+            raise Fail('platform_not_a_profile')
+    z, members = platforms.zip_members(data)
+    return platforms.read_profile(z, members), data
+
+
+def platform_percent(jsav):
+    """The 100% checklist figure of a save, for a header made from nothing."""
+    try:
+        import checklist
+        o = checklist.read(jsav, items=False)['overall']
+        v = o.get('stored') if o.get('stored') is not None else o.get('computed')
+        return float(v) if v is not None else 0.0
+    except Exception:
+        return 0.0
+
+
+def platform_export(body):
+    """Write the save for a platform (docs/API.md): the file kept in the data folder's platform/exports/, and what the
+    page shows about it."""
+    target = body.get('target')
+    if target not in PLATFORM_TARGETS:
+        raise Fail('bad_request')
+    mode = body.get('mode') or None
+    if mode is not None and mode not in PLATFORM_MODES[target]:
+        raise Fail('bad_request')
+    src = platform_source(body)
+    dest = body.get('slot') or src['slot']
+    if not isinstance(dest, str) or not platforms.STORY_RE.fullmatch(dest):
+        raise Fail('platform_bad_slot')
+    jsav = src['jsav']
+    if target == 'ps5-file':
+        data, name = jsav, xboxsave.name_for(dest)
+        summary = {'how': 'file'}
+    else:
+        keys = xbox_keys()
+        if keys is None:
+            raise Fail('xbox_keys_missing')
+        profile, _ = platform_base(body, src) if target in ('victory', 'whiplash') else (None, None)
+        if mode is None:
+            mode = {'xbox': 'blobs', 'victory': 'profile' if profile is not None else None,
+                    'whiplash': 'backup' if profile is not None else 'folder'}[target]
+            if mode is None:
+                raise Fail('platform_need_profile')
+        if mode in ('profile', 'backup') and profile is None:
+            raise Fail('platform_need_profile')
+        container = src.get('container')
+        unchanged = container is not None and src.get('containerSha256') == hashlib.sha256(jsav).hexdigest()
+        template = None
+        if container is None and profile is not None:
+            found = next((s for s in platforms.profile_saves(profile) if s['slot'] == dest and s['asav']), None)
+            template = found['asav'] if found else None
+        asav = platforms.make_asav(jsav, keys, dest, xboxsave.XBOX, container=container, original=jsav if unchanged else None,
+                                   template=template, title=src['title'],
+                                   percent=platform_percent(jsav) if container is None and template is None else None)
+        h = xboxsave.parse_header(asav)
+        what = '%s, "%s"' % (dest, h.title)
+        if target == 'xbox':
+            data, summary = platforms.xbox_zip(asav, dest, jsav, keys, PLATFORM_README['xbox'].format(version=VERSION, what=what, slot=dest))
+            name = '%s-xbox.zip' % dest
+        elif mode == 'folder':
+            folder = platforms.TITLE_ID + '/' + platforms.SAVES + platforms.container_folder(dest)
+            readme = PLATFORM_README['victory-folder'].format(version=VERSION, what=what, folder=folder,
+                                                               n=platforms.folder_version(profile, dest))
+            data, summary = platforms.slot_folder_zip(asav, dest, jsav, keys, profile, readme)
+            name = 'Save Garage - %s folder.zip' % dest
+        elif target == 'victory':
+            keeps = ('It keeps your other saves and your VIctory profile as they were in the zip you gave Save Garage.'
+                     if mode == 'profile' else
+                     'It holds only this save: VIctory replaces all your saves with it, and makes a new profile.')
+            readme = PLATFORM_README['victory'].format(version=VERSION, what=what, keeps=keeps)
+            data, summary = platforms.victory_import(asav, dest, jsav, keys, profile if mode == 'profile' else None, readme)
+            name = 'Save Garage - %s for VIctory.zip' % dest
+        else:
+            readme = PLATFORM_README['whiplash'].format(version=VERSION, what=what,
+                                                         keeps='every other save, your profile and storage stay as they were in it.')
+            data, summary = platforms.whiplash_backup(asav, dest, jsav, keys, profile, readme)
+            name = 'Save Garage - %s for Whiplash.zip' % dest
+        summary.update(title=h.title, header='container' if container is not None else 'template' if template is not None else 'made',
+                       unchanged=unchanged and dest == src['slot'])
+    root = platform_dir() / 'exports'
+    eid = secrets.token_hex(12)
+    d = root / eid
+    d.mkdir(parents=True)
+    (d / 'file').write_bytes(data)
+    out = {'id': eid, 'name': name, 'size': len(data), 'target': target, 'mode': mode, 'slot': dest, 'from': src['slot'],
+           'source': src['source'], 'summary': summary, 'experimental': True, 'tested': False, 'created': int(time.time())}
+    (d / 'info.json').write_text(json.dumps(out), 'utf-8')
+    platform_prune(root)
+    return out
+
+
+def platform_download(eid):
+    d = platform_dir() / 'exports' / str(eid)
+    if not isinstance(eid, str) or not XBOX_ID_RE.fullmatch(eid) or not (d / 'info.json').is_file():
+        raise Fail('platform_no_export')
+    info = json.loads((d / 'info.json').read_text('utf-8'))
+    return (d / 'file').read_bytes(), info
+
+
+def content_disposition(name):
+    """attachment, with an ASCII name and the exact one in RFC 5987 form."""
+    from urllib.parse import quote
+    plain = re.sub(r'[^A-Za-z0-9 ._()-]', '_', name) or 'save'
+    return 'attachment; filename="%s"; filename*=UTF-8\'\'%s' % (plain, quote(name))
+
+
 class H(BaseHTTPRequestHandler):
     server_version = "SaveGarage"
 
@@ -2282,6 +2607,14 @@ class H(BaseHTTPRequestHandler):
         if len(data) != n:
             raise Fail('xbox_bad_upload', 'the upload ended early')
         return data
+
+    def _json_body(self, n):
+        if not 0 < n <= 65536:
+            raise Fail('bad_request')
+        body = json.loads(self.rfile.read(n) or b'{}')
+        if not isinstance(body, dict):
+            raise Fail('bad_request')
+        return body
 
     def _xbox(self, method, url, n=0):
         """The /api/xbox/ endpoints (docs/API.md, "Xbox saves"). This computer only, whatever SAVEGARAGE_ALLOW says."""
@@ -2316,6 +2649,20 @@ class H(BaseHTTPRequestHandler):
                 z, name = xbox_zip(data)
                 return self._send(200, raw=z, ctype='application/zip',
                                   headers={'Content-Disposition': 'attachment; filename="%s"' % name})
+            if method == 'GET' and path == '/api/platform/status':
+                return self._send(200, platform_status())
+            if method == 'POST' and path == '/api/platform/inspect':     # what a file or zip is, kept for open and export
+                return self._send(200, platform_store((q.get('name') or [''])[0], self._octets(n, limit=platforms.MAX_UPLOAD)))
+            if method == 'POST' and path == '/api/platform/open':        # one save of an upload, in the editor
+                body = self._json_body(n)
+                platform_open(body.get('id'), body.get('save'))
+                return self._send(200, public_state())
+            if method == 'POST' and path == '/api/platform/export':      # the save written for a platform
+                return self._send(200, platform_export(self._json_body(n)))
+            if method == 'GET' and path == '/api/platform/download':
+                data, info = platform_download((q.get('id') or [''])[0])
+                return self._send(200, raw=data, ctype='application/zip' if info['name'].endswith('.zip') else 'application/octet-stream',
+                                  headers={'Content-Disposition': content_disposition(info['name'])})
             if method == 'POST' and path == '/api/xbox/keys':
                 if self.headers.get_content_type() == 'application/octet-stream':
                     xbox_install_keys(self._octets(n, limit=xboxsave.MAX_KEY_FILE))
@@ -2363,7 +2710,7 @@ class H(BaseHTTPRequestHandler):
             return self._send(403, {'error': 'forbidden'})
         url = urlsplit(self.path)
         path = url.path
-        if path.startswith('/api/xbox/'):
+        if path.startswith(('/api/xbox/', '/api/platform/')):
             return self._xbox('GET', url)
         if path == '/api/local-file':
             with LOCK:
@@ -2483,7 +2830,7 @@ class H(BaseHTTPRequestHandler):
             return self._send(403, {'error': 'forbidden'})
         try:
             n = int(self.headers.get('Content-Length') or 0)
-            if urlsplit(self.path).path.startswith('/api/xbox/'):
+            if urlsplit(self.path).path.startswith(('/api/xbox/', '/api/platform/')):
                 return self._xbox('POST', urlsplit(self.path), n)
             if urlsplit(self.path).path == '/api/local-open':
                 if self.headers.get_content_type() != 'application/octet-stream' or not 0 < n <= MAX_RECOVERY:
@@ -2529,7 +2876,7 @@ class H(BaseHTTPRequestHandler):
                 folder = 'sdimg_sce_sdmemory' if name == 'memory.dat' else 'sdimg_SAVEDATA' + name
                 with (session / 'dec' / folder / name).open('rb') as source:
                     data = source.read(MAX_RECOVERY + 1)
-                open_decrypted(name, data, slots[name])
+                open_decrypted(name, data, slots[name], platform_from_backup(session / 'dec' / folder, name, data, slots[name]))
                 return self._send(200, public_state())
             if path == '/api/local-reopen':
                 entry = next((e for e in local_edit_files() if e['id'] == body.get('id')), None)
@@ -2538,7 +2885,8 @@ class H(BaseHTTPRequestHandler):
                 saved = DATA / 'decrypted-edits' / entry['id'] / 'edited' / entry['name']
                 if not 0 < saved.stat().st_size <= MAX_RECOVERY:
                     raise Fail('invalid_recovery_file')
-                open_decrypted(entry['name'], saved.read_bytes())
+                kept = platform_reload(DATA / 'decrypted-edits' / entry['id'])
+                open_decrypted(entry['name'], saved.read_bytes(), (kept or {}).get('info', {}).get('title') or '', kept)
                 return self._send(200, public_state())
             if path == '/api/open-history':
                 name = body.get('session')

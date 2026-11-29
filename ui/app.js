@@ -847,6 +847,8 @@
   // The bank goes up to what its own money boxes hold (max), which shops spend from. Past them it can take extra $85,000
   // stacks (maxStacks), but only when the user ticks the experimental option: a player couldn't spend them (issue #8),
   // and with thousands of them the game nearly froze whenever it paid (issue #21), so at most stackCap count.
+  // BuckMe's tier, from the highest of the bank's own boxes the save has (money.scan's tier)
+  const TIER = {standard: 'BuckMe tier: Standard', silver: 'BuckMe tier: Silver', gold: 'BuckMe tier: Gold', black: 'BuckMe tier: Black'};
   function panelMoney(s) {
     const items = (s.items || []).filter(x => x.kind !== 'other');
     const name = x => ({bank: 'Bank account', savings: 'Family Savings', cash: 'Cash, ' + (x.inv === 0 ? 'Lucia' : 'Jason')})[x.kind];
@@ -860,7 +862,7 @@
                           ? `BuckMe shows $${nf.format(x.value)}, but $${nf.format(x.stuck)} of it sits in Family Savings boxes that an older version of Save Garage put under the bank, and the game can’t spend it. Moving it puts as much as fits, up to $${nf.format(x.max)}, in the bank’s own money boxes.`
                           : over(x)
                           ? `$${nf.format(x.value - x.max)} of the $${nf.format(x.value)} in the bank sits in extra stacks the game may not let you spend. Setting the bank to $${nf.format(x.max)} or less keeps everything spendable.`
-                            + (x.stacks > (x.stackCap ?? 100) ? ' This many stacks can make the game nearly freeze when it pays.' : '')
+                            + ((x.stacks || 0) + (x.extraRows || 0) > (x.stackCap ?? 100) ? ' This many stacks can make the game nearly freeze when it pays.' : '')
                           : `Up to $${nf.format(x.max)}: what the bank’s own money boxes hold at this point in the story. Shops can spend all of it. The limit grows as the story goes on.`,
                         savings: `Up to $${nf.format(x.max)}.`, cash: `Up to $${nf.format(x.max)}, the size of the wallet.`})[x.kind];
     const stacksOpt = (x, key, on) => `<div class="stacks-opt">
@@ -872,7 +874,7 @@
     const rows = items.map(x => {
         const key = `${x.inv}:${x.idx}`, exp = x.kind === 'bank' && x.maxStacks > x.max, on = exp && stacksOn(s.file, key), lim = on ? x.maxStacks : x.max;
         return `
-        <div class="field${x.kind === 'cash' ? ' cashfield' : ''}" style="--tube: var(--sg-tube-${x.inv === 0 ? 'lucia' : 'jason'})"><div class="name">${who(x)}${esc(name(x))}<span class="help${over(x) || extra(x) ? ' warn' : ''}">${esc(help(x) + fixNote(x))}</span></div>
+        <div class="field${x.kind === 'cash' ? ' cashfield' : ''}" style="--tube: var(--sg-tube-${x.inv === 0 ? 'lucia' : 'jason'})"><div class="name">${who(x)}${esc(name(x))}${x.kind === 'bank' && TIER[x.tier] ? `<span class="tier">${TIER[x.tier]}</span>` : ''}<span class="help${over(x) || extra(x) ? ' warn' : ''}">${esc(help(x) + fixNote(x))}</span></div>
           <div class="inputs">${cell({kind: 'money', key, label: 'Amount in dollars', value: x.value, display: String(x.value), unit: 'money', type: 'int', max: lim, wide: true, money: true,
             attrs: `data-inv="${x.inv}" data-idx="${x.idx}" data-label="${esc(name(x))}"`, extra: `<button class="btn small quiet" data-act="fill" data-to="${lim}">Max</button>`
               + (x.stuck > 0 ? ` <button class="btn small primary" data-act="unstick" data-inv="${x.inv}" data-idx="${x.idx}" data-value="${x.value}" data-to="${Math.min(x.value, x.max)}">Make it spendable</button>` : '')
@@ -1747,6 +1749,11 @@
     }), ...gives.map(pid => ({label: `Property given: ${prop(pid)}`, value: '', newValue: 'owned'}))];
   }
 
+  // what a value in All stats or Save data stands for: a game name (left as it is), or one of Save Garage's own words,
+  // which are translated: "Kenton treasure" (hashnames.py names those keys by what they are)
+  const OWN_MEANS = new Set(['Kenton treasure']);
+  const meansTag = m => `<small class="${OWN_MEANS.has(m.text) ? 'means-own' : 'means'}">${esc(m.kind)}: ${esc(m.text)}</small>`;
+
   // ---- featured stats
   function panelStats(s, d) {
     const unitOf = f => ({percent: ['percent', 'float', 0.01, '%'], ms: ['ms', null, 0.01, 'hours'], distance: ['distance', 'float', 0.01, 'km'],
@@ -1836,7 +1843,7 @@
       else if (x.type === 'bool') input = `<label class="toggle"><input type="checkbox" ${attrs} data-type="bool" data-unit="flag" data-orig="${x.v ? 1 : 0}" ${(dr ? dr.newValue : x.v) ? 'checked' : ''}><span class="track" aria-hidden="true"></span> ${(dr ? dr.newValue : x.v) ? 'true' : 'false'}</label>`;
       else input = `<input type="number" ${attrs} data-type="${x.type === 'float' ? 'float' : 'int'}" data-unit="${x.type === 'float' ? 'raw-float' : 'count'}" min="0" max="${capOf(x)}" step="${x.type === 'float' ? 'any' : 1}"
         data-init="${esc(String(x.v))}" data-orig="${esc(JSON.stringify(x.v))}" value="${esc(String(dr ? dr.newValue : x.v))}" aria-labelledby="${lid}">`;
-      return `<tr class="${dr ? 'changed' : ''}"><td class="key${x.meaning && !x.game ? ' described' : ''}"><span id="${lid}">${esc(x.game || x.name)}</span><small>${x.game ? esc(x.name) + ', ' : x.qlab ? esc(x.qlab) + ', ' : ''}${x.meaning && !x.game ? 'real name unknown, described from how it behaves in saves, ' : ''}#${x.b}${x.q ? ' / #' + x.q : ''}</small></td><td>${esc(x.owner)}</td><td>${esc(x.type)}${x.type === 'bool' ? '' : `<small>up to ${esc(compact.format(capOf(x)))}</small>`}</td><td>${input}${x.means ? `<small class="means">${esc(x.means.kind)}: ${esc(x.means.text)}</small>` : ''}</td></tr>`;
+      return `<tr class="${dr ? 'changed' : ''}"><td class="key${x.meaning && !x.game ? ' described' : ''}"><span id="${lid}">${esc(x.game || x.name)}</span><small>${x.game ? esc(x.name) + ', ' : x.qlab ? esc(x.qlab) + ', ' : ''}${x.meaning && !x.game ? 'real name unknown, described from how it behaves in saves, ' : ''}#${x.b}${x.q ? ' / #' + x.q : ''}</small></td><td>${esc(x.owner)}</td><td>${esc(x.type)}${x.type === 'bool' ? '' : `<small>up to ${esc(compact.format(capOf(x)))}</small>`}</td><td>${input}${x.means ? meansTag(x.means) : ''}</td></tr>`;
     }).join('')}</tbody></table>${list.length > shown.length ? `<div class="more"><button class="btn small" data-act="more">Show more (${nf.format(list.length - shown.length)} left)</button></div>` : ''}`;
   }
 
@@ -1873,7 +1880,7 @@
   const LINE_WHY = {
     story: 'Play the missions.', optionaltasks: 'Play them. The game records a task only once it’s played.',
     gangs: 'Play them. A clear is written in three places and hands out its own weapons, vehicles and safes.',
-    kenton: 'Not possible yet: no save has a finished set to copy.', waink: 'Not possible yet: the save doesn’t show which locations they are.',
+    kenton: 'A set is found, handed to Kenton and paid for in play; Save Garage shows it but can’t do it.', waink: 'Not possible yet: the save doesn’t show which locations they are.',
     underwater: 'Not possible yet: the save doesn’t show which discoveries they are.',
     flamingos_or_playlists_1: 'Cocaine flamingos can be tried as an experiment below. Playlists aren’t possible yet.',
     flamingos_or_playlists_2: 'Cocaine flamingos can be tried as an experiment below. Playlists aren’t possible yet.'};
@@ -1901,14 +1908,39 @@
     if (cur.size) d.collectibles = {categories: [...cur], card_items: 'skip', watch_items: 'skip', ...(exp.length ? {experimental: exp} : {})};
     else delete d.collectibles;
   }
+  // medals Save Garage 1.36 wrote: highestmedal 3 counted as gold, which the game reads as silver (activities2.py)
+  const oldSilver = l => (l?.medals?.silver || 0) > 0 && l.counter > l.done;
+  // a medal line that reads done with courses below gold: Raise to gold writes them as a completed save holds them, the
+  // shooting ranges' verified write; on race challenges (inferred) only to put right what 1.36 wrote
+  const canRaise = l => (l?.belowGold || 0) > 0 && l.counter >= l.of && (l.confidence === 'verified' || oldSilver(l));
+  // the activities pick: 'full' for verified lines and raises, else the counter; 'full' on an inferred line, and Bret's
+  // decks, need unverified_ok
+  // courses: the shooting-range courses picked one by one (issue #37), kept while the shooting ranges stay picked
+  function actPick(lines, cur, courses) {
+    const level = {};
+    for (const k of cur) { const l = lines.find(x => x.key === k) || {}; level[k] = l.confidence === 'verified' || canRaise(l) ? 'full' : 'counter'; }
+    return {lines: [...cur], level, unverified_ok: cur.has('bret') || [...cur].some(k => level[k] === 'full' && (lines.find(x => x.key === k) || {}).confidence !== 'verified'),
+            ...(courses && cur.has('shootingranges') ? {courses} : {})};
+  }
+  // a line picked or taken back; picking the shooting ranges as a whole drops a course-by-course pick
   function pickAct(file, key, on) {
     const d = draftOf(file).completion, lines = S.comp[file].activities2?.lines || [], cur = new Set(d.activities2?.lines || []);
     if (on) cur.add(key); else cur.delete(key);
-    if (cur.size) {
-      const level = {};
-      for (const k of cur) level[k] = (lines.find(l => l.key === k) || {}).confidence === 'verified' ? 'full' : 'counter';
-      d.activities2 = {lines: [...cur], level, unverified_ok: cur.has('bret')};
-    } else delete d.activities2;
+    if (cur.size) d.activities2 = actPick(lines, cur, key === 'shootingranges' ? null : d.activities2?.courses); else delete d.activities2;
+  }
+  // the shooting-range courses below gold that will get it: ids (null: every one, the whole line; []: none)
+  function pickCourses(file, ids) {
+    const d = draftOf(file).completion, lines = S.comp[file].activities2?.lines || [], cur = new Set(d.activities2?.lines || []);
+    const below = ((lines.find(l => l.key === 'shootingranges') || {}).items || []).filter(x => (x.medal || 0) < 4).map(x => x.id);
+    if (ids && !ids.length) cur.delete('shootingranges'); else cur.add('shootingranges');
+    const some = ids && ids.length && ids.length < below.length ? below.filter(id => ids.includes(id)) : null;
+    if (cur.size) d.activities2 = actPick(lines, cur, some); else delete d.activities2;
+  }
+  // the courses a pick gets gold on: all of them below gold, the ones picked, or none
+  function srPicked(file) {
+    const p = draftOf(file).completion.activities2, sr = (S.comp[file]?.activities2?.lines || []).find(l => l.key === 'shootingranges');
+    if (!p?.lines?.includes('shootingranges') || !sr) return new Set();
+    return new Set(p.courses || (sr.items || []).filter(x => (x.medal || 0) < 4).map(x => x.id));
   }
   function pickComp(file, group, on) {
     const d = draftOf(file).completion, g = new Set(d.compendium?.groups || []);
@@ -2029,8 +2061,10 @@
     const fmt = (v, of) => of == null ? (typeof v === 'number' ? nf2.format(v) + '%' : '') : money ? `$${nf.format(v)} of $${nf.format(of)}` : `${nf.format(v)} of ${nf.format(of)}`;
     const p = LINE_PICK[l.key], picked = linePicked(s.file, l.key), exp = EXP_LINES.has(l.key);
     const full = l.done || (l.percent ?? 0) >= 100;
+    const raise = p?.[0] === 'act' && canRaise((S.comp[s.file].activities2?.lines || []).find(x => x.key === p[1]));
     let act;
-    if (full) act = '<span class="done-mark">Done</span>';
+    if (full && raise) act = `<button class="btn small pick${picked ? ' on' : ''}" data-act="line-pick" data-line="${esc(l.key)}" aria-pressed="${picked}">${picked ? 'Picked' : 'Raise to gold'}</button>`;
+    else if (full) act = '<span class="done-mark">Done</span>';
     else if (!p) act = `<span class="why">${esc(LINE_WHY[l.key] || 'Not possible from the save yet.')}</span>`;
     else if (!lineReady(s.file, l.key)) act = '<span class="why">This part of the save can’t be read yet.</span>';
     else act = `<button class="btn small pick${picked ? ' on' : ''}" data-act="line-pick" data-line="${esc(l.key)}" aria-pressed="${picked}">${picked ? 'Picked' : exp ? 'Try it' : 'Complete'}</button>${exp ? '<small>Experiment</small>' : TESTED_LINES.has(l.key) ? '<small class="tested">Tested on PS5</small>' : ''}`;
@@ -2039,16 +2073,22 @@
     return `<tr class="${picked ? 'picked' : ''}${full ? ' full' : ''}">
         <td class="key">${esc(sentence(l.label))}${l.grade === 'partial' ? '<small>Only part of this can be done here.</small>' : ''}
           <span class="mini" aria-hidden="true"><span style="width:${pctNow}%"></span>${pctAfter > pctNow ? `<span class="add" style="inset-inline-start:${pctNow}%;width:${pctAfter - pctNow}%"></span>` : ''}</span></td>
-        <td class="num">${fmt(l.value, l.of)}${moved ? `<small class="after">${fmt(a.value, a.of)} after</small>` : ''}</td>
+        <td class="num">${fmt(l.value, l.of)}${moved ? `<small class="after">${fmt(a.value, a.of)} after</small>` : ''}${itemsChip(l)}</td>
         <td class="num">${l.weight}%</td><td class="act">${act}</td></tr>`;
   }
 
+  // whether the items behind a line (records, map flags, per-item rows) agree with it (checklist.py itemsAgree): shown on
+  // lines with some progress, and always where they don't
+  const itemsChip = l => l.itemsAgree === false ? '<small class="ia bad">Set without its items</small>'
+    : !(l.value > 0 || (l.percent ?? 0) > 0) ? '' : l.itemsAgree === true ? '<small class="ia ok">Items agree</small>' : '<small class="ia">Can’t be checked</small>';
   function checklistSections(s) {
     const C = S.comp[s.file], ck = C.checklist, P = S.preview[s.file] || {};
     if (!ck?.lines) return '<div class="callout danger">This save’s 100% checklist can’t be read, so the lines below can’t be shown. The parts further down still work.</div>';
+    const bad = (ck.items?.disagree || []).length;
+    const set = !bad ? '' : `<div class="callout">${bad === 1 ? '1 line was set without the items behind it.' : `${nf.format(bad)} lines were set without the items behind them.`}</div>`;
     const after = P.data?.ok && !P.busy ? Object.fromEntries(P.data.lines.map(l => [l.key, l])) : {};
     const secs = [...new Set(ck.lines.map(l => l.section))];
-    return secs.map(sec => {
+    return set + secs.map(sec => {
       const lines = ck.lines.filter(l => l.section === sec);
       const done = lines.filter(l => l.done || (l.percent ?? 0) >= 100).length;
       return `<div class="group"><div class="section-head"><h3>${esc(sentence(sec).replace(' & ', ' and '))}</h3><span class="note">${done} of ${lines.length} lines done</span></div>
@@ -2173,7 +2213,7 @@
 
   // collectibles: the proven kinds, the experimental ones (no save has one to copy), and the ones that can't be written yet
   const COLL = {
-    cards: ['Collectible cards', c => `All ${c.entries} cards in their 18 sets (the checklist needs 15); ${c.found} found in this save. The cards don’t appear in Lucia’s pocket.`],
+    cards: ['Collectible cards', c => `All ${c.entries} cards in their 18 sets (the checklist needs 15); ${c.found} found in this save.${c.turnedIn ? ` ${c.turnedIn === 1 ? '1 card turned in.' : `${nf.format(c.turnedIn)} cards turned in.`}` : ''} The cards don’t appear in Lucia’s pocket.`],
     magazines: ['Magazines, books and comics', c => `The ${c.entries} identified so far; ${c.found} found. They count toward MAGAZINES, BOOKS & COMICS (${c.line?.value ?? '?'} of ${c.line?.of ?? 30}).`],
     watches: ['Luxury watches', c => `All ${c.entries} watches, which count as discovered styles (${c.line?.value ?? '?'} of ${c.line?.of ?? 70}); ${c.found} found. The watches themselves aren’t added to the wardrobe.`],
     bookswaps: ['Book swaps (experimental)', c => `${c.entries} library book swaps that count toward magazines, books and comics. No save has one yet, so how the game records it is a best guess.`],
@@ -2187,7 +2227,7 @@
     const rows = cats.map(c => `<div class="field"><div class="name">${esc(COLL[c.key][0])}<span class="help">${COLL[c.key][1](c)}</span></div>
       <div class="inputs">${chosen.has(c.key) ? `<span class="note">Will be marked found. Save edits to apply it.</span> <button class="btn small" data-act="coll-undo" data-value="${c.key}">Undo</button>`
         : `<button class="btn small" data-act="coll-add" data-value="${c.key}" ${c.found >= c.entries ? 'disabled' : ''}>${c.found >= c.entries ? 'All found' : 'Mark found'}</button>`}</div></div>`).join('');
-    const refused = (C.collectibles.categories || []).filter(c => c.state === 'refused').map(c => esc((c.label || c.key).charAt(0) + (c.label || c.key).slice(1).toLowerCase().replace('waink', 'WAiNK')));
+    const refused = (C.collectibles.categories || []).filter(c => c.state === 'refused' && c.key !== 'kenton').map(c => esc((c.label || c.key).charAt(0) + (c.label || c.key).slice(1).toLowerCase().replace('waink', 'WAiNK')));
     return `<div class="group"><div class="section-head"><h3>Collectibles</h3><p>Marked found the way the game records a pickup. Marking one found may stop it appearing in the world, so keep your backup until the PS5 shows it counted.</p></div>
       <div class="fields">${rows}</div>${refused.length ? `<p class="note">Not possible yet, because the save doesn’t show which entries they are or how the game records them: <span data-no-i18n>${refused.join(', ')}</span>.</p>` : ''}</div>`;
   }
@@ -2200,11 +2240,14 @@
     const chosen = new Set(d.activities2?.lines || []);
     const lines = C.activities2.lines;
     const open = lines.filter(l => !l.done_line && l.counter < l.of && !chosen.has(l.key) && l.key !== 'bret');
-    const help = l => l.confidence === 'verified' ? 'Marks each one played.' : l.key === 'bret' ? 'Sets the count only: deck progress isn’t in the save.' : 'Sets the checklist count; the individual results aren’t written, since no save has one played to copy.';
+    const help = l => l.key === 'shootingranges' ? 'Wins gold on every course, with the medal and unlock counters a completed save has. Scores aren’t written.'
+      : l.confidence === 'verified' ? 'Marks each one played.' : l.key === 'bret' ? 'Sets the count only: deck progress isn’t in the save.' : 'Sets the checklist count; the individual results aren’t written, since no save has one played to copy.';
     const acts = `<div class="group"><div class="section-head"><h3>Activities</h3>${open.length > 1 ? '<button class="btn small" data-act="act-line" data-value="all">Complete all</button>' : ''}<p>Races, ranges, video games, pool, mini golf, drone trials and Bret’s target decks. Prize money, rewards and trophies for them aren’t given.</p></div>
-      <div class="fields">${lines.map(l => `<div class="field"><div class="name">${esc(label(l.label))}<span class="help">${nf.format(l.counter)} of ${nf.format(l.of)}. ${help(l)}</span></div>
-        <div class="inputs">${chosen.has(l.key) ? `<span class="note">Will be completed. Save edits to apply it.</span> <button class="btn small" data-act="act-line-undo" data-value="${l.key}">Undo</button>`
-          : `<button class="btn small" data-act="act-line" data-value="${l.key}" ${l.counter >= l.of ? 'disabled' : ''}>${l.counter >= l.of ? 'Done' : 'Complete'}</button>`}</div></div>`).join('')}</div></div>`;
+      <div class="fields">${lines.map(l => `<div class="field${l.key === 'shootingranges' ? ' srfield' : ''}"><div class="name">${esc(label(l.label))}<span class="help">${nf.format(l.counter)} of ${nf.format(l.of)}. ${help(l)}${oldSilver(l) ? ' Save Garage 1.36 wrote these medals as gold; the game reads them as silver.' : ''}</span></div>
+        <div class="inputs">${chosen.has(l.key) ? `<span class="note">${l.key === 'shootingranges' && d.activities2.courses ? (d.activities2.courses.length === 1 ? '1 course will get gold.' : `${nf.format(d.activities2.courses.length)} courses will get gold.`) : 'Will be completed.'} Save edits to apply it.</span> <button class="btn small" data-act="act-line-undo" data-value="${l.key}">Undo</button>`
+          : canRaise(l) ? `<button class="btn small" data-act="act-line" data-value="${l.key}">Raise to gold</button>`
+          : `<button class="btn small" data-act="act-line" data-value="${l.key}" ${l.counter >= l.of ? 'disabled' : ''}>${l.counter >= l.of ? 'Done' : 'Complete'}</button>`}</div>
+        ${l.key === 'shootingranges' && (l.items || []).length ? rangeCourses(s, l) : ''}</div>`).join('')}</div></div>`;
     const h = C.hoops, ht = h.countyTotals || {};
     const hoopBox = `<div class="group"><div class="section-head"><h3>Basketball hoops</h3><p>The 100% checklist needs 90 of the game’s 100 hoops. Found ${h.found}, scored ${h.scored}. Every hoop is marked found and scored, with each county’s count (${Object.entries(ht).map(([k, v]) => `${esc(k)} ${v}`).join(', ')}, from the game’s own hoop numbers on public maps).</p></div>
       <div class="fields"><div class="field"><div class="name">Every hoop<span class="help">${h.scored} of ${h.total} scored.</span></div>
@@ -2215,6 +2258,27 @@
         <div class="inputs">${d.vehicles ? `<span class="note">Will be discovered. Save edits to apply it.</span> <button class="btn small" data-act="comp-undo" data-feature="vehicles">Undo</button>` : `<button class="btn small" data-act="comp-add" data-feature="vehicles" data-value="min" ${!v.needed || !(v.min ? v.min.adds : v.candidates) ? 'disabled' : ''}>${!v.needed ? 'Done' : !(v.min ? v.min.adds : v.candidates) ? 'No candidates left' : 'Discover'}</button>`}</div>
         ${v.needed ? vehicleStrip(v) : ''}</div></div></div>`;
     return acts + hoopBox + veh;
+  }
+
+  // the 42 shooting-range courses one by one (GitHub issue #37), by venue and range, each with the medal it has: a tick gets
+  // it gold, so a player can leave some to finish in the game. Range and venue names are the game's
+  const SR_TIER = {beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced', master: 'Master'};
+  const SR_MEDAL = {none: 'None', passed: 'Passed', bronze: 'Bronze', silver: 'Silver', gold: 'Gold'};
+  function rangeCourses(s, l) {
+    const picked = srPicked(s.file), below = l.items.filter(x => (x.medal || 0) < 4);
+    const n = below.filter(x => picked.has(x.id)).length;
+    const venues = (l.venues || []).map(v => [v.id, v.label]);
+    const course = x => { const gold = (x.medal || 0) >= 4, on = gold || picked.has(x.id), id = 'sr-' + x.id.replace('/', '-');
+      return `<li class="${gold ? 'gold' : on ? 'on' : ''}"><label for="${id}"><input type="checkbox" id="${id}" data-sr="${esc(x.id)}" ${on ? 'checked' : ''} ${gold ? 'disabled' : ''}>
+        <span class="tier">${SR_TIER[x.tier] || esc(x.tier)}</span><span class="medal medal--${esc(x.medalName || 'none')}">${SR_MEDAL[x.medalName] || SR_MEDAL.none}</span></label></li>`; };
+    const ranges = v => [...new Set(l.items.filter(x => x.venue === v).map(x => x.range))].map(r => {
+      const xs = l.items.filter(x => x.range === r);
+      return `<div class="sr-range" role="group" aria-labelledby="sr-${esc(r)}"><h5 id="sr-${esc(r)}" data-no-i18n>${esc(xs[0].rangeLabel || r)}</h5><ul>${xs.map(course).join('')}</ul></div>`;
+    }).join('');
+    return `<details class="sr" data-keep="srCourses" ${S.keep.srCourses ? 'open' : ''}><summary>Pick courses${n ? ` <span class="wd-tag ga-tag--picked">${esc(`${nf.format(n)} picked`)}</span>` : ''}</summary>
+      <p class="note">Each course you tick gets gold, its unlock and one completion. The others keep what you played, and the medal counters are counted again from every course.</p>
+      <div class="row"><button class="btn small" data-act="sr-all" ${below.length && n < below.length ? '' : 'disabled'}>Pick all</button><button class="btn small quiet" data-act="sr-none" ${n ? '' : 'disabled'}>Clear</button></div>
+      ${venues.map(([v, name]) => `<h4 data-no-i18n>${esc(name)}</h4><div class="sr-grid">${ranges(v)}</div>`).join('')}</details>`;
   }
 
   // the vehicles the compendium could still take, as pictures (those there is a picture of); the names are the game's
@@ -2240,7 +2304,7 @@
           <div class="inputs">${chosen.has(l.key) ? `<span class="note">Will be completed. Save edits to apply it.</span> <button class="btn small" data-act="comp-line-undo" data-feature="${feat}" data-value="${l.key}">Undo</button>`
             : `<button class="btn small" data-act="comp-line" data-feature="${feat}" data-value="${l.key}" ${l.done ? 'disabled' : ''}>${l.done ? 'Done' : 'Complete'}</button>`}</div></div>`).join('')}</div></div>`;
     };
-    return part('robberies', 'Robberies', 'Marks robbery locations fully hit the way the game records it, with the per-type counters and the checklist rows. No cash, goods or robbery counts are added. Vaults: the save doesn’t say which 8 banks have one, so the vaults of all 12 large banks are marked.', C.robberies.lines)
+    return part('robberies', 'Robberies', `Marks robbery locations fully hit the way the game records it, with the per-type counters and the checklist rows. No cash, goods or robbery counts are added. ${nf.format(C.robberies.vaultBanks?.length ?? 5)} of the ${nf.format(C.robberies.lines.find(l => l.key === 'vaults')?.of ?? 8)} banks with a vault are known, one a small bank (Fleeca - Tequesta). Those and the other large banks get their vault marked, ${nf.format(C.robberies.likelyVaults?.length ?? 13)} in all. Kiosks, delis and gun shops are shown but not marked.`, C.robberies.lines)
       + part('fencing', 'Fencing', 'Records one sale per unfinished line, worth exactly what’s missing, to the fence the game uses most for it, as Lucia. The earnings totals that a real sale raises go up with it.', C.fencing.lines);
   }
 
@@ -2302,9 +2366,10 @@
     let help = 'This part of the save can’t be read yet.', ctl = '';
     if (F?.problem) help = ERR['save_' + F.problem] || ERR.save_layout_changed;
     else if (F) {
-      help = `Clears the fog of war from the regions Save Garage knows so far, about ${nf.format(F.known)} of the map’s ${nf.format(F.mapTotal)}; the others stay covered until you explore them. This save has ${nf.format(F.regions)} uncovered, and ${nf.format(F.missing)} of the known ones are still covered.`;
+      help = F.known >= F.mapTotal ? `Clears the fog of war from the whole map, all ${nf.format(F.mapTotal)} regions. This save has ${nf.format(F.regions)} uncovered, and ${nf.format(F.missing)} are still covered.`
+        : `Clears the fog of war from the regions Save Garage knows so far, about ${nf.format(F.known)} of the map’s ${nf.format(F.mapTotal)}; the others stay covered until you explore them. This save has ${nf.format(F.regions)} uncovered, and ${nf.format(F.missing)} of the known ones are still covered.`;
       ctl = d.fog ? '<span class="note">Will be revealed. Save edits to apply it.</span> <button class="btn small" data-act="world-undo" data-what="fog">Undo</button>'
-        : `<button class="btn small" data-act="world-fill" data-what="fog" ${F.missing ? '' : 'disabled'}>${F.missing ? 'Reveal the map' : 'All known regions revealed'}</button>`;
+        : `<button class="btn small" data-act="world-fill" data-what="fog" ${F.missing ? '' : 'disabled'}>${F.missing ? 'Reveal the map' : F.known >= F.mapTotal ? 'Whole map revealed' : 'All known regions revealed'}</button>`;
     }
     return `<div class="group"><div class="section-head"><h3>Map</h3></div><div class="fields">${worldField('Reveal the map', 'untested', help, ctl)}</div></div>`;
   }
@@ -2503,7 +2568,7 @@
       else if (x.kind === 'bool') { const on = dr ? dr.newValue : x.raw === 'true';
         cell = `<label class="toggle"><input type="checkbox" data-raw="1" data-section="${n.section}" data-path='${esc(JSON.stringify(path))}' data-orig="${esc(x.raw)}" data-label="${esc(String(x.label))}" ${on ? 'checked' : ''}><span class="track" aria-hidden="true"></span> ${on ? 'true' : 'false'}</label>`; }
       else cell = `<input type="number" step="any" ${x.min != null ? `min="${x.min}" max="${x.max}"` : ''} data-raw="1" data-kind="${x.kind}" data-section="${n.section}" data-path='${esc(JSON.stringify(path))}' data-orig="${esc(x.raw)}" data-label="${esc(String(x.label))}" value="${esc(dr ? String(dr.newValue) : x.raw)}" aria-labelledby="${lid}">`;
-      return `<tr class="${dr ? 'changed' : ''}"><td class="key" data-no-i18n><span id="${lid}">${esc(String(x.label))}</span>${typeof x.key === 'string' && x.label !== x.key ? `<small>${esc(x.key)}</small>` : ''}</td><td>${esc(x.kind)}</td><td>${cell}${x.means ? `<small class="means">${esc(x.means.kind)}: ${esc(x.means.text)}</small>` : ''}</td></tr>`;
+      return `<tr class="${dr ? 'changed' : ''}"><td class="key" data-no-i18n><span id="${lid}">${esc(String(x.label))}</span>${typeof x.key === 'string' && x.label !== x.key ? `<small>${esc(x.key)}</small>` : ''}</td><td>${esc(x.kind)}</td><td>${cell}${x.means ? meansTag(x.means) : ''}</td></tr>`;
     }).join('');
     const more = n.total > n.offset + n.items.length ? `<div class="more"><button class="btn small" data-act="sd-more">Show more (${nf.format(n.total - n.offset - n.items.length)} left)</button></div>` : '';
     return head + `<div class="crumbs">${crumbs.join(' ')}</div>${ro ? `<div class="callout">Read-only: ${esc(ro)}.</div>` : n.risky ? '<div class="callout">Not recommended: this section is tied to the story or its meaning isn’t known.</div>' : ''}
@@ -2724,7 +2789,7 @@
     ['HelloMoon-1', '', 'PS5 Pro send-back support, the PS5 menu names in every language, and troubleshooting for players in China.'],
     ['ImNotTom', '', 'the PS5 Pro findings behind the send-back fix.'],
     ['ShujiJaeger', '', 'the strength, cardio and focus levels and the capacity bars.'],
-    ['slaysohard', '(on Discord)', 'the fully unlocked save used to research garages, clothing, properties and the bank tier.']];
+    ['slaysohard', '(on Discord)', 'the fully unlocked save used to research garages, clothing, properties, the bank tier and the full map.']];
   const outLink = (href, text) => `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>`;
   function viewCredits() {
     const pics = (kind, rows) => `<ul class="credit-list">${(rows || []).map(([name, file, page, by, pd]) => `<li><img src="art/${kind}/${esc(file)}" alt="" width="${kind === 'weapons' ? '192" height="96' : '320" height="180'}" loading="lazy" decoding="async">
@@ -3106,7 +3171,7 @@
       cp.activities && {label: 'Meditation spots: all, as ' + (cp.activities.character === 'jason' ? 'Jason' : 'Lucia'), value: '', newValue: 'completed'},
       cp.robberies && {label: 'Robberies: ' + cp.robberies.lines.join(', '), value: '', newValue: 'fully hit'},
       cp.fencing && {label: 'Fencing: ' + cp.fencing.lines.join(', '), value: '', newValue: 'completed'},
-      cp.activities2 && {label: 'Activities: ' + cp.activities2.lines.join(', '), value: '', newValue: 'completed'},
+      cp.activities2 && {label: 'Activities: ' + cp.activities2.lines.join(', ') + (cp.activities2.courses ? ` (${cp.activities2.courses.length} shooting-range courses)` : ''), value: '', newValue: 'completed'},
       cp.hoops && {label: 'Basketball hoops: all', value: '', newValue: 'scored'},
       cp.vehicles && {label: 'Vehicle compendium: up to 200 base models', value: '', newValue: 'discovered'},
       cp.collectibles && {label: 'Collectibles: ' + cp.collectibles.categories.join(', '), value: '', newValue: 'found'},
@@ -3381,12 +3446,14 @@
       const lines = C.activities2.lines, v = b.dataset.value;
       const cur = new Set(d.activities2?.lines || []);
       if (a === 'act-line') { if (v === 'all') lines.filter(l => l.counter < l.of && l.key !== 'bret').forEach(l => cur.add(l.key)); else cur.add(v); } else cur.delete(v);
-      if (cur.size) {
-        const level = {};
-        for (const k of cur) level[k] = (lines.find(l => l.key === k) || {}).confidence === 'verified' ? 'full' : 'counter';
-        d.activities2 = {lines: [...cur], level, unverified_ok: cur.has('bret')};
-      } else delete d.activities2;
+      if (cur.size) d.activities2 = actPick(lines, cur, v === 'shootingranges' || v === 'all' ? null : d.activities2?.courses); else delete d.activities2;
       S.mainKey = ''; renderMain(); renderPending(); renderCounts();
+      return;
+    }
+    if (a === 'sr-all' || a === 'sr-none') {    // every shooting-range course below gold, or none
+      pickCourses(S.slot, a === 'sr-all' ? null : []);
+      S.mainKey = ''; renderMain(); renderPending(); renderCounts();
+      $(`[data-act="${a}"]`)?.disabled ? $(`[data-act="${a === 'sr-all' ? 'sr-none' : 'sr-all'}"]`)?.focus({preventScroll: true}) : null;
       return;
     }
     if (a === 'comp-line' || a === 'comp-line-undo') {
@@ -3657,6 +3724,12 @@
     if (el.dataset.wdGame !== undefined) { S.wd.game = el.checked; S.wd.limit = WD_PAGE; const m = $('#wd-main'), s = slotOf(S.slot); if (m && s) m.innerHTML = wdMain(s); $('[data-wd-game]')?.focus(); }
     if (el.dataset.wdGunpick !== undefined) { S.wd.gun = el.value; S.wd.limit = WD_PAGE; S.wd.q = ''; const m = $('#wd-main'), s = slotOf(S.slot); if (m && s) m.innerHTML = wdMain(s); $('[data-wd-gunpick]')?.focus(); }
     if (el.id === 'cheat-flag') onCheatFlag(el);
+    if (el.dataset.sr !== undefined && el.type === 'checkbox') {   // one shooting-range course in or out
+      const p = srPicked(S.slot);
+      if (el.checked) p.add(el.dataset.sr); else p.delete(el.dataset.sr);
+      pickCourses(S.slot, [...p]);
+      S.mainKey = ''; renderMain(); renderPending(); renderCounts();
+    }
     if (el.dataset.gaSpot !== undefined || el.dataset.gaRecord !== undefined || el.dataset.gaGive !== undefined || el.dataset.gaExp !== undefined
         || el.dataset.gaSeen !== undefined) onGarage(el);
     if (el.dataset.stacks && el.type === 'checkbox') onStacks(el);

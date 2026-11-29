@@ -302,7 +302,8 @@ def _apply_ammo(txt, changes):
 def apply(b, edits):
     """edits: {'money': [...], 'ammo': [...], 'stats': [...], 'guns': {...}, 'completion': {...}, 'world': {...}} applied to
     the original file -> (bytes, log). 'guns' is guns.py's choice ({'lucia': [...], 'jason': [...]}); 'completion' holds
-    one choice per Completion part, 'cheats' (challenges.apply_cheats) among them; 'world' holds world.py's time, health
+    one choice per Completion part, 'cheats' (challenges.apply_cheats: {'cheats': 'all' | [ids], 'story_flag': bool}, or
+    the older {'trackers': ...}) among them; 'world' holds world.py's time, health
     and armour, player.py's 'lucia', 'jason' and 'relationship', levels.py's 'levels', growth.py's 'growth' and fog.py's
     'fog'."""
     b, log = _apply_core(b, edits)
@@ -659,8 +660,8 @@ STUNT_GROUPS = (
 )
 STUNTS_FOR_100 = 300            # the 100% checklist asks for any 300 of the game's 397 stunts
 COMPLETION_PARTS = ('compendium', 'discovery', 'challenges', 'gyms', 'activities', 'robberies', 'fencing', 'activities2', 'hoops', 'vehicles', 'collectibles')
-# Every key a Completion edit may hold. The cheat trackers are counted by no 100% line, so 'cheats' alone doesn't make
-# the 100% figure be worked out again (COMPLETION_PARTS and the stunts do).
+# Every key a Completion edit may hold. No 100% line counts the cheats (their trackers, unlock states or the story
+# marker), so 'cheats' alone doesn't make the 100% figure be worked out again (COMPLETION_PARTS and the stunts do).
 COMPLETION_KEYS = COMPLETION_PARTS + ('stuntDiscovery', 'cheats')
 # Discovery section categories for each stunt type (their found bits mirror numfound.<type> in every game save)
 STUNT_DISCOVERY = {'jumps': 0x07b59c95, 'base': 0xec841e35, 'bridges': 0x0f25b442, 'knife': 0xc8c1866f}

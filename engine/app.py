@@ -982,11 +982,18 @@ def slot_consumables(slot):
 
 
 def slot_items(slot):
-    """What each character has of the item catalogue (items.py), for the Wardrobe and gear section."""
+    """What each character has of the item catalogue (items.py), for the Wardrobe and gear section, and the saved outfits
+    each can be given (outfits.py, its Saved outfits part: None with the reason in errors when this save can't show them)."""
     def build():
         import items
-        out = items.read(slot_bytes(slot))
+        b = slot_bytes(slot)
+        out = items.read(b)
         out['sizeLimit'] = slot.get('sizeLimit')
+        try:
+            import outfits
+            out['outfits'], out['errors'] = outfits.read(b), {}
+        except Exception as e:                  # a save this can't read leaves the rest of the section working
+            out['outfits'], out['errors'] = None, {'outfits': repr(e)[:200]}
         return out
     return cached(('items', slot['file']), build)
 
@@ -1055,7 +1062,7 @@ def summarize(plog):
         elif w == 'ammo':
             out.append({'kind': 'ammo', 'label': '%s (%s)' % (x.get('label') or x['type'] + ' ammo', 'Lucia' if x['inv'] == 0 else 'Jason'),
                         'from': x['from'], 'to': x['to']})
-        elif w in ('world', 'raw', 'completion', 'guns', 'items', 'consumables', 'garage'):
+        elif w in ('world', 'raw', 'completion', 'guns', 'items', 'consumables', 'outfits', 'garage'):
             label = str(x.get('label') or _completion_label(x))
             same = next((c for c in out if c.get('kind') == 'stat' and c['label'] == label), None)
             if same and w == 'completion':
@@ -1441,6 +1448,10 @@ def patch_edits(body):
         if not isinstance(body['consumables'], dict):
             raise ValueError('consumables must be an object')
         edits['consumables'] = body['consumables']
+    if body.get('outfits'):                     # the Wardrobe's saved outfits, into empty outfit slots (outfits.py, experimental)
+        if not isinstance(body['outfits'], dict):
+            raise ValueError('outfits must be an object')
+        edits['outfits'] = body['outfits']
     if body.get('garage'):                      # the Garage section's cars and properties (garage.py)
         if not isinstance(body['garage'], dict):
             raise ValueError('garage must be an object')
@@ -1475,7 +1486,7 @@ def job_patch_many(items):
 
 
 def job_patch(slot_file, edits):
-    """edits: what savedit.apply takes (money, ammo, stats, guns, items, consumables, garage, completion, world, raw), always applied
+    """edits: what savedit.apply takes (money, ammo, stats, guns, items, consumables, outfits, garage, completion, world, raw), always applied
     to the original slot. An Autosave whose memory.dat would pass savedit.AUTOSAVE_MAX is refused (save_autosave_too_big),
     whatever the edits are."""
     sess = Path(STATE['session'])

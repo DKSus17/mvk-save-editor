@@ -190,7 +190,9 @@ the weapon (left alone, as on the Ammo tab). `problem` is a refusal code (below)
 What the Garage section shows and offers for this save: `garage.read()` (see [Garage](#garage-vehicles-and-properties)
 below) with the save's `sizeLimit` (the Autosave's 2,080,000 bytes, `null` for a manual save). Read once per save. It
 is about 120 KB, most of it the model catalogue and the 39 properties, which are the same for every save apart from
-`owned`.
+`owned`. Each of the save's `vehicles` also has `key` (its record id, `null` without a record), `plate` (the plate the
+save holds for a car parked in a garage spot, else `null`), `plateEdit` (whether `plates` below can change it) and
+`plateWhy` (why not: `no_record`, `not_parked`, `shared`, `layout`, `street_record` or `no_plate`).
 
 ## GET /api/stats?file=…
 
@@ -331,7 +333,7 @@ World tab sets the levels in it).
 | `/api/preview` | `{"file": "…", "stats": [...], "completion": {...}, "guns": {...}, "items": {...}, "garage": {...}}` | Works out the 100% checklist as it would be after these edits, without writing anything: `{"ok": true, "overall": {...}, "lines": [{key, value, of, percent, done}]}`, or `{"ok": false, "failed": [part names]}` naming the parts that fail on this save (`guns`, `items` and `garage` among them). Garage cars a compendium doesn't list yet are added to it, which can move the figure |
 | `/api/patch` | `{"slot": "…", "money": [...], "ammo": [...], "stats": [...], "guns": {...}, "items": {...}, "consumables": {...}, "garage": {...}, "completion": {...}, "world": {...}, "raw": [...]}` | Applies every edit for one save to its original, re-encrypts it and gets it ready to send. `guns` the Ammo tab's guns to add (below), `items` the Wardrobe and gear section's items (below), `consumables` the Ammo tab's consumables to fill (below), `garage` the Garage section's cars and properties (below), `completion` holds one choice per part (see the Completion tab, and the cheats below), `world` the World tab's edits (below), `raw` single Save data values. An Autosave edit that would make the save bigger than its `sizeLimit` is refused with `save_autosave_too_big`, whatever it changes |
 | `/api/patch-many` | `{"items": [{"slot": "…", "money": [...], …}, …]}` | Saves several saves' edits in one job, one save after the other (at most 32, each save once). Each item is what `/api/patch` takes. While it runs, `job.slotFile`, `job.slotIndex` and `job.slotCount` say which save it is on. A save whose edits change nothing is passed over; any other refusal stops the job there (its `detail` ends with `(save n of N: file)`), and the saves before it stay saved |
-| `/api/copy-edits` | `{"from": "…", "to": ["…", …], "edits": {"money": [...], …}}` | Matches one save's edits to other saves, without writing anything: `{"results": {"<file>": {"edits": {...}, "count": 3, "skipped": [{part, label, why}]}}}`, or `{"error": "<code>"}` for a save it can't do. Each edit goes to the same thing in the other save: a money edit to the same account or wallet, at most that save's `max` (its extra stacks and the BuckMe limit fix only where it has them); an ammo edit to the same ammo type of the same character, at most its full load; a stat edit to the same stat (its base, qualifier and owner hashes). World and Completion choices are copied as they are, guns only the ones that save offers, and items only the entries that save can still take (one it refuses is named in `skipped` with its code and a `count`). A `consumables` edit keeps, per character, the consumables that save's character has fewer of than the most (`"all"` becomes those ids); a character whose inventory that save can't change is named in `skipped` with the reason. A `garage` edit is copied without any `spot`, since a spot belongs to one save's garages: each car goes to the first free spot of that save's garages, and the properties, edition cars and models that save has already are left out (garage.py would skip them); `experimental` goes along only when a property needs it. Save data (`raw`) edits are never copied. Each save's edits are tried on a copy of it, the Autosave's within its `sizeLimit` (`autosave_too_big` otherwise), and a part it refuses is left out, named in `skipped` with the reason |
+| `/api/copy-edits` | `{"from": "…", "to": ["…", …], "edits": {"money": [...], …}}` | Matches one save's edits to other saves, without writing anything: `{"results": {"<file>": {"edits": {...}, "count": 3, "skipped": [{part, label, why}]}}}`, or `{"error": "<code>"}` for a save it can't do. Each edit goes to the same thing in the other save: a money edit to the same account or wallet, at most that save's `max` (its extra stacks and the BuckMe limit fix only where it has them); an ammo edit to the same ammo type of the same character, at most its full load; a stat edit to the same stat (its base, qualifier and owner hashes). World and Completion choices are copied as they are, guns only the ones that save offers, and items only the entries that save can still take (one it refuses is named in `skipped` with its code and a `count`). A `consumables` edit keeps, per character, the consumables that save's character has fewer of than the most (`"all"` becomes those ids); a character whose inventory that save can't change is named in `skipped` with the reason. A `garage` edit is copied without any `spot`, since a spot belongs to one save's garages: each car goes to the first free spot of that save's garages, and the properties, edition cars and models that save has already are left out (garage.py would skip them); `experimental` goes along only when a property needs it. Its `plates` aren't copied (they name one save's own cars); a car added with a `plate` keeps it. Save data (`raw`) edits are never copied. Each save's edits are tried on a copy of it, the Autosave's within its `sizeLimit` (`autosave_too_big` otherwise), and a part it refuses is left out, named in `skipped` with the reason |
 | `/api/restore` | none, or `{"slot": "…", "selectionId": "…"}` | Puts the original saves back, ready to send. With `slot`, only that save's original goes back and only its edits are forgotten (its `applied` and `changes`); the other saves keep theirs, and `job.slotFile` names it. A `slot` that isn't in the open download is refused with `bad_slot`, and a `selectionId` that isn't the open one's with `selection_changed` |
 | `/api/local-open?name=…` | The decrypted file (`application/octet-stream`, up to 32 MiB) | Opens a decrypted save file (`SARC0001`, `memory.dat`) on its own; see [Saves on this computer](#saves-on-this-computer) |
 | `/api/local-reopen` | `{"id": "…"}` | Opens a file saved on its own again |
@@ -691,9 +693,11 @@ Experimental: nothing here has been loaded on a PS5 yet.
     {"model": "c1e908d2", "spot": "72254fb4:1", "record": "donor"},
     {"model": "9d0450ca", "record": "none"},            // a Maverick: never seen in a game-written garage
     {"model": "2bd3b846", "edition": true},             // the Vintage Vice City '55 Stanier, as the game writes it before delivery
-    {"model": "0bba2261", "edition": true, "record": "donor"}   // the GTA+ Elegy, delivered (its garage comes with it)
+    {"model": "0bba2261", "edition": true, "record": "donor"},  // the GTA+ Elegy, delivered (its garage comes with it)
+    {"model": "16186345", "spot": "3ce76600:0", "record": "donor", "plate": "LUCIA 1"}   // a Chavos XS with that plate
   ],
   "properties": {"give": ["3ce76600", "1d285cdb"], "ledger": true},
+  "plates": [{"key": "958e300a", "from": "EN4  76T", "to": "JASON 2"}],  // a parked car's plate, by its record id
   "experimental": false,                                // true to give safehouses, impound lots and the like, or park in a safehouse's parking
   "autosave": true                                      // optional: this file is the Autosave, so keep it within the size limit
 }
@@ -715,6 +719,18 @@ SaveKey. `"none"` writes SaveKey 0, as the game does for an edition car it hasn'
 record when the car first spawns. `"auto"` uses the donor unless it still carries upgrade words (17 donors: game-written
 nitrous or upgrade words in the stream, listed in `upgrades`), and for an edition car means `"none"`. `"donor"` for a
 model without one is refused (`no_donor`).
+
+**Plates** (built on NexusRisen's pull request #38 and HelloMoon-1's pull request #41). A plate is the record's tag-7
+TLV: 8 bytes of `A-Z`, `0-9` and spaces, left-aligned and padded with spaces, as in every game-written record. A plate
+written here is 1 to 8 of `A-Z` and `0-9`, with spaces only inside (`bad_plate` otherwise, and for the game's
+placeholder `BOB  RU`). An add with a record may name its `plate` instead of the donor's `SGARAGE` (an add without a
+record has none: `bad_request`). `plates` changes the plate of a car the save has, named by its record id (`key`) with
+the plate `read()` gave (`from`): only the 8 plate bytes and the record's CRC-32 change. Only a car parked in a garage
+spot whose record is in the garage form (the plate TLV alone) and holds a real plate is changed (`read_only`
+otherwise): such a record keeps the car's plate from save to save, while a street record swaps it for the placeholder
+`BOB  RU` from one save to the next, and a car parked while its street record held the placeholder keeps it. Edition,
+personal and impounded cars and the story cars of a safehouse's parking are left alone. A key no car has, or another
+plate than `from`, is `stale_item`; a car whose plate is `to` already is skipped.
 
 **Spots.** A spot id is `"<property>:<n>"` for a property's garage (spot `n` from 0) or `"<property>:ambient:<n>"` for a
 story safehouse's parking, as `read()` lists them; `"<property>"` alone takes its first free spot. A `garage_0N` has N
@@ -760,7 +776,8 @@ has no `ITEM_MAX`): `item_limit`. At most 40 vehicles, as the phone lists (`vehi
 Autosave edit whose memory.dat would pass `savedit.AUTOSAVE_MAX` (`autosave_too_big`); with `"autosave": true` the
 engine checks the same limit itself.
 
-Refused, with nothing written: `bad_request`, `unknown_model`, `unknown_property`, `experimental_only`,
+Refused, with nothing written: `bad_request`, `bad_plate`, `read_only` (a plate the save doesn't hold as above),
+`stale_item` (a plate edit whose car or old plate isn't in the save), `unknown_model`, `unknown_property`, `experimental_only`,
 `not_supported_yet`, `no_edition_car`, `no_donor`, `no_free_spot`, `spot_taken`, `bad_spot`, `not_owned` (a spot of a
 property the save doesn't own or get), `garage_layout` (the inventory isn't shaped as the game writes it, or an owned
 property's rows don't match its layout), `inventory_damaged` (a Guid used twice, Items not listing every row once, a

@@ -513,6 +513,7 @@ def serve_command(sock, oracle_host, oracle_port, prepare_ipv6=None, address_att
         else:
             response_body = b""
             result = 2
+            print(f"[compat] unsupported control request cmd={cmd:#04x} sub={sub:#04x} size={size}", flush=True)
         response = struct.pack("<BBHIQ", cmd, sub, version, result, len(response_body))
         print(f"[cmd] response cmd={cmd:#x} result={result} body={len(response_body)} seq={send_sequence}", flush=True)
         send_command_record(sock, send_key, send_nonce, send_sequence, response)

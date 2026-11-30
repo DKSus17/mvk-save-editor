@@ -1993,9 +1993,13 @@ def job_upload(target=None):
     drain_until = None
     waiting_for_data = False
     data_seen = False
+    unsupported = False
     disconnects = 0
     for line in upload_lines(p.stdout, lambda: drain_until):
         line = line.rstrip(); low = line.lower()
+        if low.startswith('[compat] unsupported control request '):
+            unsupported = True
+            log(line)
         hint = upload_network_hint(line)
         if hint:
             stage('waiting_console', hint=hint)
@@ -2024,6 +2028,7 @@ def job_upload(target=None):
                 stage('waiting_console', hint={'code': 'ipv6_data_unreached', 'platform': sys.platform})
                 log('The console reconnected without opening the IPv6 data connection (TCP 1005).')
         if '[tcp] connection from' in low:
+            unsupported = False
             # A new control connection starts a fresh attempt. Never pool receipts across attempts.
             if (files or finished or closed) and not (finished and files == total):
                 completed.clear()
@@ -2069,7 +2074,7 @@ def job_upload(target=None):
                 with LOCK:
                     network_hint = isinstance(JOB.get('hint'), dict)
                 if not network_hint:
-                    stage('waiting_console', hint='upload_no_files_yet')
+                    stage('waiting_console', hint='unsupported_control' if unsupported else 'upload_no_files_yet')
                     log('Control session ended before the first file completed (0 of %d).' % total)
         elif 'address already in use' in low or 'winerror 10048' in low:
             raise Fail('port_in_use', line)

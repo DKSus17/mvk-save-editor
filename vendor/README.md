@@ -27,3 +27,5 @@ Changes made for Save Garage:
   it, whose files are used instead of the console's; otherwise the console supplies the files.
 - Modules this app doesn't use (`dt_export_zip.py`, `dt_ftp_server.py`, `dt_save_editor.py`) and the `local_worker`
   and `ncdt_oracle` folders for jailbroken consoles are not included.
+
+- `dt_source.py` reports unsupported control request headers without logging their payload.

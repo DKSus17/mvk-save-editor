@@ -1,4 +1,5 @@
 {
+"The PS5 requested information this version could not supply. Show details lists the command and subcommand.": "PS5 请求了此版本尚未支持的信息。展开详情可查看命令号和子命令号。",
 "The PS5 connected, but the IPv6 data connection has not reached TCP port 1005.": "PS5 已连接，但 IPv6 数据连接尚未到达电脑的 TCP 1005 端口。",
 "Use the same home network on both devices. Check for guest Wi-Fi or client isolation.": "电脑和主机接入同一家庭局域网，并检查访客 Wi-Fi 和无线客户端隔离。",
 "On Windows, see app/docs/transfer-network.md for the private-network firewall repair.": "Windows 用户可按 app/docs/transfer-network.md 检查专用网络的防火墙放行规则。",

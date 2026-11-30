@@ -689,9 +689,9 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
 .of-card:has(input:focus-visible) { outline: 2px solid var(--sg-focus); outline-offset: 2px; }
 .of-garments { display: flex; flex-wrap: wrap; gap: .1rem 0; list-style: none; margin: 0; padding: 0; padding-inline-start: 1.75rem; color: var(--sg-text-2); font-size: var(--sg-text-small); line-height: 1.4; }
 .of-garments li { overflow-wrap: anywhere; }
-.of-garments li + li::before { content: "·"; padding-inline: .4rem; color: var(--sg-text-3); }
+.of-garments li:not(:last-child)::after { content: "·"; padding-inline: .4rem; color: var(--sg-text-3); }
 .of-garments li.add { color: var(--sg-text-1); }
-.of-garments li.more { color: var(--sg-text-3); }
+.of-garments li.of-pieces { color: var(--sg-text-3); }
 .of-note { margin: 0; padding-inline-start: 1.75rem; color: var(--sg-text-3); font-size: var(--sg-text-label); }
 .of-card.on .of-note { color: var(--sg-text-accent); }
 

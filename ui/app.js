@@ -2082,10 +2082,10 @@
     let pieces = 0;
     for (const g of o.garments) {
       const name = ofGarmentName(g), add = can && g.catalog && !g.owned;
-      if (name) names.push(`<li class="${add ? 'add' : ''}" data-no-i18n>${esc(name)}</li>`); else pieces++;
+      if (name) names.push(`<li${add ? ' class="add"' : ''}><span data-no-i18n>${esc(name)}</span></li>`); else pieces++;   // the name isolated, the item in the page's direction
       if (add) adds.push(g.id);
     }
-    if (pieces) names.push(`<li class="more">${pieces === 1 ? '1 costume piece' : `${nf.format(pieces)} costume pieces`}</li>`);
+    if (pieces) names.push(`<li class="of-pieces">${pieces === 1 ? '1 costume piece' : `${nf.format(pieces)} costume pieces`}</li>`);
     const note = o.state === 'has' ? 'Already in this save.' : o.state === 'slot_in_use' ? 'Its slot holds another outfit, which is left as it is.'
       : !can ? 'Its wardrobe items can’t be added to this inventory.'
       : adds.length === 1 ? 'Adds 1 garment to the wardrobe.' : adds.length ? `Adds ${nf.format(adds.length)} garments to the wardrobe.` : '';

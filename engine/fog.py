@@ -29,7 +29,8 @@ REFUSED (FeatureError, nothing written): fog_version (dataVersion is not 9); fog
   type); fog_repeat (an id listed twice); layout_changed (the section isn't shaped as above). A region the save has
   that Save Garage doesn't know is kept as it is (none is known to exist).
 
-RISK: caution (one section, appends only). Not tested on a PS5 yet.
+RISK: tested (one section, appends only). On a PS5 after title update 930.087.001 (30 Nov 2026) the whole map showed
+as explored.
 """
 import json
 import re
@@ -102,7 +103,7 @@ def read(b):
     return {'feature': FEATURE, 'regions': len(have), 'named': sum(1 for _, k in have if k == NAMED),
             'cells': sum(1 for _, k in have if k == CELL), 'unknown': sum(1 for i in ids if i not in KNOWN),
             'known': len(KNOWN), 'knownNamed': len(NAMED_IDS), 'knownCells': len(fogdata.CELLS), 'mapTotal': MAP_TOTAL,
-            'missing': 0 if problem else sum(1 for i in ORDER if i not in ids), 'problem': problem, 'risk': 'caution'}
+            'missing': 0 if problem else sum(1 for i in ORDER if i not in ids), 'problem': problem, 'risk': 'tested'}
 
 
 def apply(b, choice):

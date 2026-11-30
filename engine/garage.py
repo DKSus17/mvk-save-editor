@@ -84,9 +84,10 @@ NOT SUPPORTED YET (not_supported_yet)
   ledger entry the purchase wrote. Trunk sizes: each model's is fixed (2, 4 or 6) and the game sells no other, so only
   the size every game-written row of the model has is written.
 
-RISK: experimental. Nothing here has been loaded on a PS5 yet: whether the game spawns a car without a record (it makes
-one for an undelivered edition car), keeps a donor record, shows a given garage on the map, and what a story
-safehouse out of order does, are the tests it needs first.
+RISK: experimental. On a PS5 after title update 930.087.001 (30 Nov 2026) a car added with a donor record (a Rhino
+Tank) was there and the game delivered it when asked. Still to test: whether the game spawns a car without a record
+(it makes one for an undelivered edition car), keeps a donor record after it saves, shows a given garage on the map,
+and what a story safehouse out of order does.
 """
 import copy
 import json

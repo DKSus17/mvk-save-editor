@@ -137,11 +137,12 @@ LEVELS AND RISK
   choice['level'][line] = 'full' (the default) writes the rows above; 'counter' writes only the line counter and
   its percentage (the mechanism the PS5 test of 25 Nov showed on screen and kept). 'full' on an inferred line, and
   any level on bret, needs choice['unverified_ok'] = True, otherwise FeatureError('unverified'). 'verified' lines
-  (video games, shooting ranges) write values seen in game-written saves; none has been loaded on a PS5 yet.
+  (video games, shooting ranges) write values seen in game-written saves. On a PS5 (27 and 30 Nov 2026) every line
+  showed on the 100% screen as written; gold on each shooting-range course hasn't been checked there.
   MIRRORS: incomplete challenge trackers whose score points at a changed row and equals its old value follow it
   (the rule of challenges.py and activities.py); none exist in the playthrough-A saves for these rows.
   Trophies, unlock rewards (tattoos, outfits, cheats) and cash prizes are granted by the game's own events and are
-  not given. Nothing has been loaded on a PS5.
+  not given.
 
 RISK: low for videogames; medium for the rest (counters are what the screen reads; shooting ranges' rows are what a
 genuine completion holds, without its scores; the other per-item encodings are inferred).

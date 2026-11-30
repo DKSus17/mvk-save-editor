@@ -83,9 +83,10 @@ carries.
 For the bank, `max` is what the bank's own money boxes hold at this point in the story, which shops spend from; an edit
 goes no higher unless it asks for the extra stacks (`stacks`, under `/api/patch` below). The game adds one own box per
 BuckMe tier, and `tier` names the highest the save has: `standard` ($15,000), `silver` ($100,000), `gold` ($500,000)
-or `black` ($2,000,000, the game's own top limit: 15,000 + 85,000 + 400,000 + 1,500,000, one money row in each box).
+or `black` ($2,000,000, the tier the game calls Premium and its own top limit: 15,000 + 85,000 + 400,000 + 1,500,000,
+one money row in each box).
 The game spends only a box's first row; `extraRows` counts the rows after it under the own boxes other than the
-$85,000 box (third-party editors put hundreds under the Black box, which BuckMe shows as a $1,000,000,000 limit). Any
+$85,000 box (third-party editors put hundreds under the Premium box, which BuckMe shows as a $1,000,000,000 limit). Any
 bank edit empties them, so setting the bank to `max` makes it all spendable, and no stacks are ever added there.
 `maxStacks` is the limit with
 them: a $85,000 stack under the bank's $85,000 box for every inventory slot left above the 300 kept free, at most
@@ -580,8 +581,10 @@ camo or finish also the gun's standard kit, owned or added in the same edit. The
 (values appended to each column), never re-serialised; the result must be the old inventory plus exactly the new rows,
 or nothing is written. The log has one line per character, `{"what": "items", "label": "Items added (Lucia)", "to": 29,
 "added": {kind: count}, "skipped": {"has": 3}, "rows": 59, "items": [247, 306], "history": 2, "bytes": 7104}` (`bytes`,
-on the first line, is what the whole save grew by), then the compendium's and the checklist's lines. Not tested on a
-PS5 yet.
+on the first line, is what the whole save grew by), then the compendium's and the checklist's lines. Tested on a PS5
+after title update 930.087.001 for clothing: the clothing "Add everything" adds shows in the wardrobe once the save
+loads, with 4,273 Items entries for Lucia. The other items, and whether everything stays after the game saves and
+loads again, aren't tested yet.
 
 Refused, with nothing written: `inventory_damaged` (as for the guns), `items_layout` (the inventory isn't shaped as the
 guns need it, or the wardrobe list's columns, or a container an item goes under, aren't as the game writes them), `item_limit` (an inventory would pass
@@ -614,7 +617,8 @@ no stat and no other row. Other pocket items (the vape, the Manifesticks, the ki
 the game hasn't been seen saving the most of them; food and drinks are kept at the safehouse, not carried. The log has
 one line per consumable changed: `{"what": "consumables", "label": "Adrenaline (Lucia)", "from": 1, "to": 3,
 "character": "lucia", "item": "11b52f05", "added": false, "items": [281, 284]}` (`added`: a row was added; `items`:
-the character's Items entries before and after). Not tested on a PS5 yet.
+the character's Items entries before and after). Tested on a PS5 after title update 930.087.001 for Lucia's
+Adrenaline and Zombix; Jason's consumables, and Lucia's Cigarettes and Macizo Cigars, aren't tested yet.
 
 Refused, with nothing written: `inventory_damaged` (as for the guns), `consumables_layout` (the inventory isn't shaped
 as the guns need it, or a consumable's pocket row isn't one main-list row under the character's row holding at least
@@ -684,7 +688,8 @@ it completes the chosen trackers only and leaves the unlock lists alone, which o
 (`engine/garage.py`, data in `engine/garagedata.py`); the Garage section sends it as `garage` in `/api/patch`, and its
 log lines (`what: "garage"`, with a `label`, `from` and `to`) become the save's `changes`, like the other features'.
 Thanks to slaysohard on Discord for the mega save and the 100% save, which much of the catalogue comes from.
-Experimental: nothing here has been loaded on a PS5 yet.
+Experimental. Tested on a PS5 after title update 930.087.001 only for a car added with its donor record, which the
+game delivered when asked; nothing else here is confirmed on a PS5 yet.
 
 ```jsonc
 "garage": {

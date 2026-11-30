@@ -29,8 +29,9 @@ WHAT IT CHANGES (Lucia's inventory 0 in section d3f59a5e holds every vehicle and
   * its trunk under it (vehicle_trunk_storage_<n> at slotid_trunk, GUID g+1, not equipped) when every game-written row
     of the model has that size (garagedata.MODELS trunk);
   * the record (Vehicles section 7e56d644): a donor record of the same model from garagedata.DONORS, written as
-    {id, version 1, crc = zlib CRC-32 of the bytes, bytes}, or none: SaveKey 0, as the game writes an edition car it
-    hasn't delivered yet (it builds the record when the car first spawns);
+    {id, version 1, crc = zlib CRC-32 of the bytes, bytes}, with the plate SGARAGE or the one the add names ("plate"),
+    or none: SaveKey 0, as the game writes an edition car it hasn't delivered yet (it builds the record when the car
+    first spawns);
   * stats: ownednow.<model>_base_spec true (every owned model reads true in game-written saves; nothing is bought, so
     the purchase counters stay); the compendium lists the model when it doesn't yet (vehicles_compendium.py, with its
     page counters), and the 100% figure is worked out again.
@@ -40,6 +41,16 @@ WHAT IT CHANGES (Lucia's inventory 0 in section d3f59a5e holds every vehicle and
   under it (GUIDs g+1, g+2, g+3, all equipped). Without a record it is the car before delivery (SaveKey 0,
   VehicleBitSets 0), exactly as the game writes it; with the donor record it is the delivered car (the game's bits
   and preset), and its edition garage is given with it when the save lacks it, as the game delivers them together.
+  Changing a parked car's plate (plates; built on NexusRisen's pull request #38 and HelloMoon-1's pull request #41,
+  written for this module): the 8 bytes of the record's plate TLV (tag 7) and the record's CRC-32, nothing else. Every
+  one of the 839 records of the owner's game-written saves has exactly one plate TLV, 8 bytes of A-Z, 0-9 and spaces,
+  left-aligned ("J26 4B7 ", "BN8  21X", the GTA+ Elegy's "VBFIGHTR"). Only a car parked in a garage spot whose record
+  is in the garage form (the plate TLV alone) is changed: that record holds the car's plate and keeps it from save to
+  save (Chavos XS, '72 Tulip, Comet S2 through A1-A6). A street record (tags 2-9) swaps between the plate and the
+  placeholder "BOB  RU" from one save to the next (the Baller ST-D, A2-A6), and a car the game parked while its street
+  record held the placeholder keeps the placeholder in the garage form (the '80 Impaler, A5-A6): the save holds no
+  plate for those, so they are left alone. Edition cars, impounded cars and the story cars of a safehouse's parking
+  are left alone too.
 
 CHOOSING A SPOT
   A garage_0N has N spots (slotid_vehicle_0 .. N-1). A spot is taken when a vehicle row under that garage uses it, or
@@ -58,9 +69,11 @@ CHECKED BEFORE AND AFTER (refused with FeatureError, nothing written)
     not_owned: the spot asked for. experimental_only: a story safehouse, story property, impound lot, unavailable
     garage or ambient spot without "experimental": true. unknown_model, unknown_property, no_edition_car, no_donor,
     bad_request. not_supported_yet: upgrades (engine, transmission, turbo, nitrous ...) and trunk sizes other than the
-    model's own. guid_overflow: no room for new GUIDs under the save's own prefix. autosave_too_big: with "autosave":
-    true, the result would pass savedit.AUTOSAVE_MAX (2,080,000 bytes), the limit app.py holds every Autosave edit to by
-    its slot. verify_failed: the result isn't the old save plus exactly the planned rows and values.
+    model's own. bad_plate: a plate that isn't 1 to 8 of A-Z and 0-9 with spaces only inside, or the placeholder.
+    read_only: a plate edit of a car whose plate the save doesn't hold as above. stale_item: a plate edit whose car or
+    old plate isn't in this save. guid_overflow: no room for new GUIDs under the save's own prefix. autosave_too_big:
+    with "autosave": true, the result would pass savedit.AUTOSAVE_MAX (2,080,000 bytes), the limit app.py holds every
+    Autosave edit to by its slot. verify_failed: the result isn't the old save plus exactly the planned rows and values.
 
 NOT SUPPORTED YET (not_supported_yet)
   Upgrades: the game writes each as a child row of the vehicle (slotid_vmod_<model>_base_engine / _transmission /
@@ -144,6 +157,14 @@ UPGRADES_NOT_SUPPORTED = ('Upgrades (engine stages, transmission, turbo, nitrous
                           'is which stage is not known, and the vehicle record holds matching words that are not '
                           'understood. A PS5 session that buys each stage on one car and saves after each purchase will '
                           'map them.')
+# a record's plate: its tag-7 TLV, 8 bytes (see the module notes); the game's placeholder plate, which it ends with a NUL
+# or a space; the plate a donor record carries; and a plate the player may write: 1 to 8 of A-Z and 0-9, with spaces only
+# inside (the game writes one or two there), left-aligned and padded with spaces as in "J26 4B7 "
+PLATE_TAG, PLATE_LEN = 7, 8
+PLACEHOLDER = b'BOB  RU'
+DONOR_PLATE = 'SGARAGE'
+_PLATE = re.compile(r'[A-Z0-9](?:[A-Z0-9 ]{0,6}[A-Z0-9])?')
+_PLATE_BYTES = re.compile(rb'[A-Z0-9 ]{8}')
 
 
 def autosave_max():
@@ -412,6 +433,151 @@ def _taken(v):
     return taken
 
 
+# ---------------------------------------------------------------- plates
+def record_tlvs(raw):
+    """[(tag, offset of its data, length, flag)] of a vehicle record in the layout every game-written record has (839 of
+    839): u32 length = the record's size, then 0, 10 and 1; the u16 word count at 38 and the words from 42; then TLVs
+    {u32 tag 1-9, u32 length, u32 flag, data} up to the end marker {0xffffffff, u32, u32 0}, which ends the record
+    exactly. None for anything else."""
+    if len(raw) < 54 or struct.unpack_from('<IIII', raw) != (len(raw), 0, 10, 1):
+        return None
+    pos = 42 + 4 * struct.unpack_from('<H', raw, 38)[0]
+    out = []
+    while pos + 12 <= len(raw):
+        tag, n, flag = struct.unpack_from('<III', raw, pos)
+        if tag == M32:
+            return out if pos + 12 == len(raw) and flag == 0 else None
+        if not 1 <= tag <= 9 or pos + 12 + n > len(raw) - 12:
+            return None
+        out.append((tag, pos + 12, n, flag))
+        pos += 12 + n
+    return None
+
+
+def record_plate(raw):
+    """(form, offset, the 8 bytes) of a record's plate: form 'garage' when the plate TLV is the record's only TLV (the form
+    the game writes for a parked car), 'street' when there are others (tags 2-9); None when the record isn't in the known
+    layout or hasn't exactly one 8-byte plate TLV with flag 0."""
+    tlvs = record_tlvs(raw)
+    if tlvs is None:
+        return None
+    plate = [x for x in tlvs if x[0] == PLATE_TAG]
+    if len(plate) != 1 or plate[0][2] != PLATE_LEN or plate[0][3] != 0:
+        return None
+    off = plate[0][1]
+    return ('garage' if len(tlvs) == 1 else 'street'), off, raw[off:off + PLATE_LEN]
+
+
+def plate_text(b8):
+    """A plate's 8 bytes as the game shows them (the padding off), or None for the placeholder and for bytes no plate has."""
+    if b8.rstrip(b' \0') == PLACEHOLDER or not _PLATE_BYTES.fullmatch(b8):
+        return None
+    return b8.decode('ascii').rstrip(' ') or None
+
+
+def plate_bytes(text):
+    """The 8 bytes of a plate the player wrote (bad_plate when it isn't 1 to 8 of A-Z and 0-9 with spaces only inside,
+    or is the placeholder)."""
+    if not isinstance(text, str) or not _PLATE.fullmatch(text) or text.encode('ascii') == PLACEHOLDER:
+        raise fl.FeatureError('bad_plate')
+    return text.encode('ascii').ljust(PLATE_LEN, b' ')
+
+
+def _record_raw(rec):
+    """A record's bytes when it is {id, version 1, crc, bytes} as the game writes it, with a right CRC-32; else None."""
+    if not isinstance(rec, dict) or set(rec) != {K_REC_ID, K_REC_VER, K_REC_CRC, K_REC_BYTES} or rec[K_REC_VER] != 1:
+        return None
+    if not all(isinstance(rec[k], int) and not isinstance(rec[k], bool) for k in (K_REC_ID, K_REC_CRC)):
+        return None
+    x = rec[K_REC_BYTES]
+    if not isinstance(x, dict) or x.get('$content') != 'char_array' or not isinstance(x.get('$data'), list) or \
+            not all(isinstance(c, int) and not isinstance(c, bool) and 0 <= c <= 255 for c in x['$data']):
+        return None
+    raw = bytes(x['$data'])
+    return raw if zlib.crc32(raw) & M32 == rec[K_REC_CRC] & M32 else None
+
+
+def _plates(v, recs):
+    """{row GUID: {key, index, plate, why, offset, old}} for every vehicle of inventory 0: the plate the save holds for
+    a car parked in a garage spot (plate: its text, or None), and why it can't be changed (why: None when it can). why:
+    no_record (SaveKey 0), not_parked (a personal, edition or impounded car, or a story car in a safehouse's parking),
+    shared (its SaveKey is on another row too, or on no record or two), layout (the record isn't as the game writes one,
+    or is another model's), street_record (the record holds more than the plate: the save swaps such a plate for the
+    placeholder from one save to the next) or no_plate (the record holds the placeholder)."""
+    by_id = {}
+    for i, rec in enumerate(recs):
+        if isinstance(rec, dict) and isinstance(rec.get(K_REC_ID), int):
+            by_id.setdefault(rec[K_REC_ID] & M32, []).append(i)
+    refs = Counter()
+    for inv in v['invs']:
+        obj = (inv.get(K_VEH) or {}) if isinstance(inv, dict) else {}
+        refs.update(x & M32 for x in (obj.get(V_KEY) or {}).get('$data', []) if isinstance(x, int) and x & M32)
+    out = {}
+    for r in v['vehicles']:
+        key = r['cols'][V_KEY] & M32
+        car = {'key': fl.hexid(key) if key else None, 'index': None, 'plate': None, 'why': None, 'offset': None, 'old': None}
+        out[r['guid']] = car
+        par = v['by_guid'].get(r['parent_guid'])
+        cont = v['by_guid'].get(par['parent_guid']) if par is not None and par['slot'] == S_GARAGE else None
+        prop = v['by_guid'].get(cont['parent_guid']) if cont is not None else None
+        if not key:
+            car['why'] = 'no_record'
+            continue
+        if prop is None or cont['slot'] == S_AMBIENT or r['slot'] not in SPOT_INDEX or \
+                PROPERTIES.get(prop['item'], {}).get('kind') == 'impound':
+            car['why'] = 'not_parked'
+            continue
+        if refs[key] != 1 or len(by_id.get(key, [])) != 1:
+            car['why'] = 'shared'
+            continue
+        car['index'] = i = by_id[key][0]
+        raw = _record_raw(recs[i])
+        m = next((m for m in MODELS.values() if m['item'] == r['item']), None)
+        p = record_plate(raw) if raw is not None else None
+        if p is None or m is None or not m['name'] or struct.unpack_from('<I', raw, 16)[0] != J(m['name'] + '_base_spec'):
+            car['why'] = 'layout'
+            continue
+        form, car['offset'], car['old'] = p
+        car['plate'] = plate_text(car['old'])
+        car['why'] = 'street_record' if form != 'garage' else 'no_plate' if car['plate'] is None else None
+    return out
+
+
+def _write_plates(t, recs, plan):
+    """The Vehicles section with each planned record's 8 plate bytes and its CRC-32 changed in place: the other values,
+    records and bytes as they were. A CRC the save writes signed stays signed (every game-written one is unsigned)."""
+    a, _ = fl.walk(t, fl.CODE, fl.key(SEC_VEH), K_RECORDS)
+    els = fl.elements(t, a)
+    if len(els) != len(recs):
+        raise fl.FeatureError('verify_failed')
+    edits = []
+    for p in plan:
+        ea, _ = els[p['index']]
+        mem = {k: (s, e) for k, s, e in fl.members(t, ea)}
+        old = recs[p['index']]
+        raw = bytearray(old[K_REC_BYTES]['$data'])
+        if bytes(raw[p['offset']:p['offset'] + PLATE_LEN]) != p['old']:
+            raise fl.FeatureError('verify_failed')
+        raw[p['offset']:p['offset'] + PLATE_LEN] = p['new']
+        crc = zlib.crc32(bytes(raw)) & M32
+        span, toks = fl.typed_values(t, mem[K_REC_BYTES][0])
+        if span is None or [int(x) for x in toks] != list(old[K_REC_BYTES]['$data']):
+            raise fl.FeatureError('verify_failed')
+        toks = list(toks)
+        for k in range(PLATE_LEN):
+            toks[p['offset'] + k] = b'%d' % raw[p['offset'] + k]
+        edits.append((span, b','.join(toks)))
+        cs, ce = mem[K_REC_CRC]
+        if int(t[cs:ce]) != old[K_REC_CRC]:
+            raise fl.FeatureError('verify_failed')
+        edits.append(((cs, ce), b'%d' % (_s32(crc) if old[K_REC_CRC] < 0 else crc)))
+        p['crc'] = crc
+        p['raw'] = bytes(raw)
+    for (s, e), new in sorted(edits, key=lambda x: -x[0][0]):        # from the end, so the earlier spans stay valid
+        t = t[:s] + new + t[e:]
+    return t
+
+
 # ---------------------------------------------------------------- the request
 def _hexid(x, code):
     if isinstance(x, int) and not isinstance(x, bool) and 0 <= x <= M32:
@@ -427,8 +593,20 @@ def _choice(choice):
         raise fl.FeatureError('bad_request')
     if set(choice) & UPGRADE_KEYS:
         raise fl.FeatureError('not_supported_yet')
-    if set(choice) - {'add', 'properties', 'experimental', 'autosave'}:
+    if set(choice) - {'add', 'properties', 'plates', 'experimental', 'autosave'}:
         raise fl.FeatureError('bad_request')
+    plates = choice.get('plates')
+    plates = [] if plates is None else plates
+    if not isinstance(plates, list):
+        raise fl.FeatureError('bad_request')
+    edits = []
+    for x in plates:
+        if not isinstance(x, dict) or set(x) != {'key', 'from', 'to'} or not isinstance(x['from'], str):
+            raise fl.FeatureError('bad_request')
+        key = _hexid(x['key'], 'bad_request')
+        if not key or any(e['key'] == key for e in edits):
+            raise fl.FeatureError('bad_request')
+        edits.append({'key': key, 'from': x['from'], 'to': x['to'], 'new': plate_bytes(x['to'])})
     exp = choice.get('experimental', False)
     autosave = choice.get('autosave')
     if not isinstance(exp, bool) or not (autosave is None or isinstance(autosave, bool)):
@@ -459,7 +637,7 @@ def _choice(choice):
             raise fl.FeatureError('bad_request')
         if set(a) & UPGRADE_KEYS:
             raise fl.FeatureError('not_supported_yet')
-        if 'model' not in a or set(a) - {'model', 'spot', 'record', 'edition', 'trunk'}:
+        if 'model' not in a or set(a) - {'model', 'spot', 'record', 'edition', 'trunk', 'plate'}:
             raise fl.FeatureError('bad_request')
         mh = _hexid(a['model'], 'bad_request')
         if mh not in MODELS:
@@ -468,6 +646,7 @@ def _choice(choice):
         record = a.get('record', 'auto')
         spot = a.get('spot')
         trunk = a.get('trunk')
+        plate = plate_bytes(a['plate']) if a.get('plate') is not None else None
         if not isinstance(edition, bool) or record not in ('auto', 'donor', 'none') or not (spot is None or isinstance(spot, str)):
             raise fl.FeatureError('bad_request')
         if trunk is not None and (isinstance(trunk, bool) or not isinstance(trunk, int)):
@@ -489,8 +668,8 @@ def _choice(choice):
             spot = (int(m.group(1), 16), bool(m.group(2)), None if m.group(3) is None else int(m.group(3)))
             if spot[1] and not exp:
                 raise fl.FeatureError('experimental_only')
-        out.append({'model': mh, 'edition': edition, 'record': record, 'spot': spot})
-    return {'add': out, 'give': gives, 'ledger': ledger, 'experimental': exp, 'autosave': autosave}
+        out.append({'model': mh, 'edition': edition, 'record': record, 'spot': spot, 'plate': plate})
+    return {'add': out, 'give': gives, 'ledger': ledger, 'experimental': exp, 'autosave': autosave, 'plates': edits}
 
 
 # ---------------------------------------------------------------- planning
@@ -571,6 +750,8 @@ def _plan(req, v, ctx):
         if e['slot'] in have_slots:
             continue                                    # the save has this edition car already
         mode = _record_mode(a)
+        if a['plate'] is not None and mode != 'donor':
+            raise fl.FeatureError('bad_request')        # a plate goes in a record: a car without one has none
         gpid = e['garage']
         if (gpid, False, 0) in taken or (gpid, True, 0) in taken:
             raise fl.FeatureError('spot_taken')         # the game parks an edition car at spot 0 of its garage
@@ -585,6 +766,8 @@ def _plan(req, v, ctx):
         if a['edition']:
             continue
         mode = _record_mode(a)
+        if a['plate'] is not None and mode != 'donor':
+            raise fl.FeatureError('bad_request')        # a plate goes in a record: a car without one has none
         spot = a['spot']
         if spot is None:
             if any(r['item'] == MODELS[a['model']]['item'] for r in v['vehicles']):
@@ -637,6 +820,39 @@ def _plan(req, v, ctx):
     return gives, adds
 
 
+def _plan_plates(req, s, v):
+    """The plate edits to make: each names a car by its record id (key), the plate read() showed (from) and the new one
+    (to). A car whose plate is `to` already is skipped, so applying the edit again changes nothing; a key no car of the
+    save has, or another plate than `from`, is stale_item; a car whose plate the save doesn't hold, read_only."""
+    if not req['plates']:
+        return []
+    try:
+        recs = fl.payload(s.text(SEC_VEH), SEC_VEH)[K_RECORDS]
+        if not isinstance(recs, list):
+            raise ValueError
+    except (KeyError, ValueError, TypeError, money.SaveError):
+        raise fl.FeatureError('garage_layout')
+    cars = _plates(v, recs)
+    plan = []
+    for e in req['plates']:
+        hits = [(g, c) for g, c in cars.items() if c['key'] == fl.hexid(e['key'])]
+        if not hits:
+            raise fl.FeatureError('stale_item')
+        g, car = hits[0]
+        if len(hits) != 1 or car['why']:
+            raise fl.FeatureError('read_only')
+        if car['plate'] == e['to']:
+            continue
+        if car['plate'] != e['from']:
+            raise fl.FeatureError('stale_item')
+        r = v['by_guid'][g]
+        cont = v['by_guid'][v['by_guid'][r['parent_guid']]['parent_guid']]
+        plan.append({'guid': g, 'key': e['key'], 'index': car['index'], 'offset': car['offset'], 'old': car['old'],
+                     'new': e['new'], 'from': car['plate'], 'to': e['to'], 'property': v['by_guid'][cont['parent_guid']]['item'],
+                     'spot': SPOT_INDEX[r['slot']]})
+    return plan
+
+
 # ---------------------------------------------------------------- building the rows
 def _main_row(guid, parent_guid, item, slot, qty=1, eq=False):
     return {'list': 1, 'guid': guid, 'parent_guid': parent_guid, G: guid, I: item & M32, S: slot & M32, Q: qty, F: eq}
@@ -679,7 +895,7 @@ def _build(v, ctx, gives, adds):
             if a['mode'] == 'donor':
                 key = _fresh32('sgarage/record/%08x/%d' % (mh, block[0] & M32), key_taken)
                 d = e['donor']
-                records.append((key, d))
+                records.append((key, d, a['plate']))
             rows.append(_vehicle_row(block[0], v['exclusive']['guid'], MODELS[mh]['item'], e['slot'], SPOT[0], e['serial'], key,
                                      e['delivered_bits'] if key else 0, e['garage'], e['delivered_preset'] if key else 0))
             rows.append(_main_row(block[1], block[0], e['kit'], J('slotid_vmod_%s_base_kits' % e['model']), eq=True))
@@ -695,7 +911,7 @@ def _build(v, ctx, gives, adds):
         key = 0
         if a['mode'] == 'donor':
             key = _fresh32('sgarage/record/%08x/%d' % (mh, block[0] & M32), key_taken)
-            records.append((key, gd.DONORS[mh]))
+            records.append((key, gd.DONORS[mh], a['plate']))
         rows.append(_vehicle_row(block[0], gguid, MODELS[mh]['item'], SPOT[k], SPOT[k], serial, key,
                                  PARKED_BITS if key else 0, g['pid'], 0))
         if trunk:
@@ -750,15 +966,28 @@ def _write_inventory(t, v, rows):
     return t, new_parents, items, main, veh
 
 
+def _donor_raw(d, plate=None):
+    """(bytes, CRC-32) of a donor record as it is written: its own plate SGARAGE, or the 8 plate bytes given, in its
+    plate TLV (every donor is in the garage form, the plate TLV alone), with the CRC worked out again."""
+    raw = bytes.fromhex(d['hex'])
+    if zlib.crc32(raw) & M32 != d['crc'] or struct.unpack_from('<I', raw, 0)[0] != len(raw):
+        raise fl.FeatureError('verify_failed')
+    if plate is None:
+        return raw, d['crc']
+    p = record_plate(raw)
+    if p is None or p[0] != 'garage' or len(plate) != PLATE_LEN:
+        raise fl.FeatureError('verify_failed')
+    raw = raw[:p[1]] + plate + raw[p[1] + PLATE_LEN:]
+    return raw, zlib.crc32(raw) & M32
+
+
 def _write_records(t, records):
     a, z = fl.walk(t, fl.CODE, fl.key(SEC_VEH), K_RECORDS)
     toks = []
-    for key, d in records:
-        raw = bytes.fromhex(d['hex'])
-        if zlib.crc32(raw) & M32 != d['crc'] or struct.unpack_from('<I', raw, 0)[0] != len(raw):
-            raise fl.FeatureError('verify_failed')
+    for key, d, plate in records:
+        raw, crc = _donor_raw(d, plate)
         toks.append(b'{"%s":%d,"%s":1,"%s":%d,"%s":{"$content":"char_array","$data":[%s]}}' % (
-            K_REC_ID.encode(), key, K_REC_VER.encode(), K_REC_CRC.encode(), d['crc'], K_REC_BYTES.encode(),
+            K_REC_ID.encode(), key, K_REC_VER.encode(), K_REC_CRC.encode(), crc, K_REC_BYTES.encode(),
             b','.join(b'%d' % x for x in raw)))
     return t[:z - 1] + (b',' if z - a > 2 else b'') + b','.join(toks) + t[z - 1:]
 
@@ -835,36 +1064,57 @@ def apply(b, choice):
     spot whose model it has and spots already holding that model are skipped, so applying the result again changes
     nothing."""
     req = _choice(choice)
-    if not req['add'] and not req['give']:
+    if not req['add'] and not req['give'] and not req['plates']:
         return b, []
     s = fl.Save(b)
     t = s.text(SEC_INV)
     v = _view(t)
     ctx = _context(s, v)
     gives, adds = _plan(req, v, ctx)
-    if not gives and not adds:
+    plates = _plan_plates(req, s, v)
+    if not gives and not adds and not plates:
         return b, []
     rows, records, objects = _build(v, ctx, gives, adds)
-    if len(v['items']) + len(rows) > ITEM_BUDGET:
+    if len(v['items']) + len(rows) > ITEM_BUDGET and rows:
         raise fl.FeatureError('item_limit')
-    if len(v['vehicles']) + sum(1 for r in rows if r['list'] == 2) > MAX_VEHICLES:
+    if len(v['vehicles']) + sum(1 for r in rows if r['list'] == 2) > MAX_VEHICLES and rows:
         raise fl.FeatureError('vehicle_limit')
     log = []
     # inventory
-    t2, new_parents, items, main, veh = _write_inventory(t, v, rows)
-    _verify_inventory(t2, v, _expected_inventory(v, main, veh, new_parents, items))
-    s.set_text(SEC_INV, t2)
-    # vehicle records
-    if records:
+    if rows:
+        t2, new_parents, items, main, veh = _write_inventory(t, v, rows)
+        _verify_inventory(t2, v, _expected_inventory(v, main, veh, new_parents, items))
+        s.set_text(SEC_INV, t2)
+    # vehicle records: the plates changed in place, then the new records after the others
+    if records or plates:
         vt = s.text(SEC_VEH)
-        old = fl.payload(vt, SEC_VEH)[K_RECORDS]
-        vt2 = _write_records(vt, records)
-        new = fl.payload(vt2, SEC_VEH)[K_RECORDS]
-        want = [{K_REC_ID: key, K_REC_VER: 1, K_REC_CRC: d['crc'], K_REC_BYTES: {'$content': 'char_array', '$data': list(bytes.fromhex(d['hex']))}}
-                for key, d in records]
-        if new != old + want or any(zlib.crc32(bytes(r[K_REC_BYTES]['$data'])) & M32 != r[K_REC_CRC] for r in new[len(old):]):
+        whole = fl.payload(vt, SEC_VEH)
+        old = whole[K_RECORDS]
+        vt2 = _write_plates(vt, old, plates) if plates else vt
+        vt2 = _write_records(vt2, records) if records else vt2
+        whole2 = fl.payload(vt2, SEC_VEH)
+        new = whole2[K_RECORDS]
+        expect = list(old)
+        for p in plates:
+            expect[p['index']] = dict(old[p['index']], **{K_REC_CRC: _s32(p['crc']) if old[p['index']][K_REC_CRC] < 0 else p['crc'],
+                                                         K_REC_BYTES: {'$content': 'char_array', '$data': list(p['raw'])}})
+        want = []
+        for key, d, plate in records:
+            raw, crc = _donor_raw(d, plate)
+            want.append({K_REC_ID: key, K_REC_VER: 1, K_REC_CRC: crc, K_REC_BYTES: {'$content': 'char_array', '$data': list(raw)}})
+        changed = [new[p['index']] for p in plates] + new[len(old):]
+        if new != expect + want or {k: x for k, x in whole2.items() if k != K_RECORDS} != {k: x for k, x in whole.items() if k != K_RECORDS} \
+                or any(zlib.crc32(bytes(r[K_REC_BYTES]['$data'])) & M32 != r[K_REC_CRC] & M32 for r in changed) \
+                or any(record_plate(bytes(new[p['index']][K_REC_BYTES]['$data']))[2] != p['new'] for p in plates):
             raise fl.FeatureError('verify_failed')
         s.set_text(SEC_VEH, vt2)
+        for p in plates:
+            r = v['by_guid'][p['guid']]
+            mh = next((m['hash'] for m in MODELS.values() if m['item'] == r['item']), None)
+            log.append({'what': 'garage', 'step': 'plate', 'model': fl.hexid(mh) if mh is not None else None, 'key': fl.hexid(p['key']),
+                        'label': 'Plate: %s (%s, spot %d)' % (model_label(mh) if mh is not None else fl.hexid(r['item']),
+                                                              property_label(p['property']), p['spot'] + 1),
+                        'from': p['from'], 'to': p['to']})
     # unlock lists, stats, ledger for the properties
     changes = {}
     prop_log = {}
@@ -937,19 +1187,20 @@ def apply(b, choice):
         m = MODELS[mh]
         d = _donor(mh, a['edition']) if a['mode'] == 'donor' else None
         rec = {'source': d['source'], 'words': d['words'], 'bytes': d['bytes'], 'upgrades': list(d['upgrades']), 'note': d['note']} if d else None
+        plate = (a['plate'] or DONOR_PLATE.encode()).decode('ascii').rstrip(' ') if d else None
         if o['what'] == 'edition_car':
             e = EDITIONS[mh]
             log.append({'what': 'garage', 'step': 'edition_car', 'model': fl.hexid(mh), 'name': m['name'], 'tag': 'edition', 'edition': e['edition'],
                         'label': 'Edition car added: %s (%s)' % (model_label(mh), e['edition']), 'from': '',
                         'to': 'delivered' if o['key'] else 'waiting for delivery', 'garage': fl.hexid(e['garage']),
-                        'record': a['mode'], 'donor': rec, 'trunk': e['trunk'], 'rows': len(o['rows'])})
+                        'record': a['mode'], 'donor': rec, 'plate': plate, 'trunk': e['trunk'], 'rows': len(o['rows'])})
         else:
             g = a['garage']
             log.append({'what': 'garage', 'step': 'vehicle', 'model': fl.hexid(mh), 'name': m['name'], 'tag': m['tag'],
                         'label': 'Vehicle added: %s (%s%s, spot %d of %d)' % (
                             model_label(mh), property_label(g['pid']), ', parking' if g['ambient'] else '', a['k'] + 1, g['capacity']),
                         'from': '', 'to': 'added', 'spot': o['spot'], 'property': fl.hexid(g['pid']), 'record': a['mode'],
-                        'donor': rec, 'trunk': m['trunk'] or None, 'rows': len(o['rows']),
+                        'donor': rec, 'plate': plate, 'trunk': m['trunk'] or None, 'rows': len(o['rows']),
                         'experimental': g['ambient'] or PROPERTIES[g['pid']]['kind'] in EXPERIMENTAL_KINDS})
     txt, slog = st.apply()
     if slog:
@@ -986,7 +1237,8 @@ def read(b):
     out = {'feature': FEATURE, 'problem': None, 'risk': 'experimental', 'size': len(b), 'autosaveMax': AUTOSAVE_MAX,
            'itemLimit': ITEM_LIMIT, 'itemReserve': ITEM_RESERVE, 'itemMax': ITEM_BUDGET, 'maxVehicles': MAX_VEHICLES,
            'upgrades': {'supported': False, 'why': UPGRADES_NOT_SUPPORTED},
-           'trunks': {'supported': 'the model\'s own size only', 'why': 'No game-written row gives a model another trunk size.'}}
+           'trunks': {'supported': 'the model\'s own size only', 'why': 'No game-written row gives a model another trunk size.'},
+           'plates': {'length': PLATE_LEN, 'donor': DONOR_PLATE}}
     try:
         v = _view(s.text(SEC_INV))
         ctx = _context(s, v)
@@ -1000,6 +1252,11 @@ def read(b):
         out['itemsFree'] = max(0, ITEM_BUDGET - len(v['items']))
         vehicles = []
         main_garage = {(g['pid'], g['ambient']) for g in _garages(v)}
+        try:
+            recs = fl.payload(s.text(SEC_VEH), SEC_VEH)[K_RECORDS]
+            cars = _plates(v, recs if isinstance(recs, list) else [])
+        except (KeyError, ValueError, TypeError, money.SaveError):
+            cars = {}
         for r in v['vehicles']:
             par = v['by_guid'].get(r['parent_guid'])
             mh = next((m['hash'] for m in MODELS.values() if m['item'] == r['item']), None)
@@ -1022,7 +1279,10 @@ def read(b):
             vehicles.append({'model': fl.hexid(mh) if mh is not None else None, 'item': fl.hexid(r['item']),
                              'label': model_label(mh) if mh is not None else fl.hexid(r['item']), 'where': where,
                              'property': fl.hexid(r['cols'][V_PROP]) if r['cols'][V_PROP] else None,
-                             'spot': SPOT_INDEX.get(r['cols'][V_PARK] & M32), 'spotId': spot_id, 'record': bool(r['cols'][V_KEY])})
+                             'spot': SPOT_INDEX.get(r['cols'][V_PARK] & M32), 'spotId': spot_id, 'record': bool(r['cols'][V_KEY]),
+                             'key': (cars.get(r['guid']) or {}).get('key'), 'plate': (cars.get(r['guid']) or {}).get('plate'),
+                             'plateEdit': bool(cars.get(r['guid'])) and not cars[r['guid']]['why'],
+                             'plateWhy': (cars.get(r['guid']) or {'why': 'layout'})['why']})
         out['vehicles'] = vehicles
         spots = []
         for g in _garages(v):

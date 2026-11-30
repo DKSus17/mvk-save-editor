@@ -16,7 +16,8 @@ somewhere else in another save, so each edit is matched by what it is, not where
   * garage (the Garage section): the cars, edition cars and properties, never a spot: a spot belongs to one save's
     garages, so each car goes to the first free spot of the other save's garages (garage.py picks it). A property or an
     edition car that save has, and a car whose model it has, are dropped, as garage.py would skip them. Experimental
-    stays on only for a property that needs it (a safehouse's parking spot isn't copied).
+    stays on only for a property that needs it (a safehouse's parking spot isn't copied). Plate changes (plates) name
+    one save's own cars by their record ids, so they aren't copied; a car added with a plate of its own keeps it.
   * Save data browser edits (raw) are not copied: they name one save's own structure.
 
 Before returning, each save's edits are applied to a copy of it (savedit.apply, nothing written), and for the Autosave
@@ -277,5 +278,5 @@ def count(edits):
     n += sum(len(v or []) for v in (edits.get('guns') or {}).values())
     n += len((edits.get('items') or {}).get('add') or [])
     ga = edits.get('garage') or {}
-    n += len(ga.get('add') or []) + len((ga.get('properties') or {}).get('give') or [])
+    n += len(ga.get('add') or []) + len((ga.get('properties') or {}).get('give') or []) + len(ga.get('plates') or [])
     return n

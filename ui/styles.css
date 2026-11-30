@@ -1512,7 +1512,7 @@ div.help { display: grid; gap: var(--sg-space-6); align-items: start; }   /* the
    Support dialog (a real modal <dialog>: the page under it is inert, Tab goes round its controls, Escape and a click
    outside it close it), the tip choices, the quiet card on the Done screen and the footer link. Nothing here glows: the
    heart is flamingo text colour, the choices are secondary pills, and the only sunset fill is the question's one primary. */
-#support-pill .icon, .support-link .icon, .tip .icon { color: var(--sg-text-accent); }
+#support-pill .icon, .support-link .icon { color: var(--sg-text-accent); }
 .foot .legal .support-link { display: inline-flex; align-items: center; gap: .3rem; margin-inline-start: .6rem; color: inherit; font-size: inherit; text-underline-offset: 2px; }
 .foot .legal .support-link .icon { width: .95rem; height: .95rem; }
 .dialog {

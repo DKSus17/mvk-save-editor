@@ -30,9 +30,11 @@ How money is stored (each part checked on a real PS5, November 2026):
   boxes belong to Family Savings, and earlier versions that put them under checking made money that shows but cannot
   be spent (GitHub issue #3). Editing the bank now empties such boxes and puts the money in checking's own boxes.
 
-  Three mirrors must change too or the numbers disagree: the stats block (ids 262 checking, 274 cash plus checking,
-  275 Family Savings), the last checking-ledger entry and the last savings-ledger entry. Checking is one account
+  Three mirrors must change too or the numbers disagree: the stats block (moneyownednowbank 262 checking,
+  moneyownednow 274 cash plus checking, moneyownednowsavings 275 Family Savings and moneyownednowpocket 265 cash, each
+  a row per protagonist), the last checking-ledger entry and the last savings-ledger entry. Checking is one account
   shared by both protagonists: its ledger is one running balance, so the mirror is the last entry of either of them.
+  A protagonist's stats rows are found by their owner, never by their value: Lucia and Jason can hold the same amount.
 """
 import json, struct
 
@@ -97,8 +99,14 @@ ACCOUNTS = {
     'savings': (joaat('bank_savings'), ((0xcfefdcf1, joaat('slotid_currency_cash_5000'), 5000),
                                         (0xb84a2da6, joaat('slotid_currency_cash_95000'), 95000)) + BIG_BOXES),
 }
-STAT_CASH = (552, 3273)
-STAT_CHECKING, STAT_CASH_PLUS_CHECKING, STAT_SAVINGS = 262, 274, 275
+# The money stats in the stats' int64 group, one row per protagonist (owner 1 Lucia, 2 Jason: inventories 0 and 1):
+# each name and the base index it has in every save seen. 274 is 262 plus that protagonist's cash (265) in the game's
+# own saves (research_scratch/megasave/notes/money-outfits-body.md). A save's base-name table says where each name is
+# (money_bases); the index here is the fallback for a save whose table doesn't name it.
+STAT_CASH, STAT_CHECKING, STAT_CASH_PLUS_CHECKING, STAT_SAVINGS = 265, 262, 274, 275
+MONEY_STATS = {'cash': ('moneyownednowpocket', STAT_CASH), 'checking': ('moneyownednowbank', STAT_CHECKING),
+               'combined': ('moneyownednow', STAT_CASH_PLUS_CHECKING), 'savings': ('moneyownednowsavings', STAT_SAVINGS)}
+K_STAT_NAMES = '$0x50983a95'                            # the stats' base-name table (joaat hashes)
 SEC_INV, SEC_STAT, SEC_LEDGER = 0xd3f59a5e, 0x0635cbd9, 0x6296c122
 K_MAIN, K_GUID, K_PARENT, K_ITEM, K_SLOT, K_QTY, K_FLAG = '$0xfc8f2620', '$0xb4bfeab1', '$0xc5730137', '$0xbe8e255c', '$0x12ae4287', '$0xe3fead7a', '$0x63b44f39'
 K_ITEMS, K_PARENTS = '$0xabb1e011', '$0xd558e4da'
@@ -198,6 +206,18 @@ def _ledger_set(txt, list_key, entry_id, delta, balance, new_delta, new_balance)
 
 def _data(x):
     return (x.get('$data') or []) if isinstance(x, dict) else (x or [])
+
+
+def money_bases(names):
+    """{'cash', 'checking', 'combined', 'savings'} -> the base index of that money stat (MONEY_STATS) in a save whose
+    base-name table is names: where the table has its name, else its usual index when the table doesn't reach that far
+    (a save without the table, as the tests build), else None: the table names another stat there, so the save has
+    no such stat and nothing is kept in step with it."""
+    names = [h & 0xffffffff if isinstance(h, int) else None for h in names or ()]
+    at = {}
+    for i, h in enumerate(names):
+        at.setdefault(h, i)
+    return {k: at.get(joaat(name), usual if usual >= len(names) else None) for k, (name, usual) in MONEY_STATS.items()}
 
 
 def _inventory(sec_txt, nth):
@@ -332,10 +352,14 @@ def scan(b):
                 cash = v['slot'][k] == CASH_SLOT
                 items.append(dict({'inv': n, 'idx': k, 'type': v['slot'][k], 'kind': 'cash' if cash else 'other', 'value': q}, **({'max': CASH_MAX} if cash else {})))
     items.sort(key=lambda x: (x['inv'], x['idx']))
-    st = json.loads(secs[_sec(ents, SEC_STAT)])['$0x7a47cb05']['$0x0635cbd9']['$0x97232209']
-    stats = st['$0x450ce2f0']['$data']
-    info = {'items': items, 'stats': stats, 'statIds': st['$0x92f37a48']['$data'], 'statChars': st['$0x46be9d78']['$data'],
-            'statCash': [stats[i] for i in STAT_CASH], 'ledger': None, 'savings': None, 'ledgers': {}, 'ledger_last': None}
+    root = json.loads(secs[_sec(ents, SEC_STAT)])['$0x7a47cb05']['$0x0635cbd9']
+    st = root['$0x97232209']
+    stats, ids, chars = st['$0x450ce2f0']['$data'], st['$0x92f37a48']['$data'], st['$0x46be9d78']['$data']
+    bases = money_bases(_data(root.get(K_STAT_NAMES)))
+    cash = [next((v for v, sid, o in zip(stats, ids, chars) if sid == bases['cash'] and o == owner), None) for owner in (1, 2)]
+    info = {'items': items, 'stats': stats, 'statIds': ids, 'statChars': chars, 'statBases': bases,
+            'statCash': cash,                               # Lucia's and Jason's cash stat (None where the save has none)
+            'ledger': None, 'savings': None, 'ledgers': {}, 'ledger_last': None}
     try:
         book = json.loads(secs[_sec(ents, SEC_LEDGER)])['$0x24d043f2']['$0x6296c122']['$0x45a134ec']
         for l in book[LEDGER_CHECKING]:                     # both protagonists' checking entries are mixed; take the last one of each
@@ -598,13 +622,21 @@ def patch(b, changes):
     -> (new file bytes, log). Values above the limit are written as the limit: 'max', or for the bank with 'stacks': True,
     'maxStacks', its extra 85,000 stacks included. A lower bank balance is always allowed, and empties the extra stacks
     it no longer needs. 'repair': True (bank only) also takes the Family Savings boxes an old version put under the bank
-    out of it (_remove_foreign), so BuckMe's limit is the game's again; with the same total it changes nothing else."""
+    out of it (_remove_foreign), so BuckMe's limit is the game's again; with the same total it changes nothing else.
+    The stats mirrors are a protagonist's own rows (owner inv + 1) of the money stats, as money_bases finds them; a stat
+    two changes keep in step (274, by a cash and a bank change) is taken from what the first one left."""
     ents, secs, gaps, head, tail = _load(b)
     info = scan(b); log = []
     i_inv, i_stat = _sec(ents, SEC_INV), _sec(ents, SEC_STAT)
+    ids, chars, vals, bases = info['statIds'], info['statChars'], list(info['stats']), info['statBases']
 
-    def stat(si, old, new):
-        secs[i_stat] = _set(secs[i_stat], _stat_span(secs[i_stat]), si, old, new)
+    def stat(si, new):                  # vals: the stats as this patch has left them so far
+        secs[i_stat] = _set(secs[i_stat], _stat_span(secs[i_stat]), si, vals[si], new)
+        vals[si] = new
+
+    def own_rows(base, inv):
+        """The rows of one money stat for the protagonist of inventory inv (stats owners 1 / 2 are inventories 0 / 1)."""
+        return [si for si, (sid, o) in enumerate(zip(ids, chars)) if base is not None and sid == base and o == inv + 1]
 
     for ch in changes:
         it = next((x for x in info['items'] if same_item(x, ch)), None)
@@ -637,17 +669,16 @@ def patch(b, changes):
         else:
             secs[i_inv] = _set(secs[i_inv], _qty_span(secs[i_inv], it['inv']), it['idx'], old, nv)
         log.append({'what': 'inventory', 'kind': it['kind'], 'from': old, 'to': nv})
-        ids, chars, vals = info['statIds'], info['statChars'], info['stats']
         if it['kind'] == 'bank':
             spend = it.get('spendable', old)    # the game writes stat 262 from checking's own boxes: after an earlier edit it is this, not old
             for si, sid in enumerate(ids):                  # stats owners 1 / 2 are inventories 0 / 1
                 if chars[si] != it['inv'] + 1:
                     continue
-                if sid == STAT_CHECKING and vals[si] in (old, spend):
-                    stat(si, vals[si], nv); log.append({'what': 'stat_bank'})
-                elif sid == STAT_CASH_PLUS_CHECKING and vals[si] >= spend:
+                if sid == bases['checking'] and vals[si] in (old, spend):
+                    stat(si, nv); log.append({'what': 'stat_bank'})
+                elif sid == bases['combined'] and vals[si] >= spend:
                     basis = old if vals[si] >= old else spend
-                    stat(si, vals[si], vals[si] - basis + nv); log.append({'what': 'stat_bank'})
+                    stat(si, vals[si] - basis + nv); log.append({'what': 'stat_bank'})
             led = info['ledger_last']
             if led:     # the newest ledger entry's balance must equal checking (the account is shared); also fixes mismatches left by older inventory-only edits
                 i_led = _sec(ents, SEC_LEDGER)
@@ -657,15 +688,20 @@ def patch(b, changes):
                 log.append({'what': 'ledger_skipped'})
         elif it['kind'] == 'savings':
             for si, sid in enumerate(ids):
-                if sid == STAT_SAVINGS and vals[si] == old:
-                    stat(si, old, nv); log.append({'what': 'stat_savings'})
+                if sid == bases['savings'] and vals[si] == old:
+                    stat(si, nv); log.append({'what': 'stat_savings'})
             sav = info['savings']
             if sav:
                 i_led = _sec(ents, SEC_LEDGER)
                 secs[i_led] = _ledger_set(secs[i_led], LEDGER_SAVINGS, sav['entry'], sav['amount'], sav['balance'], sav['amount'] + nv - sav['balance'], nv)
                 log.append({'what': 'savings_ledger'})
-        elif it['kind'] == 'cash':
-            for j, si in enumerate(STAT_CASH):
-                if info['statCash'][j] == old:
-                    stat(si, old, nv); log.append({'what': 'stat_cash'})
+        elif it['kind'] == 'cash':      # this protagonist's cash stat, never the other's (they can hold the same amount)
+            moved = False
+            for si in own_rows(bases['cash'], it['inv']):
+                if vals[si] == old:
+                    stat(si, nv); moved = True; log.append({'what': 'stat_cash'})
+            if moved:       # 274 is 262 plus this cash, so it moves by as much: where 274 = 262 + 265 held, it still does
+                for si in own_rows(bases['combined'], it['inv']):
+                    if vals[si] >= old:
+                        stat(si, vals[si] - old + nv); log.append({'what': 'stat_cash'})
     return _rebuild(head, ents, secs, gaps, tail, len(b)), log

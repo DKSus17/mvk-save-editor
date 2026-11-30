@@ -181,7 +181,8 @@ is about 120 KB, most of it the model catalogue and the 39 properties, which are
 ## GET /api/stats?file=…
 
 Every stat in the save as compact columns per typed group (`base`, `qual`, `owner`, `value`), the readable names
-that are known, the rows that change between the downloaded saves (`varies`) and the protected rows.
+that are known, the rows that change between the downloaded saves (`varies`) and the protected rows: the money stats
+the Money tab keeps in step (`protected`, their base indexes, found by name as the money edits find them).
 
 ## GET /api/completion?file=…
 
@@ -339,9 +340,13 @@ the bank's own boxes in extra $85,000 stacks (experimental: the game may not let
 or `false` (HTTP 400 otherwise). A lower bank balance is always written and empties the stacks it no longer needs, so an
 edit without `stacks` brings a bank that is in stacks back within its own boxes. `"repair": true` on a bank change (`true`
 or `false`, bank only) also takes those Family Savings boxes and their money rows out of the bank once they are empty,
-so BuckMe's limit is the game's own again; with the same amount it changes nothing else. Errors come back as HTTP 409
-`{"error": "<code>", "detail": "…"}`. `/api/pair`, `/api/download`, `/api/patch` and `/api/upload` go through
-GarlicSaves and are refused with `not_signed_in` until Save Garage is signed in.
+so BuckMe's limit is the game's own again; with the same amount it changes nothing else. A money edit keeps the
+save's money stats in step: a bank edit the character's `moneyownednowbank` (checking) and `moneyownednow` (cash plus
+checking), a Family Savings edit `moneyownednowsavings`, and a cash edit the character's own `moneyownednowpocket`
+(never the other character's, even when both hold the same amount), moving their `moneyownednow` by as much. The stats
+are found by these names in the save's stats; a save that doesn't name them has them at 262, 274, 275 and 265. Errors
+come back as HTTP 409 `{"error": "<code>", "detail": "…"}`. `/api/pair`, `/api/download`, `/api/patch` and
+`/api/upload` go through GarlicSaves and are refused with `not_signed_in` until Save Garage is signed in.
 
 ### Download reuse
 

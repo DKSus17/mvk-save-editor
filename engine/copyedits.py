@@ -95,6 +95,7 @@ def _stats(src, dst, changes, skipped):
         return []
     sg, st, _ = _stat_index(src)
     dg, dt, dw = _stat_index(dst)
+    prot = savedit.money_bases(dt['base'])          # the money stats are found by name, as money.py finds them
     out = []
     for ch in changes:
         g, r = ch.get('group'), int(ch.get('row', -1))
@@ -108,7 +109,7 @@ def _stats(src, dst, changes, skipped):
             skipped.append({'part': 'stats', 'label': _label(ch, 'Stat'), 'why': 'not_in_save'})
             continue
         D = dg[g]
-        if savedit.is_protected(g, D['base'][dr]):
+        if savedit.is_protected(g, D['base'][dr], prot):
             continue
         if savedit._same(D['type'], D['value'][dr], savedit.coerce(D['type'], ch['newValue'])):
             continue

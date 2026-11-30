@@ -31,8 +31,10 @@ THE FORMULA AND ITS EVIDENCE
   * Not pinned by data: the 11 lines that are 0 in every save (Kenton, cards, WAiNK, flamingos, playlists, race
     challenges, shooting ranges, pool, mini golf, drones, Bret). Weight 1 each is what makes the total exactly 100.
   * Each line's percentage is float32(min(count, total) / total) * 100 (fl.pct32) for every line whose counter is
-    known (all 15 saves, 24 lines); optional tasks use count * 0.99 instead (14 of 15 saves to the last digit, one
-    float32 step off in the 15th), and story is computed from ScriptGameCompletion.
+    known (all 15 saves, 24 lines). Optional tasks count 0.99 a task in three float32 steps instead,
+    min(100, f32(f32(f32(count / 100) * 0.99) * 100)) (tasks.percent_for), which gives all 15 saves to the last digit;
+    float32(count * 0.99), used here until 1.37.0, is one float32 step off in A3 (57.419998). Story is computed from
+    ScriptGameCompletion, the same way.
 
 LIMITS
   * Which of the two unnamed percentages 66d7b9dd / 69ed6abb is COCAINE FLAMINGOS DESTROYED (x / 100) and which is
@@ -100,14 +102,15 @@ LINES = (
 )
 BY_KEY = {ln['key']: ln for ln in LINES}
 WEIGHTS = {ln['key']: ln['weight'] for ln in LINES}
-OPTIONAL_FACTOR = fl.f32(0.99)        # optional tasks: percentage = count * 0.99 (see docstring)
 
 
 def percent_for(key, count):
-    """The cached percentage the game keeps for a line with the given counter value."""
+    """The cached percentage the game keeps for a line with the given counter value. Optional tasks: 0.99 a task, in
+    the game's three float32 steps (tasks.percent_for; research_scratch/megasave/notes/completion-checklist.md 1b.14)."""
     ln = BY_KEY[key]
     if key == 'optionaltasks':
-        return min(100.0, fl.f32(count * OPTIONAL_FACTOR))
+        import tasks                    # imported here: tasks imports this module
+        return tasks.percent_for(count)
     return fl.pct32(count, ln['of'])
 
 

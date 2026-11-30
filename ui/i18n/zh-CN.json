@@ -2251,5 +2251,6 @@
 "Start the game again. VIctory zips your saves into the Saves folder first, then puts the import in their place.": "重新启动游戏。VIctory 会先把你的存档打包成 zip 放进 Saves 文件夹，然后用导入的存档替换它们。",
 "VIctory’s import replaces all your saves with what the zip holds. Use this only if you have no other saves on VIctory.": "VIctory 的导入会用 zip 压缩包里的内容替换你所有的存档。只有在 VIctory 中没有其他存档时才使用这个选项。",
 "Whiplash has no published way to import a save, so these are the steps by hand. A Whiplash build with F1, then IMPORT SAVE, takes the VIctory zip instead: choose VIctory above.": "Whiplash 没有公开的存档导入方法，所以这些是手动操作的步骤。带有 F1 → IMPORT SAVE 的 Whiplash 版本可以改用 VIctory 的 zip 压缩包：请在上方选择 VIctory。",
-"Save Garage writes this save for another platform, as it is saved here. Your PS5 and this download stay as they are.": "Save Garage 会按这里保存的样子，为其他平台写出这个存档。你的 PS5 和这次下载保持不变。"
+"Save Garage writes this save for another platform, as it is saved here. Your PS5 and this download stay as they are.": "Save Garage 会按这里保存的样子，为其他平台写出这个存档。你的 PS5 和这次下载保持不变。",
+"GarlicSaves’ servers are down or overloaded right now. Nothing is wrong with your PS5 or Save Garage. Wait a few minutes, then try again.": "GarlicSaves 的服务器目前宕机或负载过高。你的 PS5 和 Save Garage 都没有问题。请等几分钟，然后重试。"
 }

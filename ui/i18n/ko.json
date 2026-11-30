@@ -2248,5 +2248,6 @@
 "Start the game again. VIctory zips your saves into the Saves folder first, then puts the import in their place.": "게임을 다시 시작하세요. VIctory는 먼저 내 세이브들을 Saves 폴더에 zip 파일로 묶어 두고, 그다음 가져온 것을 그 자리에 넣어요.",
 "VIctory’s import replaces all your saves with what the zip holds. Use this only if you have no other saves on VIctory.": "VIctory의 가져오기는 모든 세이브를 zip 파일 안의 내용으로 바꿔요. VIctory에 다른 세이브가 없을 때만 사용하세요.",
 "Whiplash has no published way to import a save, so these are the steps by hand. A Whiplash build with F1, then IMPORT SAVE, takes the VIctory zip instead: choose VIctory above.": "Whiplash에는 세이브를 가져오는 공개된 방법이 없어서, 이건 직접 하는 단계예요. F1 → IMPORT SAVE가 있는 Whiplash 빌드는 대신 VIctory용 zip 파일을 받아요. 위에서 VIctory를 고르세요.",
-"Save Garage writes this save for another platform, as it is saved here. Your PS5 and this download stay as they are.": "Save Garage가 여기 저장된 상태 그대로 이 세이브를 다른 플랫폼용으로 써요. PS5와 이 다운로드는 그대로예요."
+"Save Garage writes this save for another platform, as it is saved here. Your PS5 and this download stay as they are.": "Save Garage가 여기 저장된 상태 그대로 이 세이브를 다른 플랫폼용으로 써요. PS5와 이 다운로드는 그대로예요.",
+"GarlicSaves’ servers are down or overloaded right now. Nothing is wrong with your PS5 or Save Garage. Wait a few minutes, then try again.": "지금 GarlicSaves 서버가 다운됐거나 과부하 상태예요. PS5나 Save Garage에는 아무 문제가 없어요. 몇 분 기다린 다음 다시 시도하세요."
 }

@@ -392,7 +392,10 @@ ends the download. A second failure, a `key_disabled` and any failure after the 
 saves at the end of a download, and encrypting edits (`/api/patch`), use the same key: a decrypt or encrypt job
 GarlicSaves turns down ends with `garlic_rate_limited` (429) or `garlic_key_disabled` (401, or 403 from its API),
 without an automatic retry, and a `detail` such as `GarlicSaves is limiting requests (HTTP 429, retry after 60 s)`. A 401
-or 403 also sets `state.garlic.refused`, so the page says the sign-in was refused and offers to sign in again. The other
+or 403 also sets `state.garlic.refused`, so the page says the sign-in was refused and offers to sign in again. One that
+GarlicSaves (or Cloudflare in front of it) answers with an HTTP 5xx, down or overloaded, ends with `garlic_unavailable`
+and a `detail` such as `GarlicSaves is unavailable (HTTP 503)`: a job is sent up to 4 times, and a running job's status
+asked for up to 4 times in a row, 3, 6 and 9 s apart, before it ends; so does a re-sign for another account. The other
 codes are `not_paired`, `not_signed_in`, `garlic_unreachable`, `console_rejected`, `download_failed`, `no_gta_save` and
 `no_story_slot`.
 
@@ -426,7 +429,7 @@ check it carries the new account (stage `resign_check`). The copy becomes a new 
 user's save folder, keeping the PS5's own file headers with only the entry ID and the user in the path changed,
 and is sent like any other save. A copy made earlier in the session from the same files is used again. With `to`
 the upload doesn't need edits. It ends with `resign_failed` when GarlicSaves can't sign the saves or the copy
-doesn't check out; nothing is sent then.
+doesn't check out (`garlic_unavailable` when GarlicSaves answered with an HTTP 5xx); nothing is sent then.
 
 The details (`job.log`, `job.error.detail`) show the data folder as `<data>`, the home folder as `~` and a PS5's ID in a
 path as `<console>`, since they get pasted into bug reports. A job that ends with `internal` (an error Save Garage didn't

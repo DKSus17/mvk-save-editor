@@ -63,7 +63,7 @@ class UserRegistryValueTests(unittest.TestCase):
     def answer(self, body):
         out = io.StringIO()
         with redirect_stdout(out):
-            value = dt_source.user_registry_value(body)
+            value = dt_source.user_registry_value(body, 30)
         return value, out.getvalue()
 
     def test_0x8c0_is_the_value_the_ps5_gave_for_that_user_when_downloading(self):
@@ -265,8 +265,8 @@ class DownloadReadsTheValueTests(unittest.TestCase):
         self.assertEqual(self.logs, ['Account registry value 0x8c0: the PS5 gave it for 1 of 2 users'])
         os.environ['DT_ASSETS'] = str(self.download)
         with redirect_stdout(io.StringIO()):
-            self.assertEqual(dt_source.user_registry_value(request(FIRST, 0x8C0)), b'jp\0')
-            self.assertEqual(dt_source.user_registry_value(request(SECOND, 0x8C0)), bytes(3))
+            self.assertEqual(dt_source.user_registry_value(request(FIRST, 0x8C0), 30), b'jp\0')
+            self.assertEqual(dt_source.user_registry_value(request(SECOND, 0x8C0), 31), bytes(3))
 
     def test_a_ps5_that_declines_or_hangs_up_costs_only_the_value(self):
         for handler, problem in ((declining, ''), (hanging_up, ' (EOFError)')):

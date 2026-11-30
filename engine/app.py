@@ -36,6 +36,21 @@ PORT = int(os.environ.get('SAVEGARAGE_PORT', '7283'))          # 7283 spells SAV
 BIND = os.environ.get('SAVEGARAGE_HOST', '127.0.0.1')
 ALLOW_NETS = [ipaddress.ip_network(n.strip(), strict=False) for n in os.environ.get('SAVEGARAGE_ALLOW', '127.0.0.0/8').split(',') if n.strip()]
 OK_HOSTS = ['127.0.0.1', 'localhost'] + ([BIND] if BIND not in ('', '0.0.0.0', '127.0.0.1', 'localhost') else [])
+# The desktop apps start the engine on a random port with a session token in SAVEGARAGE_TOKEN. Every request must then
+# carry it: the app's own calls as the X-SaveGarage-Token header, the page as the cookie that GET /?sg_token=<token>
+# sets (in the app's window or in the default browser). Other users of this computer, and programs that weren't given
+# the token, get 403. Without SAVEGARAGE_TOKEN nothing changes.
+TOKEN = os.environ.get('SAVEGARAGE_TOKEN', '')
+if TOKEN and not re.fullmatch(r'[A-Za-z0-9_-]{32,128}', TOKEN):
+    raise SystemExit('SAVEGARAGE_TOKEN must be 32 to 128 letters, digits, - or _')
+COOKIE = 'sg_session_%d' % PORT                 # one per port: a browser sends 127.0.0.1's cookies to every port
+# the desktop app that started this engine, "<platform>/<version>" (state.shell), else ''
+SHELL = os.environ.get('SAVEGARAGE_SHELL', '')
+SHELL = SHELL if re.fullmatch(r'[a-z][a-z-]{0,15}/[0-9][0-9.]{0,15}', SHELL) else ''
+# what a browser without the session cookie gets for a page: an old tab of a desktop app's session, or a copied address
+CLOSED_PAGE = ('<!doctype html><meta charset="utf-8"><meta name="color-scheme" content="dark"><title>Save Garage</title>'
+               '<body style="font:16px system-ui,sans-serif;background:#100f27;color:#f8f0e8;margin:3em">'
+               '<h1>This Save Garage page has closed</h1><p>Open Save Garage again from its app.</p></body>').encode('utf-8')
 GTA_TITLES = ['PPSA01547', 'PPSA38500', 'PPSA29660']   # GTA VI title IDs (regions); PPSA29660: GarlicSaves treats it as GTA VI too
 # the World tab's edits: world.py (time, health, armour), player.py (each character and the relationship), levels.py
 # (strength, cardio and focus), growth.py (the four capacity bars), fog.py (the map)
@@ -2115,6 +2130,7 @@ def public_state(polling=False):
         s['job'] = json.loads(json.dumps(JOB)); s['job']['log'] = s['job']['log'][-40:]
         s['titles'] = GTA_TITLES
         s['canQuit'] = DESKTOP
+        s['shell'] = SHELL or None
         s['version'] = VERSION
         s['update'] = update_state()
         s['garlic'] = garlic_state()
@@ -2702,7 +2718,7 @@ class H(BaseHTTPRequestHandler):
         except Exception as e:
             return self._send(500, {'error': 'internal', 'detail': scrub(repr(e))[:300]})
 
-    def _local_only(self):
+    def _local_only(self, token=True):
         try:                                    # only clients from SAVEGARAGE_ALLOW networks
             client = ipaddress.ip_address(self.client_address[0])
         except ValueError:
@@ -2718,13 +2734,44 @@ class H(BaseHTTPRequestHandler):
         if host not in OK_HOSTS:
             return False
         o = self.headers.get('Origin')
-        return not o or re.fullmatch(r'https?://(%s)(:\d+)?' % '|'.join(re.escape(h) for h in OK_HOSTS), o) is not None
+        if o and re.fullmatch(r'https?://(%s)(:\d+)?' % '|'.join(re.escape(h) for h in OK_HOSTS), o) is None:
+            return False
+        return not (token and TOKEN) or self._has_token()      # no desktop token set: nothing more to check
+
+    def _has_token(self):
+        """With SAVEGARAGE_TOKEN set: whether the request carries it, as the X-SaveGarage-Token header or the cookie."""
+        if not TOKEN:
+            return True
+        got = self.headers.get('X-SaveGarage-Token')
+        if got is None:
+            for part in (self.headers.get('Cookie') or '').split(';'):
+                name, _, value = part.strip().partition('=')
+                if name == COOKIE:
+                    got = value
+                    break
+        return got is not None and secrets.compare_digest(got.encode('utf-8', 'replace'), TOKEN.encode('ascii'))
+
+    def _start_session(self, given):
+        """GET /?sg_token=<token>: a desktop app opens the page with its token. Sets the session cookie and goes on to
+        the page, so the token doesn't stay in the address bar."""
+        if not self._local_only(token=False) or not secrets.compare_digest(given.encode('utf-8', 'replace'), TOKEN.encode('ascii')):
+            return self._send(403, {'error': 'forbidden'})
+        self.send_response(303)
+        self.send_header('Location', '/')
+        self.send_header('Set-Cookie', '%s=%s; Path=/; HttpOnly; SameSite=Strict' % (COOKIE, TOKEN))
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('Content-Length', '0')
+        self.end_headers()
 
     def do_GET(self):
-        if not self._local_only():
-            return self._send(403, {'error': 'forbidden'})
         url = urlsplit(self.path)
         path = url.path
+        if TOKEN and path == '/' and 'sg_token' in parse_qs(url.query):
+            return self._start_session(parse_qs(url.query)['sg_token'][0])
+        if not self._local_only():
+            if TOKEN and not path.startswith('/api/') and self._local_only(token=False):
+                return self._send(403, raw=CLOSED_PAGE, ctype='text/html; charset=utf-8')
+            return self._send(403, {'error': 'forbidden'})
         if path.startswith(('/api/xbox/', '/api/platform/')):
             return self._xbox('GET', url)
         if path == '/api/local-file':
@@ -3080,10 +3127,25 @@ def already_running():
     import urllib.request
     try:
         op = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-        with op.open('http://127.0.0.1:%d/api/state' % PORT, timeout=2) as r:
+        req = urllib.request.Request('http://127.0.0.1:%d/api/state' % PORT, headers={'X-SaveGarage-Token': TOKEN} if TOKEN else {})
+        with op.open(req, timeout=2) as r:
             return 'titles' in json.loads(r.read().decode('utf-8'))
     except Exception:
         return False
+
+
+def lifeline_watch():
+    """Exit when the desktop app that started this service has gone. With SAVEGARAGE_LIFELINE=stdin the app gives the
+    service the read end of a pipe as its standard input and keeps the other end, which closes however the app ends, a
+    crash or a force-quit included (the macOS app; the Windows app puts the service in a job object instead). The app
+    never writes to it. An update's first start inherits the same standard input, so it ends with the app too."""
+    try:
+        while os.read(0, 4096):
+            pass
+    except OSError:
+        pass
+    kill_proc()
+    os._exit(0)
 
 
 def idle_watch():
@@ -3109,7 +3171,9 @@ def main():
     print('Save Garage running: ' + url, flush=True)
     if DEV_KEY:
         print('Using the worker key in %s (development and tests only).' % garlic.DEV_KEY_ENV, flush=True)
-    if DESKTOP and (MAC or os.name == 'nt'):       # desktop builds: quit when the page has been gone a while
+    if os.environ.get('SAVEGARAGE_LIFELINE') == 'stdin':   # a desktop app owns this service: it ends with the app
+        threading.Thread(target=lifeline_watch, daemon=True).start()
+    elif DESKTOP and (MAC or os.name == 'nt'):     # desktop builds: quit when the page has been gone a while
         threading.Thread(target=idle_watch, daemon=True).start()
     if open_ui:
         webbrowser.open(url)

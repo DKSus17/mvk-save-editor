@@ -4,6 +4,18 @@ Save Garage serves its web UI and a JSON API from the same address, `http://127.
 are accepted only from allowed client networks (this computer by default) with a matching `Host` header, and POST
 bodies are JSON (the [Xbox save](#xbox-saves-experimental-not-tested-on-an-xbox-yet) endpoints also take raw files). Long tasks run in the background: a POST returns at once and progress appears in `state.job`.
 
+A desktop app (the Windows or macOS program that shows the UI in its own window) starts the engine on a random port
+with `SAVEGARAGE_DESKTOP=1`, `SAVEGARAGE_NO_BROWSER=1`, `SAVEGARAGE_PORT`, `SAVEGARAGE_TOKEN` (32 to 128 of `A-Z a-z
+0-9 - _`) and `SAVEGARAGE_SHELL` (`<platform>/<version>`). With a token, every request must carry it: as the
+`X-SaveGarage-Token` header, or as the cookie `sg_session_<port>`, which `GET /?sg_token=<token>` sets (`HttpOnly`,
+`SameSite=Strict`) before it answers `303` to `/`. Requests without it get `403` `{"error": "forbidden"}` (a page
+request gets a short HTML page saying the page has closed). `state.shell` names the app, or is `null`.
+
+With `SAVEGARAGE_LIFELINE=stdin` as well (the macOS app), the engine's standard input is a pipe whose other end the
+app keeps: when it closes, because the app quit, crashed or was force-quit, the engine stops its helpers and exits.
+Such an engine doesn't quit by itself when no page has asked for `/api/state` for ten minutes, as other desktop
+starts do: its app decides how long it runs.
+
 ## GET /api/state
 
 The whole app state, polled about once a second by the UI.
@@ -1059,6 +1071,9 @@ and `bad_slot` (a save, download or saved file that isn't there).
   copy doesn't install: notify mode, automatic updates off, or a version needing a new Python runtime, `error`
   `runtime`, not downloaded again), `failed` (`error` says why) or `check_failed` (GitHub couldn't be read; `error`
   `check_failed`).
+- A desktop app's folder (`Save Garage.exe` and `app`, no `Start Save Garage.bat`) updates like the Windows zip, from
+  the same file: only `app` is replaced, never the program. A release whose `build.json` has a `shellMin` newer than
+  the running app (`SAVEGARAGE_SHELL`) is `available` with `error` `runtime`, like one that needs a new Python runtime.
 - `current` is this version, `latest` the newest one found. `notes` is the GitHub release page of `latest` (or of this
   version), for the release notes and the downloads. `installed` is set in the first run of a version the updater
   just installed. `canRestart` is true while an update is staged and no task runs; `restarting` once it restarts.

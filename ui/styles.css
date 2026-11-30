@@ -667,6 +667,33 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
 .wd-legend { margin: var(--sg-space-5) 0 0; display: grid; gap: .45rem; font-size: var(--sg-text-small); color: var(--sg-text-2); }
 .wd-legend div { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; }
 .wd-legend dd { margin: 0; }
+/* Wardrobe and gear's Saved outfits: the Experimental switch, the empty outfit slots, then a card per outfit with its box,
+   its name, where it was found, a short list of its garments and what picking it does */
+.of-head { margin-bottom: var(--sg-space-3); }
+.of-exp { display: grid; gap: var(--sg-space-2); margin-bottom: var(--sg-space-5); }
+.of-exp .note { margin: 0; }
+.of-stats { margin: var(--sg-space-5) 0 var(--sg-space-3); }
+.of-acts { margin-bottom: var(--sg-space-2); }
+.of-note-all { margin: 0 0 var(--sg-space-4); }
+.of-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: var(--sg-space-2); list-style: none; padding: 0; margin: 0; }
+.of-card { display: grid; align-content: start; gap: .35rem; min-width: 0; padding: .6rem .75rem .75rem; border-radius: var(--sg-radius-sm);
+  background: var(--sg-surface-1); border: 1px solid var(--sg-line-1); transition: border-color var(--sg-dur-fast), background-color var(--sg-dur-fast); }
+.of-card label { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: .6rem; cursor: pointer; }
+.of-card input { width: 1.15rem; height: 1.15rem; margin: .15rem 0 0; }
+.of-card .txt { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; min-width: 0; }
+.of-card .nm { font-weight: 600; overflow-wrap: anywhere; }
+.of-card.on { border-color: rgb(253 93 98 / .7); background: rgb(253 93 98 / .1); }
+.of-card.off label { cursor: default; }
+.of-card.off .nm { color: var(--sg-text-2); }
+@media (hover: hover) and (pointer: fine) { .of-card:not(.off):not(.on):hover { border-color: rgb(255 255 255 / .3); background: var(--sg-surface-2); } }
+.of-card:has(input:focus-visible) { outline: 2px solid var(--sg-focus); outline-offset: 2px; }
+.of-garments { display: flex; flex-wrap: wrap; gap: .1rem 0; list-style: none; margin: 0; padding: 0; padding-inline-start: 1.75rem; color: var(--sg-text-2); font-size: var(--sg-text-small); line-height: 1.4; }
+.of-garments li { overflow-wrap: anywhere; }
+.of-garments li:not(:last-child)::after { content: "·"; padding-inline: .4rem; color: var(--sg-text-3); }
+.of-garments li.add { color: var(--sg-text-1); }
+.of-garments li.of-pieces { color: var(--sg-text-3); }
+.of-note { margin: 0; padding-inline-start: 1.75rem; color: var(--sg-text-3); font-size: var(--sg-text-label); }
+.of-card.on .of-note { color: var(--sg-text-accent); }
 
 /* Garage: the garages as cards with their numbered spots, the cars to add with their spot and record, the models by
    class, the edition cars and the properties. Shares the Wardrobe's summary, category list, tags and switch. */
@@ -1246,6 +1273,7 @@ div.help { display: grid; gap: var(--sg-space-6); align-items: start; }   /* the
   .wd-list .pic { display: none; }
   .wd-list .tags { grid-column: 2; justify-content: flex-start; }
   .wd-tools .row { width: 100%; }
+  .of-list { grid-template-columns: minmax(0, 1fr); }
   .mast { gap: var(--sg-space-5); padding-top: var(--sg-space-4); }
   .mast-row { flex-direction: column; position: relative; }
   .mast-side { justify-content: flex-start; }

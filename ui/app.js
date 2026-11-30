@@ -3802,7 +3802,7 @@
   }
 
   // ---- Support Save Garage (1.37.0). Save Garage is free; a player it helped can leave a tip on savegarage.dev/support,
-  // the page that holds the payment links (Stripe's and GitHub Sponsors), so they can change there without an update. The
+  // the page that holds the payment links, so they can change there without an update. The
   // page makes no request of its own for any of this: it only shows links, which open in the player's browser
   // (target=_blank: both desktop apps hand those to the system browser). The Support pill in the masthead, the footer link
   // and the Help answer open the Support dialog; the Done screen after a send-back shows a quiet card; and after a
@@ -3839,9 +3839,9 @@
 
   const heartMark = `<span class="porthole heart" aria-hidden="true">${ic('heart')}</span>`;
   const LINK_OUT = 'target="_blank" rel="noopener noreferrer"';   // a new window: the player's browser
-  // the tip choices, each a link to the website: $1, $5 and $10, another amount, and GitHub Sponsors (id: the label's)
+  // the tip choices, each a link to the website: $1, $5 and $10, and another amount (id: the label's)
   const tipChoices = id => `<div class="tip-pick"><p class="tip-label" id="${id}">Leave a tip</p>
-      <div class="tips" role="group" aria-labelledby="${id}">${TIPS.map(a => `<a class="btn small tip" href="${SUPPORT_URL}?a=${a}" ${LINK_OUT} data-act="tip" data-value="${a}"><span data-no-i18n>$${a}</span></a>`).join('')}<a class="btn small tip" href="${SUPPORT_URL}" ${LINK_OUT} data-act="tip" data-value="other">Another amount</a><a class="btn small tip" href="${SUPPORT_URL}" ${LINK_OUT} data-act="tip" data-value="sponsors">${ic('heart')}<span data-no-i18n>GitHub Sponsors</span></a></div>
+      <div class="tips" role="group" aria-labelledby="${id}">${TIPS.map(a => `<a class="btn small tip" href="${SUPPORT_URL}?a=${a}" ${LINK_OUT} data-act="tip" data-value="${a}"><span data-no-i18n>$${a}</span></a>`).join('')}<a class="btn small tip" href="${SUPPORT_URL}" ${LINK_OUT} data-act="tip" data-value="other">Another amount</a></div>
       <p class="note">Each choice opens savegarage.dev in your browser.</p></div>`;
   const SUPPORT_LEAD = 'Save Garage is free and made in spare time. Tips keep it going: fixes after GTA VI updates, new features and testing on a PS5.';
   // the Done screen's card, under the success message: quiet (no primary button, nothing lit), and it blocks nothing

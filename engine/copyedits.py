@@ -13,6 +13,8 @@ somewhere else in another save, so each edit is matched by what it is, not where
     copied as they are; a part that save can't take is left out.
   * items (the Wardrobe and gear section): the entries that save can still take; what its character has already is
     dropped, and an entry it refuses (a part for a gun it hasn't got, say) is left out with the reason.
+  * consumables (the Ammo tab): the consumables that save's characters have fewer of than the most; the ones they carry
+    in full there are dropped, and a character whose inventory that save can't change is left out with the reason.
   * garage (the Garage section): the cars, edition cars and properties, never a spot: a spot belongs to one save's
     garages, so each car goes to the first free spot of the other save's garages (garage.py picks it). A property or an
     edition car that save has, and a car whose model it has, are dropped, as garage.py would skip them. Experimental
@@ -29,7 +31,7 @@ from collections import Counter
 import money
 import savedit
 
-PARTS = ('money', 'ammo', 'stats', 'world', 'completion', 'guns', 'items', 'garage')
+PARTS = ('money', 'ammo', 'stats', 'world', 'completion', 'guns', 'items', 'consumables', 'garage')
 
 
 def _stat_index(b):
@@ -150,6 +152,30 @@ def _items(dst, choice, skipped):
     return {'add': keep} if keep else {}
 
 
+def _consumables(dst, choice, skipped):
+    """A consumables choice as that save can take it: per character, the consumables it has fewer of than the most there
+    ('all' as those ids); the ones it carries in full are dropped, as consumables.py would leave them."""
+    if not choice:
+        return {}
+    import consumables
+    if not isinstance(choice, dict):
+        skipped.append({'part': 'consumables', 'label': 'Consumables', 'why': 'bad_request'})
+        return {}
+    out = {}
+    for c in consumables.read(dst)['characters']:
+        want = choice.get(c['key'])
+        if not want:
+            continue
+        if c['problem']:
+            skipped.append({'part': 'consumables', 'label': 'Consumables (%s)' % c['name'], 'why': c['problem']})
+            continue
+        ids = None if want == 'all' else {str(x).lower().replace('0x', '') for x in want} if isinstance(want, list) else set()
+        keep = [x['id'] for x in c['consumables'] if x['state'] in ('add', 'raise') and (ids is None or x['id'] in ids)]
+        if keep:
+            out[c['key']] = keep
+    return out
+
+
 def _garage(dst, choice, skipped):
     """A garage choice as that save can take it: every add without its spot (spots are one save's own), and without
     what that save has already (a property, an edition car, a car of a model it has, which garage.py would skip)."""
@@ -224,6 +250,9 @@ def translate(src, dst, edits, limit=None):
     it = _items(dst, edits.get('items'), skipped)
     if it:
         out['items'] = it
+    co = _consumables(dst, edits.get('consumables'), skipped)
+    if co:
+        out['consumables'] = co
     ga = _garage(dst, edits.get('garage'), skipped)
     if ga:
         out['garage'] = ga
@@ -237,6 +266,7 @@ def translate(src, dst, edits, limit=None):
     pieces += [('world', k) for k in (out.get('world') or {})] + [('completion', k) for k in (out.get('completion') or {})]
     pieces += [('guns', None)] if out.get('guns') else []
     pieces += [('items', None)] if out.get('items') else []
+    pieces += [('consumables', None)] if out.get('consumables') else []
     pieces += [('garage', None)] if out.get('garage') else []
     bad = []
     for part, k in pieces:
@@ -257,7 +287,7 @@ def translate(src, dst, edits, limit=None):
             out[part].pop(k, None)
             skipped.append({'part': part, 'label': k, 'why': why})
         else:
-            out.pop(part, None) if part in ('guns', 'items', 'garage') else out.__setitem__(part, [])
+            out.pop(part, None) if part in ('guns', 'items', 'consumables', 'garage') else out.__setitem__(part, [])
             skipped.append({'part': part, 'label': part, 'why': why})
     for part in ('world', 'completion'):
         if part in out and not out[part]:
@@ -276,6 +306,7 @@ def count(edits):
     n += len(edits.get('completion') or {})
     n += sum(len(v or []) for v in (edits.get('guns') or {}).values())
     n += len((edits.get('items') or {}).get('add') or [])
+    n += sum(len(v) for v in (edits.get('consumables') or {}).values() if isinstance(v, list))
     ga = edits.get('garage') or {}
     n += len(ga.get('add') or []) + len((ga.get('properties') or {}).get('give') or [])
     return n

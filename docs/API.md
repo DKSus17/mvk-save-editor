@@ -74,7 +74,8 @@ slot, so `sizeLimit` is `null` for them.
 
 ## GET /api/slot?file=…
 
-Editor data for one save: featured stats with the exact rows to edit, ammo and the weapons each character carries.
+Editor data for one save: featured stats with the exact rows to edit, ammo, consumables and the weapons each character
+carries.
 For the bank, `max` is what the bank's own money boxes hold at this point in the story, which shops spend from; an edit
 goes no higher unless it asks for the extra stacks (`stacks`, under `/api/patch` below). The game adds one own box per
 BuckMe tier, and `tier` names the highest the save has: `standard` ($15,000), `silver` ($100,000), `gold` ($500,000)
@@ -113,6 +114,15 @@ is known to have written for one character: adding guns (and items, below) may f
 `itemsFree` is what is left under it. `itemLimit` (4,095) is the size most saves stay under: an inventory past it is
 over the usual size, not damaged, and the page says so. `itemReserve` (300) is kept for compatibility; only the bank's
 extra stacks still keep it free.
+
+`consumables` lists each character's consumables (`null`, with the reason in `errors.consumables`, when the save can't
+show them): `characters`, one per character (`key`, `name`), with `problem` (a refusal code, below, while nothing can
+be changed), `items` and `itemsFree` (the inventory's Items entries, and those left under 4,422), and `consumables`,
+always the same four in the same order:
+`{"id": "11b52f05", "key": "adrenaline", "name": "consumable_pocket_bullshark_001", "label": "Adrenaline", "value": 1,
+"max": 3, "state": "raise"}`. `value` is how many the character carries (0 without one), `max` the most a character
+carries, and `state` what Max does: `add` (it has none: a row is added), `raise` (fewer than `max`), `full` (at `max`)
+or `over` (above it, which no game-written save holds: left as it is).
 
 ## GET /api/items/catalog
 
@@ -311,9 +321,9 @@ slot 24 to 100; an armour part's fArmour goes up to its fMaxArmour, and fMaxArmo
 | `/api/choose-account` | `{"owner": "<account id>"}` | Answers the download's question when several PS5 accounts have a GTA VI save: while the job's stage is `choose_account`, `job.accounts` lists `{id, name, saves}` and only those ids are accepted |
 | `/api/stunt-edits` | `{"file": "…", "groups": ["jumps", "base", "bridges"]}` | The stat edits that mark those stunt types found and completed, for the page to add to `stats` |
 | `/api/preview` | `{"file": "…", "stats": [...], "completion": {...}, "guns": {...}, "items": {...}, "garage": {...}}` | Works out the 100% checklist as it would be after these edits, without writing anything: `{"ok": true, "overall": {...}, "lines": [{key, value, of, percent, done}]}`, or `{"ok": false, "failed": [part names]}` naming the parts that fail on this save (`guns`, `items` and `garage` among them). Garage cars a compendium doesn't list yet are added to it, which can move the figure |
-| `/api/patch` | `{"slot": "…", "money": [...], "ammo": [...], "stats": [...], "guns": {...}, "items": {...}, "garage": {...}, "completion": {...}, "world": {...}, "raw": [...]}` | Applies every edit for one save to its original, re-encrypts it and gets it ready to send. `guns` the Ammo tab's guns to add (below), `items` the Wardrobe and gear section's items (below), `garage` the Garage section's cars and properties (below), `completion` holds one choice per part (see the Completion tab, and the cheats below), `world` the World tab's edits (below), `raw` single Save data values. An Autosave edit that would make the save bigger than its `sizeLimit` is refused with `save_autosave_too_big`, whatever it changes |
+| `/api/patch` | `{"slot": "…", "money": [...], "ammo": [...], "stats": [...], "guns": {...}, "items": {...}, "consumables": {...}, "garage": {...}, "completion": {...}, "world": {...}, "raw": [...]}` | Applies every edit for one save to its original, re-encrypts it and gets it ready to send. `guns` the Ammo tab's guns to add (below), `items` the Wardrobe and gear section's items (below), `consumables` the Ammo tab's consumables to fill (below), `garage` the Garage section's cars and properties (below), `completion` holds one choice per part (see the Completion tab, and the cheats below), `world` the World tab's edits (below), `raw` single Save data values. An Autosave edit that would make the save bigger than its `sizeLimit` is refused with `save_autosave_too_big`, whatever it changes |
 | `/api/patch-many` | `{"items": [{"slot": "…", "money": [...], …}, …]}` | Saves several saves' edits in one job, one save after the other (at most 32, each save once). Each item is what `/api/patch` takes. While it runs, `job.slotFile`, `job.slotIndex` and `job.slotCount` say which save it is on. A save whose edits change nothing is passed over; any other refusal stops the job there (its `detail` ends with `(save n of N: file)`), and the saves before it stay saved |
-| `/api/copy-edits` | `{"from": "…", "to": ["…", …], "edits": {"money": [...], …}}` | Matches one save's edits to other saves, without writing anything: `{"results": {"<file>": {"edits": {...}, "count": 3, "skipped": [{part, label, why}]}}}`, or `{"error": "<code>"}` for a save it can't do. Each edit goes to the same thing in the other save: a money edit to the same account or wallet, at most that save's `max` (its extra stacks and the BuckMe limit fix only where it has them); an ammo edit to the same ammo type of the same character, at most its full load; a stat edit to the same stat (its base, qualifier and owner hashes). World and Completion choices are copied as they are, guns only the ones that save offers, and items only the entries that save can still take (one it refuses is named in `skipped` with its code and a `count`). A `garage` edit is copied without any `spot`, since a spot belongs to one save's garages: each car goes to the first free spot of that save's garages, and the properties, edition cars and models that save has already are left out (garage.py would skip them); `experimental` goes along only when a property needs it. Save data (`raw`) edits are never copied. Each save's edits are tried on a copy of it, the Autosave's within its `sizeLimit` (`autosave_too_big` otherwise), and a part it refuses is left out, named in `skipped` with the reason |
+| `/api/copy-edits` | `{"from": "…", "to": ["…", …], "edits": {"money": [...], …}}` | Matches one save's edits to other saves, without writing anything: `{"results": {"<file>": {"edits": {...}, "count": 3, "skipped": [{part, label, why}]}}}`, or `{"error": "<code>"}` for a save it can't do. Each edit goes to the same thing in the other save: a money edit to the same account or wallet, at most that save's `max` (its extra stacks and the BuckMe limit fix only where it has them); an ammo edit to the same ammo type of the same character, at most its full load; a stat edit to the same stat (its base, qualifier and owner hashes). World and Completion choices are copied as they are, guns only the ones that save offers, and items only the entries that save can still take (one it refuses is named in `skipped` with its code and a `count`). A `consumables` edit keeps, per character, the consumables that save's character has fewer of than the most (`"all"` becomes those ids); a character whose inventory that save can't change is named in `skipped` with the reason. A `garage` edit is copied without any `spot`, since a spot belongs to one save's garages: each car goes to the first free spot of that save's garages, and the properties, edition cars and models that save has already are left out (garage.py would skip them); `experimental` goes along only when a property needs it. Save data (`raw`) edits are never copied. Each save's edits are tried on a copy of it, the Autosave's within its `sizeLimit` (`autosave_too_big` otherwise), and a part it refuses is left out, named in `skipped` with the reason |
 | `/api/restore` | none | Puts the original saves back, ready to send |
 | `/api/local-open?name=…` | The decrypted file (`application/octet-stream`, up to 32 MiB) | Opens a decrypted save file (`SARC0001`, `memory.dat`) on its own; see [Saves on this computer](#saves-on-this-computer) |
 | `/api/local-reopen` | `{"id": "…"}` | Opens a file saved on its own again |
@@ -550,6 +560,37 @@ guns need it, or the wardrobe list's columns, or a container an item goes under,
 4,422 Items entries), `not_offered` (not in the catalogue, not for that character, or not for that gun), `gun_not_owned`
 (a part, camo, finish or kit for a gun the character has not got and isn't added in the same edit), `no_base_kit` (a
 part, camo or finish for a gun without its standard kit), `guid_overflow` (no GUID left in the console's range),
+`bad_request`, `verify_failed`. In the job's error they carry the `save_` prefix.
+
+### Consumables to fill (Ammo tab)
+
+```jsonc
+"consumables": {
+  "lucia": ["11b52f05", "2d06662e"],        // consumable ids from consumables.characters[].consumables, or "all"
+  "jason": "all"
+}
+```
+
+The four consumables are Adrenaline (`11b52f05`, `consumable_pocket_bullshark_001`), Zombix (`2d06662e`,
+`consumable_pocket_pills_001`), Cigarettes (`3c9c3511`, `consumable_pocket_cigarettes_001`) and the Macizo Cigar
+(`2c9435b6`, `consumable_pocket_cigars_001`). A character carries each as one row of its inventory's main list at
+`slotid_pocket`, under its own `character` row, holding how many it has; buying more raises that row's quantity, and
+one that is used up has no row. Each chosen consumable is set to the most a character carries: 3, 5, 40 and 3. The
+save keeps no limit for them (no column, stat or upgrade does), so these are the highest amounts the game has written
+on its own rows, never exceeded, in the owner's game-written saves and in two finished saves from other consoles. They
+are the same for both characters from the first story save on. A character with fewer gets its row's quantity raised
+in place; one with none gets a row as the game writes one: under its `character` row at `slotid_pocket`, holding the
+most, not equipped, registered in Items as `(row << 4) | 1`, with a GUID of the console's (as for items). One at the
+most, or above it, is left as it is, so the same edit applied again changes nothing. Nothing else changes: no money,
+no stat and no other row. Other pocket items (the vape, the Manifesticks, the kits and packs) aren't offered, because
+the game hasn't been seen saving the most of them; food and drinks are kept at the safehouse, not carried. The log has
+one line per consumable changed: `{"what": "consumables", "label": "Adrenaline (Lucia)", "from": 1, "to": 3,
+"character": "lucia", "item": "11b52f05", "added": false, "items": [281, 284]}` (`added`: a row was added; `items`:
+the character's Items entries before and after). Not tested on a PS5 yet.
+
+Refused, with nothing written: `inventory_damaged` (as for the guns), `consumables_layout` (the inventory isn't shaped
+as the guns need it, or a consumable's pocket row isn't one main-list row under the character's row holding at least
+1), `item_limit` (an inventory would pass 4,422 Items entries), `not_offered` (not one of the four), `guid_overflow`,
 `bad_request`, `verify_failed`. In the job's error they carry the `save_` prefix.
 
 ### Robberies (Completion tab)

@@ -3866,9 +3866,7 @@
     ['GTA-VI-61-CheatCodes-Unlocker', 'https://github.com/Eizovoid/GTA-VI-61-CheatCodes-Unlocker', 'EizoVoid',
       'Save Garage unlocks the 61 story cheats with its list of where the save keeps each one.', 'GNU GPL v3'],
     ['gta6-ps5-to-victory', 'https://github.com/Noamb15/gta6-ps5-to-victory', 'Noamb15',
-      'Save Garage reads and writes the game’s save container with code ported from it, for saves from an Xbox, VIctory and Whiplash.', 'MIT'],
-    ['ViceHex', 'https://github.com/spk-c/ViceHex', 'spk-c',
-      'Save Garage adapts how it checks a zip of VIctory saves and puts one save back into it.', 'GNU GPL v3']];
+      'Save Garage reads and writes the game’s save container with code ported from it, for saves from an Xbox, VIctory and Whiplash.', 'MIT']];
   // [name, where to find them when it isn't GitHub, what they did]
   const PEOPLE = [
     ['HelloMoon-1', '', 'PS5 Pro send-back support, the PS5 menu names in every language, troubleshooting for players in China, safer send-backs, reusing a download, saves on this computer, the transfer diagnostic, the save-padding fix, and the plate and spot-picker ideas.'],

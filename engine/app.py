@@ -2830,7 +2830,10 @@ class H(BaseHTTPRequestHandler):
                 p = json.loads((q.get('path') or ['[]'])[0])
                 if not isinstance(p, list) or not all(isinstance(x, (str, int)) for x in p):
                     raise ValueError('bad path')
-                return self._send(200, savebrowse.node(b, int(q['section'][0], 16), p, int((q.get('offset') or ['0'])[0]), 200))
+                offset = int((q.get('offset') or ['0'])[0])
+                if offset < 0:                  # a slice from the end, not a page of members
+                    raise ValueError('bad offset')
+                return self._send(200, savebrowse.node(b, int(q['section'][0], 16), p, offset, 200))
             except Exception as e:
                 return self._send(400, {'error': 'bad_request', 'detail': repr(e)[:300]})
         if path == '/api/world':                        # time of day, health and armour, the characters, levels, capacities and the map

@@ -1,15 +1,20 @@
 """Requests the local API turns down before doing anything (pull request #38): saving several saves in one job needs
-the GarlicSaves sign-in, as saving one does."""
+the GarlicSaves sign-in, as saving one does, and the Save data browser takes no negative offset."""
 import email.message
 import io
 import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+from urllib.parse import quote
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # synth.py, when run on its own
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'engine'))
 import app
+import money
+import synth
 
 CONSOLE = {'hostId': 'C0151B94DE35', 'host': '192.0.2.10', 'name': 'PS5', 'firmware': '14230000'}
 SLOT = 'sdimg_SAVEDATASARC0001'
@@ -48,6 +53,22 @@ class SignIn(unittest.TestCase):
                 patch.object(app, 'start_job', return_value=7) as start:
             self.assertEqual(request('POST', '/api/patch-many', {'items': [{'slot': SLOT, 'money': []}]}), (200, {'job': 7}))
         start.assert_called_once()
+
+
+class SaveDataOffset(unittest.TestCase):
+    def test_a_negative_offset_is_refused(self):
+        stats = synth.stats_section([('int32', 'studied', 0, 'story000', n) for n in range(5)])
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / 'SARC0001').write_bytes(synth.container([(money.SEC_STAT, stats)]))
+            slot = {'file': SLOT, 'inner': 'SARC0001', 'dir': folder, 'modified': False}
+            url = '/api/savedata?file=%s&section=%08x&path=%s&offset=' % (SLOT, money.SEC_STAT, quote('["$0x7a47cb05"]'))
+            with patch.dict(app.STATE, {'console': CONSOLE, 'session': folder, 'slots': [slot], 'localEdit': False}):
+                app.CACHE.clear()
+                status, answer = request('GET', url + '-1')
+                self.assertEqual((status, answer['error']), (400, 'bad_request'))
+                status, answer = request('GET', url + '0')
+                self.assertEqual((status, answer['offset'], answer['total']), (200, 0, 1))
+                self.assertEqual(request('GET', url + '1')[1]['items'], [])        # past the end: nothing, not an error
 
 
 if __name__ == '__main__':

@@ -291,8 +291,9 @@ and `errors` says why:
 ## GET /api/savedata?file=…[&section=…&path=…&offset=…]
 
 Without `section`: every section of the save (`hash`, `name` where known, `bytes`, `readOnly` reason, `risky`).
-With `section` and a JSON `path`: up to 200 members of that object or list, each with its `key`, `label`, `kind` and
-`raw` value, or `count` for an object or list. `means` names what a value stands for when it is the ID of something
+With `section` and a JSON `path`: up to 200 members of that object or list from `offset` on (0 when left out; a
+negative `offset` is refused with HTTP 400 `bad_request`), each with its `key`, `label`, `kind` and `raw` value, or
+`count` for an object or list. `means` names what a value stands for when it is the ID of something
 known (`{"kind": "Item", "text": "…"}`), and `readOnly` or `min` and `max` mark single fields with their own rule,
 the same limits the World tab keeps to: maximum health is read-only; health is 1 to 250; the criminal profile is -100
 to 0.25; the relationship stays within the story's caps and is read-only while the story has it locked or switched

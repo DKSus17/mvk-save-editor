@@ -3156,7 +3156,7 @@
         <div class="field"><div class="name">Health<span class="help">Now ${nf2.format(w.health)}. Up to ${nf.format(w.healthMax)}; above 100 is overpowered health.</span></div>
           <div class="inputs"><div class="cell ${d.health != null ? 'changed' : ''}"><label for="w-hp">Health</label><span class="with-unit"><input id="w-hp" type="number" min="1" max="${w.healthMax}" step="any" value="${hp}" data-world="health">
             <button class="btn small" data-act="world-fill" data-what="health">Max</button></span></div></div></div>
-        <div class="field"><div class="name">Armour<span class="help">Now ${nf2.format(w.armour)} of ${nf2.format(w.armourMax)}, for both characters’ armour together.</span></div>
+        <div class="field"><div class="name">Armour<span class="help">Now ${nf2.format(w.armour)} of ${nf2.format(w.armourMax)}, for both characters’ armour together. The game shows a character’s armour only while that character wears the vest.</span></div>
           <div class="inputs">${d.armour === 'full' ? '<span class="note">Will be filled. Save edits to apply it.</span> <button class="btn small" data-act="world-undo" data-what="armour">Undo</button>'
             : `<button class="btn small" data-act="world-fill" data-what="armour" ${w.armour >= w.armourMax ? 'disabled' : ''}>${w.armour >= w.armourMax ? 'Already full' : 'Fill armour'}</button>`}</div></div>
       </div>
@@ -3261,9 +3261,13 @@
       rows += worldField('Criminal profile', 'experimental', `Now ${was}. The game calls it the criminal profile: a temperament score behind the Professional, Hardened, Violent, Psycho and Irredeemable profiles in the Jason & Lucia menu. Which score gives which profile isn’t known yet. Lucia starts a new game at ${nf.format(P.profileNewGame)}; saves written by the game hold ${nf.format(P.profileMin)} to ${nf2.format(P.profileMax)}.`,
         worldCell({what: 'profile', who: c.key, label: 'Score', min: P.profileMin, max: P.profileMax, step: 'any', value: dc.profile ?? Number(c.profile.toFixed(2)), init: Number(c.profile.toFixed(2)), was, changed: dc.profile != null}));
     }
+    // the game shows a vest's armour only while the vest is worn, and keeps it while the vest is off (stored); the vest
+    // edit gives a bare character's vest its armour but doesn't put the vest on (player.py)
     const V = c.vest || {};
-    const vhelp = {can_add: `Wears no armour, and a vest is in the wardrobe. Adding it puts it on the way the game records a worn vest: armour ${nf.format(P.vestArmour)} of ${nf.format(P.vestArmour)}.`,
-      worn: `Wears armour now, ${nf2.format(V.armour)} of ${nf2.format(V.max)}.` + (V.armour < V.max ? ' Fill armour above tops it up.' : ''), no_vest: ERR.save_no_vest}[V.state]
+    const vhelp = {can_add: `Wears no armour, and a vest is in the wardrobe. Adding it gives the vest ${nf.format(P.vestArmour)} of ${nf.format(P.vestArmour)} armour. The game shows armour only while the vest is on: if it isn’t on after loading, put it on at a wardrobe in the game.`,
+      worn: `Wears the vest now: armour ${nf2.format(V.armour)} of ${nf2.format(V.max)}.` + (V.armour < V.max ? ' Fill armour above tops it up.' : ''),
+      stored: `Isn’t wearing the vest now. The game keeps ${nf2.format(V.armour)} of ${nf2.format(V.max)} armour for it and shows armour only while the vest is on: put it on at a wardrobe in the game.`
+        + (V.armour < V.max ? ' Fill armour above fills the kept armour.' : ''), no_vest: ERR.save_no_vest}[V.state]
       || 'The armour in this save doesn’t look the way Save Garage expects, so it is left alone.';
     rows += worldField('Vest', 'experimental', vhelp, V.state !== 'can_add' ? '' : dc.vest ? pending('vest', 'Will be added.')
       : `<button class="btn small" data-act="world-fill" data-what="vest" data-who="${c.key}">Add a vest</button>`);

@@ -102,10 +102,10 @@ Modified from the projects above, November 2026:
 - 1.37.0: the transfer diagnostic, by HelloMoon-1 (pull request #40) from Isaac吃人's investigation of a Japanese PS5:
   when the PS5 asks for information Save Garage can't supply and then stops before any file arrives, a note under "The
   PS5 stopped before any file arrived" says so, and Show details names the request.
-- 1.37.0, ideas rebuilt on Save Garage's own Garage, not tested on a PS5 yet: plates (changing the plate of a car parked
-  in your garages, or giving a car you add a plate of its own instead of SAV GAR), built on NexusRisen's
-  pull request #38 and HelloMoon-1's pull request #41, and "Add a car here" on any free spot and the "parked here" link
-  in the model list, from HelloMoon-1's pull request #41.
+- 1.37.0, ideas rebuilt on Save Garage's own Garage: plates (changing the plate of a car parked in your garages, tested
+  on a PS5; a plate for a car you add isn't working yet), built on NexusRisen's pull request #38 and HelloMoon-1's pull
+  request #41, and "Add a car here" on any free spot and the "parked here" link in the model list, from HelloMoon-1's
+  pull request #41 (not tested on a PS5 yet).
 - 1.37.0, by HelloMoon-1 (pull request #42) and a follow-up: a save ends with the zero bytes the game writes (a zero
   byte, then 1 to 16 more up to the 16-byte boundary), so a slot no longer becomes unreadable after Garage additions,
   and files saved on this computer, PS5 file exports and recoveries are padded the same way.

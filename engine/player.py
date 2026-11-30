@@ -51,7 +51,8 @@ REFUSED (FeatureError, nothing written): attributes_layout (not exactly one attr
   ints), relationship_locked, relationship_disabled, no_vest (no vest garment for the armour), out_of_range, bad_value,
   bad_request, layout_changed, verify_failed.
 
-RISK: the special meter caution; skills, criminal profile, relationship and vest experimental. None tested on a PS5 yet.
+RISK: the special meter caution; skills, criminal profile and relationship experimental, none tested on a PS5 yet. The vest
+tested on a PS5 after title update 930.087.001 (30 Nov 2026): with the vest put on at a wardrobe, the armour showed.
 """
 import json
 import math
@@ -335,7 +336,7 @@ def read(b):
             'skillMax': SKILL_MAX, 'skillChoices': list(SKILL_CHOICES), 'profileMin': PROFILE_MIN,
             'profileMax': PROFILE_MAX, 'profileNewGame': PROFILE_NEW_GAME, 'vestArmour': VEST_ARMOUR,
             'risk': {'meter': 'caution', 'skills': 'experimental', 'profile': 'experimental', 'relationship': 'experimental',
-                     'vest': 'experimental'}}
+                     'vest': 'tested'}}
 
 
 # ---------------------------------------------------------------- apply

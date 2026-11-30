@@ -37,7 +37,8 @@ CHECKED BEFORE AND AFTER (refused with FeatureError, nothing written)
   (item_limit, items_layout, inventory_damaged, guid_overflow), verify_failed (the section read back isn't the old one
   with exactly the chosen records replaced, or step 1 changed it).
 
-RISK: experimental. Not tested on a PS5 yet.
+RISK: experimental (behind its own switch). Tested on a PS5 after title update 930.087.001 (30 Nov 2026, the owner's
+SARC0006): the outfits copied for Lucia and for Jason were listed in the game and could be worn.
 """
 import json
 import re

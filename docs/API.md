@@ -530,7 +530,8 @@ Every key may be left out, and every edit is checked against the save before any
   and the outfit's cached-armour flag true. The vest isn't put on (its wardrobe row and the outfit stay as they are),
   and the game shows armour only while the vest is worn, so the player puts it on at a wardrobe in the game. Refused
   when the character has no vest in the wardrobe (`no_vest`) or the vest's state is `unknown` (`layout_changed`); a
-  vest with armour already, worn or stored, is left as is.
+  vest with armour already, worn or stored, is left as is. Tested on a PS5 after title update 930.087.001: with the vest
+  put on at a wardrobe, the armour shows.
 - `relationship` is refused while the story has it locked (`relationship_locked`) or switched off
   (`relationship_disabled`), and outside its caps (`out_of_range`). Its level isn't changed.
 - `levels` sets strength (`muscle`, 0 to 4), `cardio` and `focus` (0 to 3), counted from 0 as the save keeps them (the
@@ -708,7 +709,8 @@ The log has a line per character with garments added, `{"what": "items", "label"
 "Saved outfits added (Lucia)", "from": "", "to": 10, "character": "lucia", "outfits": ["l-563e915a", …], "names":
 ["Dirt Bike", …], "slots": ["563e915a", …], "garments": 57, "itemsAdded": 2, "notItems": 50, "bytes": 9023}`
 (`garments` counts the outfits' garments, `notItems` those that aren't catalogue clothing; `bytes`, on the first
-outfits line, is what PlayerAppearance grew by). Not tested on a PS5 yet.
+outfits line, is what PlayerAppearance grew by). Tested on a PS5 after title update 930.087.001, for Lucia and for
+Jason: the outfits copied are listed in the game and can be worn. The page keeps them behind its Experimental switch.
 
 Refused, with nothing written: `outfits_layout` (PlayerSavedOutfits isn't laid out as above: not the two entries in that
 order with their usual keys, not the 31 slots in order, a record of another shape, a game slot named, an outfit slot
@@ -810,7 +812,8 @@ model is offered, as the owner chose; the tag and the catalogue's `reason` say w
 **Records.** `record` is `"donor"`, `"none"` or `"auto"` (the default). A donor is one vehicle record of the same model
 that some save holds (53 models: 32 from the owner's saves, 13 from the 100% save, 8 from the mega save), kept in the
 garage form the game writes when it parks a car: the header and the parts word stream as they were, one plate TLV
-(the template's `SGARAGE `, which is never written: the car gets the add's `plate` or Save Garage's own `SAV  GAR`), and
+(the template's `SGARAGE `, which is never written: the record gets the add's `plate` or Save Garage's own `SAV  GAR`,
+which the game doesn't show yet: see Plates), and
 its CRC-32 worked out again. It is written to the Vehicles section under a new id, which becomes the row's
 SaveKey. `"none"` writes SaveKey 0, as the game does for an edition car it hasn't delivered yet; the game makes the
 record when the car first spawns. `"auto"` uses the donor unless it still carries upgrade words (17 donors: game-written
@@ -828,14 +831,17 @@ to 3 right of it, a half shorter than 3 from its first position with spaces at i
 `A-Z`, `0-9` and the spaces between the halves, lower case too), `plate_too_long` (more than 3 on a side, or more than
 6 without a space, such as 1.37.0's earlier `NZTEST1`), `bad_plate` (nothing left of the emblem, a space at the start
 or the end, a third group, the game's placeholder `BOB  RU`, or not text). An add with a record may name its `plate`;
-without one it gets Save Garage's own `SAV  GAR` (an add without a record has none: `bad_request`). The log's `plate`,
+without one it gets Save Garage's own `SAV  GAR` (an add without a record has none: `bad_request`). That plate doesn't
+work yet: it goes into the car's record, but on a PS5 after title update 930.087.001 an added car called with the phone
+came with a plate of the game's own. The field stays for a later fix. The log's `plate`,
 `to` and `from` are plates as `read()` shows them. `plates` changes the plate of a car the save has, named by its record id (`key`) with
 the plate `read()` gave (`from`): only the 8 plate bytes and the record's CRC-32 change. Only a car parked in a garage
 spot whose record is in the garage form (the plate TLV alone) and holds a real plate is changed (`read_only`
 otherwise): such a record keeps the car's plate from save to save, while a street record swaps it for the placeholder
 `BOB  RU` from one save to the next, and a car parked while its street record held the placeholder keeps it. Edition,
 personal and impounded cars and the story cars of a safehouse's parking are left alone. A key no car has, or another
-plate than `from`, is `stale_item`; a car whose record holds the new plate already is skipped.
+plate than `from`, is `stale_item`; a car whose record holds the new plate already is skipped. Tested on a PS5 after
+title update 930.087.001: a parked car shows its new plate in the game, a short left half too (`AB   CDE`).
 
 **Spots.** A spot id is `"<property>:<n>"` for a property's garage (spot `n` from 0) or `"<property>:ambient:<n>"` for a
 story safehouse's parking, as `read()` lists them; `"<property>"` alone takes its first free spot. A `garage_0N` has N

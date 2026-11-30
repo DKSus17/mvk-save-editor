@@ -107,9 +107,12 @@ NOT SUPPORTED YET (not_supported_yet)
   the size every game-written row of the model has is written.
 
 RISK: experimental. On a PS5 after title update 930.087.001 (30 Nov 2026) a car added with a donor record (a Rhino
-Tank) was there and the game delivered it when asked. Still to test: whether the game spawns a car without a record
-(it makes one for an undelivered edition car), keeps a donor record after it saves, shows a given garage on the map,
-and what a story safehouse out of order does.
+Tank) was there and the game delivered it when asked. On a second PS5 test the same day a parked car's changed plate
+showed in the game ("AB CDE" on a Chavos XS, a short left half), but the plate written for an added car did not: called
+with the phone, the added Banshee came with a plate of the game's own, not "HGM  TST". So a plate for an added car is
+written into its record and doesn't work yet. Still to test: whether the game spawns a car without a record (it makes
+one for an undelivered edition car), keeps a donor record after it saves, shows a given garage on the map, and what a
+story safehouse out of order does.
 """
 import copy
 import json

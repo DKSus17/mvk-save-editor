@@ -2103,10 +2103,10 @@
   // the part's page: the switch, then (once it is on) the character's outfits, its empty outfit slots and the actions
   function ofMain(s, who) {
     const O = ofData(s.file), on = ofExpOn(s.file);
-    const head = `<div class="section-head of-head"><h3>Saved outfits</h3>${riskTag('experimental')}
+    const head = `<div class="section-head of-head"><h3>Saved outfits</h3>${riskTag('tested')}
         <p>Copies the saved outfits of two finished saves from other players into Lucia’s and Jason’s empty outfit slots. Each outfit goes into the slot it has in those saves, and only if that slot is empty, so your own outfits stay as they are.</p></div>
       <div class="of-exp"><label class="toggle"><input type="checkbox" role="switch" id="of-exp" data-of-exp aria-describedby="of-exp-help" ${on ? 'checked' : ''}><span class="track" aria-hidden="true"></span> Experimental: saved outfits from other saves</label>
-        <p class="note" id="of-exp-help">Copying them hasn’t been tested on a PS5 yet, so they stay hidden until this is on.</p></div>`;
+        <p class="note" id="of-exp-help">Tested on a PS5 for Lucia and Jason: the game lists the outfits and they can be worn. They come from other players’ saves, so they stay hidden until this is on.</p></div>`;
     if (!on) return head;
     if (!O) return head + '<div class="callout">This part of the save can’t be read yet.</div>';
     const c = O.characters.find(x => x.key === who);
@@ -2176,7 +2176,7 @@
   const GA_PAGE = 60;
   const GA_TAG = {garage_seen: 'Seen in a game garage', garage_unseen: 'Never in a game garage', edition: 'Edition, GTA+ or pack'};
   const GA_LEGEND = {garage_seen: 'Its kind of vehicle is parked in garages the game wrote.', garage_unseen: 'Never seen in a garage the game wrote: it may not spawn.',
-    edition: 'Edition, GTA+ or pack vehicle.', record: 'Comes with a record of its look and parts from a save, with the plate SAV GAR or one you write.'};
+    edition: 'Edition, GTA+ or pack vehicle.', record: 'Comes with a record of its look and parts from a save.'};
   // the catalogue's classes: the road classes seen in game garages first
   const GA_CLASSES = ['Sports', 'Supercars', 'Muscle Cars', 'Coupes', 'Sedans', 'SUVs', 'Pickups', 'Vans', 'Bikes', 'Off-Road Vehicles', 'Trucks', 'Utility',
     'Industrial', 'Transport Vehicles', 'Emergency', 'Military', 'Other land vehicles', 'Aircraft', 'Watercraft', 'Trains', 'Trailers', 'Unclassified'];
@@ -2445,7 +2445,8 @@
     const looseList = loose.map(v => `<li>${gaPic(X.byId.get(v.model), 'ga-thumb')}${carName(X.byId.get(v.model) || {label: v.label})}<span class="ga-flag">${where(v)}</span></li>`).join('')
       + edLoose.map(a => `<li class="is-new">${gaPic(X.byId.get(a.model), 'ga-thumb')}${carName(X.byId.get(a.model))}<span class="ga-flag new">Will be added</span><span class="ga-flag">Waiting for delivery</span></li>`).join('');
     return `<div class="group ga-own"><div class="section-head"><h3>Your garages</h3>
-        <p id="ga-plate-help">You can change the plate of a car parked in your garages. Like the game’s own plates, it takes up to 3 letters or numbers on each side of the state emblem. Edition cars keep theirs, and so do cars whose plate the save doesn’t hold.</p></div>
+        <p id="ga-plate-help">You can change the plate of a car parked in your garages. Like the game’s own plates, it takes up to 3 letters or numbers on each side of the state emblem. Edition cars keep theirs, and so do cars whose plate the save doesn’t hold.</p>
+        <p id="ga-plate-tested">Tested on a PS5: the game shows the new plate.</p></div>
       ${plan.garages.length ? `<ul class="ga-garages">${cards}</ul>` : empty('This save has no garage yet. Give one under Garages and properties.', 'car')}
       ${looseList ? `<h4 class="ga-sub">Not in a garage</h4><ul class="ga-loose">${looseList}</ul>` : ''}</div>`;
   }
@@ -2502,7 +2503,7 @@
         ${ph ? `placeholder="${ph}"` : ''} maxlength="${GA_HALF}" size="${GA_HALF}" autocomplete="off" autocapitalize="characters" spellcheck="false" data-no-i18n aria-describedby="${describe}"></label>`;
     return `<div class="ga-plate${o.pick ? ' ga-pplate' : ''}" role="group" aria-labelledby="${id}-lbl"><span class="ga-plate-lbl" id="${id}-lbl">Plate</span>
         <span class="ga-plate-row"><span class="ga-plate-in" dir="ltr">${half('l', l, 'Left of the state emblem', hold.slice(0, GA_HALF))}<span class="ga-plate-gap" aria-hidden="true"></span>${half('r', r, 'Right of the state emblem', hold.slice(GA_HALF + GA_GAP).trim())}</span>
-        <span class="ga-plate-pv" id="${id}-pv" data-no-i18n dir="ltr" title="${esc(T('As the game shows it'))}">${gaPlatePic(pic)}</span></span></div>`;
+        <span class="ga-plate-pv" id="${id}-pv" data-no-i18n dir="ltr" title="${esc(T(o.pick ? 'As written into the car record' : 'As the game shows it'))}">${gaPlatePic(pic)}</span></span></div>`;
   }
   const gaPlateErr = id => `<span class="ga-plate-err" id="${id}" role="status" hidden></span>`;
   function gaPlateCtl(file, v, sid) {
@@ -2515,8 +2516,11 @@
     if (a.record !== 'donor') return '';
     const h = a.plate ? gaParsePlate(a.plate) : {l: '', r: ''};
     return gaPlateField({id: `ga-pplate-${a.uid}`, data: `data-ga-pick-plate="${esc(key)}"`, l: h.l, r: h.r, pic: a.plate && !h.error ? gaLay(h.l, h.r) : GA_DONOR,
-      pick: true, hold: GA_DONOR, describe: `ga-pplate-err-${a.uid}`});
+      pick: true, hold: GA_DONOR, describe: `${key.startsWith('e:') ? 'ga-eplate-note' : 'ga-pplate-note'} ga-pplate-err-${a.uid}`});
   };
+  // a plate for a car the Garage adds isn't working yet (PS5, 30 Nov 2026: a Banshee added with HGM  TST, called with the
+  // phone, came with a plate of the game's own): said once above the plate fields; the field stays for a later fix
+  const gaPickPlateNote = id => `<p class="note ga-pplate-note" id="${id}">A plate for a car you add isn’t working yet: when you call the car with the phone, the game gives it a plate of its own.</p>`;
   function gaRecordSelect(key, a, m) {
     if (!m?.donor) return `<span class="ga-sel ga-none"><span>Record</span><span class="ga-val">Without a car record</span></span>`;
     const up = (m.donor.upgrades || []).length;
@@ -2529,7 +2533,7 @@
   function gaAddCar(s, plan) {
     const G = S.garage[s.file], X = gaIndex(G), g = gaDraft(s.file), W = S.ga;
     const picks = Object.entries(g.add).filter(([, a]) => !a.edition).sort((p, q) => p[1].uid - q[1].uid);
-    const pickList = picks.length ? `<h4 class="ga-sub" id="ga-picks-h">Cars to add</h4><ul class="ga-picks" aria-labelledby="ga-picks-h">${picks.map(([key, a]) => {
+    const pickList = picks.length ? `<h4 class="ga-sub" id="ga-picks-h">Cars to add</h4>${picks.some(([, a]) => a.record === 'donor') ? gaPickPlateNote('ga-pplate-note') : ''}<ul class="ga-picks" aria-labelledby="ga-picks-h">${picks.map(([key, a]) => {
       const m = X.byId.get(a.model);
       return `<li>${gaPic(m, 'ga-thumb')}<span class="ga-pick-nm"><span class="nm" data-no-i18n>${esc(m?.label || a.model)}</span>${m ? `<span class="sub">${esc(gaClass(m.class))}</span>` : ''}</span>
         <span class="ga-pick-ctl">${gaSpotSelect(s.file, plan, key, a)}${gaRecordSelect(key, a, m)}${gaPickPlate(key, a)}
@@ -2609,7 +2613,7 @@
     }).join('');
     return `<div class="group ga-eds"><div class="section-head"><h3>Edition cars</h3>${riskTag('caution')}
         <p>Each as the game writes it: waiting for delivery, so the game delivers it, or delivered, together with its garage.</p></div>
-      <ul class="ga-ed-list">${cards}</ul></div>`;
+      ${(G.editionCars || []).some(e => !e.owned && g.add['e:' + e.model]?.record === 'donor') ? gaPickPlateNote('ga-eplate-note') : ''}<ul class="ga-ed-list">${cards}</ul></div>`;
   }
 
   // the garages and properties to give: the 17 garages and 3 edition garages; behind Experimental the story safehouses,
@@ -3403,7 +3407,7 @@
         <div class="field"><div class="name">Health ${riskTag('tested')}<span class="help">Now ${nf2.format(w.health)}. Up to ${nf.format(w.healthMax)}; above 100 is overpowered health.</span></div>
           <div class="inputs"><div class="cell ${d.health != null ? 'changed' : ''}"><label for="w-hp">Health</label><span class="with-unit"><input id="w-hp" type="number" min="1" max="${w.healthMax}" step="any" value="${hp}" data-world="health">
             <button class="btn small" data-act="world-fill" data-what="health">Max</button></span></div></div></div>
-        <div class="field"><div class="name">Armour<span class="help">Now ${nf2.format(w.armour)} of ${nf2.format(w.armourMax)}, for both characters’ armour together. The game shows a character’s armour only while that character wears the vest.</span></div>
+        <div class="field"><div class="name">Armour ${riskTag('tested')}<span class="help">Now ${nf2.format(w.armour)} of ${nf2.format(w.armourMax)}, for both characters’ armour together. The game shows a character’s armour only while that character wears the vest.</span></div>
           <div class="inputs">${d.armour === 'full' ? '<span class="note">Will be filled. Save edits to apply it.</span> <button class="btn small" data-act="world-undo" data-what="armour">Undo</button>'
             : `<button class="btn small" data-act="world-fill" data-what="armour" ${w.armour >= w.armourMax ? 'disabled' : ''}>${w.armour >= w.armourMax ? 'Already full' : 'Fill armour'}</button>`}</div></div>
       </div>
@@ -3516,7 +3520,7 @@
       stored: `Isn’t wearing the vest now. The game keeps ${nf2.format(V.armour)} of ${nf2.format(V.max)} armour for it and shows armour only while the vest is on: put it on at a wardrobe in the game.`
         + (V.armour < V.max ? ' Fill armour above fills the kept armour.' : ''), no_vest: ERR.save_no_vest}[V.state]
       || 'The armour in this save doesn’t look the way Save Garage expects, so it is left alone.';
-    rows += worldField('Vest', 'experimental', vhelp, V.state !== 'can_add' ? '' : dc.vest ? pending('vest', 'Will be added.')
+    rows += worldField('Vest', 'tested', vhelp, V.state !== 'can_add' ? '' : dc.vest ? pending('vest', 'Will be added.')
       : `<button class="btn small" data-act="world-fill" data-what="vest" data-who="${c.key}">Add a vest</button>`);
     return `<div class="group" id="who-${c.key}" style="--tube: var(--sg-tube-${c.key === 'jason' ? 'jason' : 'lucia'})"><div class="section-head"><h3>${person(c.key === 'jason' ? 'jason' : 'lucia', c.name)}</h3></div><div class="fields">${rows}</div></div>`;
   }

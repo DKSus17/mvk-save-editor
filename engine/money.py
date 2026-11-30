@@ -130,6 +130,22 @@ def _load(b):
     return ents, secs, gaps, b[:ents[0][3]], b[end:end + 4]
 
 
+def jsav_padding(body_end):
+    """The zero bytes the game writes after the JSON, which ends at body_end: a NUL, then 1 to 16 more up to the next
+    16-byte boundary, 2 to 17 in all. All 22 game-written saves checked (PS5, every alignment they have) end this way:
+    16 zero bytes when the JSON ends on a 16-byte boundary, where earlier versions wrote none and a slot was reported
+    unreadable (HelloMoon-1, pull request #42), and 17 when it ends one byte before one."""
+    return bytes(2 + (-(body_end + 2)) % 16)
+
+
+def repad(b):
+    """b ending where its JSON does, with jsav_padding after it in place of the zero bytes it had there (for a file on
+    its own: the minimum length _rebuild keeps belongs to the file an edit started from)."""
+    ents, _, _, _, tail = _load(b)
+    end = ents[-1][3] + ents[-1][4] + len(tail)
+    return b[:end] + jsav_padding(end)
+
+
 def _rebuild(head, ents, secs, gaps, tail, min_len):
     out = bytearray(head)
     for i, s in enumerate(secs):
@@ -140,7 +156,7 @@ def _rebuild(head, ents, secs, gaps, tail, min_len):
     out += tail
     for i, e in enumerate(ents):
         struct.pack_into('<IIIII', out, 16 + 20 * i, *e)
-    out += b'\0' * ((-len(out)) % 16)
+    out += jsav_padding(len(out))
     if len(out) < min_len:
         out += b'\0' * (min_len - len(out))
     return bytes(out)

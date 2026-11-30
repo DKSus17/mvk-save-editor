@@ -1040,16 +1040,19 @@ while a file is open on its own every other client is refused.
   came from, or null), and `POST /api/local-reopen` with `{"id"}` opens one again, with its platform.
 
 While a file is open on its own, `localEdit` is true and `slots` holds just it. `/api/patch` (with the state's
-`selectionId`) saves the edited file on this computer, without GarlicSaves (stage `local_saved`), and `/api/restore` drops
-the edit. `GET /api/local-file?selectionId=…` answers the file as saved (Export), and `POST /api/local-close` with
-`{"selectionId"}` closes it and brings back what was open before. Anything else but the preview, stunt edits, cancel,
-quit, the network check and the update controls is refused then with `selection_changed`.
+`selectionId`) saves the edited file on this computer, without GarlicSaves (stage `local_saved`): it ends where its JSON
+does, then has the zero bytes the game writes there, a zero byte and 1 to 16 more up to the next 16-byte boundary (pull
+request #42). `/api/restore` drops the edit. `GET /api/local-file?selectionId=…` answers the file as saved (Export), and
+`POST /api/local-close` with `{"selectionId"}` closes it and brings back what was open before. Anything else but the
+preview, stunt edits, cancel, quit, the network check and the update controls is refused then with `selection_changed`.
 
 A file goes back to a PS5 in a save of one of its downloads: with that download open,
 `POST /api/recover-slot?file=<save>&source=<file name>&selectionId=…`, with the file as `application/octet-stream`,
 starts a `recover` job (stages `recover_check`, `encrypting`, `importing`, `ready_to_upload`). The file must be a story
-save that fits the save's image, with nothing after it but the game's zero padding, and moving progress between the
-Autosave and a manual save needs `confirmTypeChange=1`. The save keeps its own mission title on the PS5. The job copies
+save that fits the save's image, with nothing after its JSON but zero bytes (at most 17, the most the game writes), and
+moving progress between the Autosave and a manual save needs `confirmTypeChange=1`. It goes in with the game's zero
+bytes in place of its own (as a file saved on this computer has them), and the Autosave's 2,080,000-byte limit counts
+them. The save keeps its own mission title on the PS5. The job copies
 the download into a recovery copy in its `recoveries` folder, keeps the save's own file as `before-recovery` (Undo all
 edits puts it back) and makes the copy the open download; its `recovery-source.json` says what it was made from and when
 (`created`, Unix time). The three newest copies of each download are kept, by that time. A recovery cut short by closing

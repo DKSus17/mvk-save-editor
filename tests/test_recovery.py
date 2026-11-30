@@ -38,6 +38,17 @@ def make_session(sess, image=bytes(64)):
     (sess / 'orig' / SLOT).write_bytes(image)
 
 
+def recovery_file(sections=(b'{}',), ids=None, after=b''):
+    """A decrypted save's layout: the JSAV index, the sections (JSON texts; hashes 1, 2, ... unless given), the tail,
+    then after."""
+    ids = ids or range(1, len(sections) + 1)
+    at, index = 16 + 20 * len(sections), b''
+    for key, text in zip(ids, sections):
+        index += struct.pack('<IIIII', key, 0, 0, at, len(text))
+        at += len(text)
+    return struct.pack('<4sIII', b'JSAV', 3, len(sections), 0) + index + b''.join(sections) + b']\r\n}' + after
+
+
 def make_copy(session, name, created=None, mtime=None):
     """A recovery copy of session (a download), made at created (Unix time; None: a copy without the time)."""
     copy = session / 'recoveries' / name
@@ -268,7 +279,7 @@ class RecoveryWindowTests(unittest.TestCase):
                     patch.object(app, 'encrypt_and_import', side_effect=packaged), patch.object(app, 'stage'), \
                     patch.object(app, 'log'):
                 t0 = time.time()
-                app.job_recover(SLOT, 's' * 24, b'JSAV recovered')
+                app.job_recover(SLOT, 's' * 24, recovery_file())
             new = Path(app.STATE['session'])
             made = json.loads((new / 'recovery-source.json').read_text())['created']
             self.assertTrue(t0 - 1 <= made <= time.time())
@@ -288,6 +299,64 @@ class RecoveryWindowTests(unittest.TestCase):
             app.sweep_recoveries(sessions)
             self.assertEqual(sorted(p.name for p in sessions.iterdir()), ['.recovery-note', name])
             app.sweep_recoveries(sessions / 'none')         # a console without downloads yet
+
+
+class RecoveredFileTests(unittest.TestCase):
+    """What job_recover puts into a download's save: the file with the zero bytes the game writes after the JSON
+    (money.jsav_padding, pull request #42) in place of its own, and the Autosave's limit counts them."""
+
+    IDS = (app.money.SEC_INV, app.money.SEC_STAT, app.money.SEC_LEDGER)
+
+    def recover(self, data, slot_file=SLOT, inner='SARC0001'):
+        """job_recover of data into a download's save, with the real file checks: what went into the save, or the
+        Fail."""
+        written = []
+        with tempfile.TemporaryDirectory() as folder, patch.object(app, 'DATA', Path(folder)), patch.dict(app.JOB), \
+                patch.dict(app.STATE):
+            session = Path(folder) / 'consoles' / CONSOLE['hostId'] / 'sessions' / stamp(60)
+            make_session(session, image=bytes(4096))
+            (session / 'orig' / slot_file).write_bytes(bytes(4096))
+            (session / 'dec' / slot_file).mkdir(parents=True, exist_ok=True)
+            # the save's own file, as the game wrote it: another save than the one recovered
+            (session / 'dec' / slot_file / inner).write_bytes(recovery_file((b'{}', b'{}', b'{}'), self.IDS, bytes(10)))
+            slot = {'file': slot_file, 'inner': inner, 'dir': str(session / 'dec' / slot_file), 'modified': False}
+            app.STATE.update(console=CONSOLE, session=str(session), selectionId='s' * 24, title=TITLE, entryId=111,
+                             user={'id': OWNER, 'name': 'Player'}, slots=[slot], localEdit=False)
+
+            def packaged(dest, recovered, folder):
+                written.append((folder / inner).read_bytes())
+                image = dest / 'lib' / 'Saves' / OWNER / TITLE / slot_file
+                image.parent.mkdir(parents=True, exist_ok=True)
+                image.write_bytes(b'recovered')
+                return image
+            with patch.object(app.money, 'scan'), patch.object(app, 'backup_ready', return_value=True), \
+                    patch.object(app, 'read_slot', side_effect=lambda name, top: dict(slot, dir=str(top))), \
+                    patch.object(app, 'encrypt_and_import', side_effect=packaged), patch.object(app, 'stage'), \
+                    patch.object(app, 'log'):
+                try:
+                    app.job_recover(slot_file, 's' * 24, data)
+                except app.Fail as failure:
+                    return failure
+        return written[0]
+
+    def test_a_recovered_file_goes_in_with_the_game_padding(self):
+        # the JSON ends on a 16-byte boundary, one byte before one, two before; no zero byte after it (as a file saved
+        # on this computer had when its JSON ended on a boundary), one, or the game's own; validate_recovery takes each
+        for spaces, zeros in ((10, 16), (9, 17), (8, 2)):
+            data = recovery_file((b'{}', b'{}', b'{' + b' ' * spaces + b'}'), self.IDS)
+            with self.subTest(spaces=spaces):
+                self.assertEqual(self.recover(data), data + bytes(zeros))
+                self.assertEqual(self.recover(data + bytes(zeros)), data + bytes(zeros))
+                self.assertEqual(self.recover(data + bytes(1)), data + bytes(zeros))
+
+    def test_the_autosave_limit_counts_the_padding(self):
+        data = recovery_file((b'{}', b'{}', b'{' + b' ' * 10 + b'}'), self.IDS)          # 96 bytes, then 16 zero bytes
+        with patch.object(app.savedit, 'AUTOSAVE_MAX', len(data) + 15):
+            failure = self.recover(data, app.savedit.AUTOSAVE_FILE, 'memory.dat')
+        self.assertIsInstance(failure, app.Fail)
+        self.assertEqual((failure.code, failure.detail), ('save_autosave_too_big', '112 bytes, at most 111'))
+        with patch.object(app.savedit, 'AUTOSAVE_MAX', len(data) + 16):
+            self.assertEqual(self.recover(data, app.savedit.AUTOSAVE_FILE, 'memory.dat'), data + bytes(16))
 
 
 class DownloadTests(unittest.TestCase):

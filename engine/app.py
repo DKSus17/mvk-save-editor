@@ -1464,10 +1464,10 @@ def job_patch(slot_file, edits):
         folder.mkdir(exist_ok=True)
         tmp = folder / 'pending.tmp'
         # The editor can shrink a JSON section while preserving the old file length.
-        # Export the meaningful bytes with normal 16-byte alignment.
-        entries, _, _, _, tail = money._load(data)
-        end = max(start + size for _, _, _, start, size in entries) + len(tail)
-        data = data[:end] + bytes((-end) % 16)
+        # Export the meaningful bytes, then the zero bytes the game writes after them (money.jsav_padding; padding
+        # only to 16 bytes left none when the JSON ended on a 16-byte boundary). The size guard above has measured
+        # at least this much.
+        data = money.repad(data)
         tmp.write_bytes(data)
         os.replace(tmp, folder / slot['inner'])
         with LOCK:
@@ -1784,6 +1784,7 @@ def validate_recovery(data, template=None):
             end = start + size
             json.loads(data[start:end])
         tail = money._load(template)[4] if template is not None else b']\r\n}'
+        # after the JSON only zero bytes, at most 17: the most the game writes there (money.jsav_padding)
         if not {money.SEC_INV, money.SEC_LEDGER, money.SEC_STAT} <= ids or data[end:end+len(tail)] != tail or len(data) - end - len(tail) > 17 or any(data[end+len(tail):]):
             raise ValueError
         money.scan(data)
@@ -1817,6 +1818,9 @@ def job_recover(name, selection_id, data):
     if len(data) > (sess / 'orig' / name).stat().st_size:
         raise Fail('invalid_recovery_file')
     validate_recovery(data, slot_bytes(slot))
+    # The save goes in with the zero bytes the game writes after its JSON (money.jsav_padding) in place of the file's
+    # own, which may be none: a file saved on this computer had none when its JSON ended on a 16-byte boundary.
+    data = money.repad(data)
     if slot['file'] == savedit.AUTOSAVE_FILE and len(data) > savedit.AUTOSAVE_MAX:
         # as job_patch: the Autosave goes back into a fixed 2 MiB chives.dat (a save from another platform can be bigger)
         raise Fail('save_autosave_too_big', '%d bytes, at most %d' % (len(data), savedit.AUTOSAVE_MAX))

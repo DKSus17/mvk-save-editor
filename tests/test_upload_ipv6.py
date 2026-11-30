@@ -76,8 +76,9 @@ class LocalIPv6Tests(unittest.TestCase):
                      'title': 'game', 'slots': [], 'user': {'name': 'example', 'id': '1'}, 'entryId': 1}
             stack.enter_context(patch.dict(app.STATE, state))
             stack.enter_context(patch.dict(app.JOB))
-            for name in ('run_tool', 'backup_ready', 'prefix_path', 'relay', 'refused_key_request', 'log'):
+            for name in ('run_tool', 'backup_ready', 'prefix_path', 'relay', 'refused_key_request'):
                 stack.enter_context(patch.object(app, name))
+            self.log = stack.enter_context(patch.object(app, 'log'))         # the job's details (Show details)
             stack.enter_context(patch.object(app.time, 'sleep'))
             stack.enter_context(patch.object(app, 'spawn', return_value=SimpleNamespace(stdout=lines)))
             stages = stack.enter_context(patch.object(app, 'stage', wraps=app.stage))
@@ -202,6 +203,38 @@ class LocalIPv6Tests(unittest.TestCase):
                                     'GFP5 file complete id=1 bytes=8 path=save0'])
         hint = next(i for i, c in enumerate(calls) if c.kwargs.get('hint') == 'upload_no_files_yet')
         self.assertEqual([(c.args, c.kwargs) for c in calls[hint + 1:]], [(('transferring',), {'hint': None}), (('uploaded',), {})])
+
+    # pull request #40, from Isaac吃人's report (GitHub issue #43): a request the transfer code had no answer for, then a
+    # close before any file. The source ends the control connection after a control request it doesn't support, so the
+    # PS5's close comes on a new connection.
+    UNSUPPORTED = ['[tcp] connection from console', '[compat] unsupported control request cmd=0xc0 sub=8 size=0',
+                   '[cmd] response complete cmd=0xc0', '[tcp] connection from console']
+    NO_VALUE = '[compat] no registry value cmd=0xb5 sub=30 key=0x8c0 type=1 size=3'
+
+    def test_a_close_after_an_unsupported_request_adds_the_note(self):
+        calls = self.upload_stages(self.UNSUPPORTED + ['[cmd] response complete cmd=0x94'], ended=False)
+        self.assertEqual((calls[-1].args, calls[-1].kwargs), (('waiting_console',), {'hint': 'upload_no_files_unsupported'}))
+        self.assertIn(self.UNSUPPORTED[1], [c.args[0] for c in self.log.call_args_list])
+
+    def test_a_registry_key_without_a_value_adds_the_note(self):
+        calls = self.upload_stages(['[data] connection from console', self.NO_VALUE, '[cmd] response complete cmd=0x94'],
+                                   ended=False)
+        self.assertEqual(calls[-1].kwargs, {'hint': 'upload_no_files_unsupported'})
+        self.assertIn(self.NO_VALUE, [c.args[0] for c in self.log.call_args_list])
+
+    def test_the_note_goes_once_a_file_starts(self):
+        # the PS5 went on after the request: a close while the first file is still on its way says nothing about it
+        calls = self.upload_stages([self.NO_VALUE, '[data] GFP5 id=1 type=2 path=save0 size=8', 'response complete cmd=0x94'],
+                                   ended=False)
+        self.assertEqual(calls[-1].kwargs, {'hint': 'upload_no_files_yet'})
+
+    def test_the_note_is_only_for_the_close_after_the_request(self):
+        # the PS5 tried again and stopped once more without asking: the hint of pull request #32 alone
+        lines = self.UNSUPPORTED + ['[cmd] response complete cmd=0x94', '[tcp] connection from console',
+                                    '[cmd] response complete cmd=0x94']
+        calls = self.upload_stages(lines, ended=False)
+        hints = [c.kwargs['hint'] for c in calls if c.args == ('waiting_console',) and 'hint' in c.kwargs]
+        self.assertEqual(hints, ['upload_no_files_unsupported', 'upload_no_files_yet'])
 
     def test_the_wait_after_a_late_first_file_runs_out(self):
         gate = threading.Event()

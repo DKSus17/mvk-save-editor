@@ -1953,6 +1953,11 @@ def connection_note(line):
 
 
 UPLOAD_RECEIPT_WAIT = 120
+# the transfer code's lines for a request from the PS5 it had no answer for (pull request #40, GitHub issue #43): a
+# control or data request it doesn't support, or a user registry key it has no value for. They name the request without
+# its payload or the PS5 user's ID, and go in the details as they are.
+UNSUPPORTED_REQUEST = ('[compat] unsupported control request ', '[compat] unsupported data request ',
+                       '[compat] no registry value ')
 
 
 def receipt_name(path):
@@ -2036,9 +2041,15 @@ def job_upload(target=None):
     drain_until = None
     waiting_for_data = False
     data_seen = False
+    unsupported = False
     disconnects = 0
     for line in upload_lines(p.stdout, lambda: drain_until):
         line = line.rstrip(); low = line.lower()
+        if low.startswith(UNSUPPORTED_REQUEST):
+            # a note for the hint of a close before any file. The source ends the control connection after a request it
+            # doesn't support, so the PS5 closes on a new one: the note waits for that close, or goes with a file.
+            unsupported = True
+            log(line)
         hint = upload_network_hint(line)
         if hint:
             stage('waiting_console', hint=hint)
@@ -2077,6 +2088,7 @@ def job_upload(target=None):
             if disconnects < 2:
                 stage('console_connected', hint=None)
         elif 'gfp5 id=' in low and ' path=' in low and files == 0:
+            unsupported = False
             stage('transferring', hint=None)
         elif drain_until is not None and '[data] gfp5 chunk' in low:
             drain_until = time.monotonic() + UPLOAD_RECEIPT_WAIT
@@ -2112,8 +2124,9 @@ def job_upload(target=None):
                 with LOCK:
                     network_hint = isinstance(JOB.get('hint'), dict)
                 if not network_hint:
-                    stage('waiting_console', hint='upload_no_files_yet')
+                    stage('waiting_console', hint='upload_no_files_unsupported' if unsupported else 'upload_no_files_yet')
                     log('Control session ended before the first file completed (0 of %d).' % total)
+                unsupported = False             # it was this close's: a later attempt starts without it
         elif 'address already in use' in low or 'winerror 10048' in low:
             raise Fail('port_in_use', line)
         elif 'traceback' in low or 'error' in low:

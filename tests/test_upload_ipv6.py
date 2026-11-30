@@ -3,11 +3,12 @@ import ipaddress
 import json
 from pathlib import Path
 import socket
+import struct
 import sys
 import threading
 import time
 from tempfile import TemporaryDirectory
-from contextlib import ExitStack
+from contextlib import ExitStack, redirect_stdout
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
@@ -75,8 +76,9 @@ class LocalIPv6Tests(unittest.TestCase):
                      'title': 'game', 'slots': [], 'user': {'name': 'example', 'id': '1'}, 'entryId': 1}
             stack.enter_context(patch.dict(app.STATE, state))
             stack.enter_context(patch.dict(app.JOB))
-            for name in ('run_tool', 'backup_ready', 'prefix_path', 'relay', 'refused_key_request', 'log'):
+            for name in ('run_tool', 'backup_ready', 'prefix_path', 'relay', 'refused_key_request'):
                 stack.enter_context(patch.object(app, name))
+            self.log = stack.enter_context(patch.object(app, 'log'))         # the job's details (Show details)
             stack.enter_context(patch.object(app.time, 'sleep'))
             stack.enter_context(patch.object(app, 'spawn', return_value=SimpleNamespace(stdout=lines)))
             stages = stack.enter_context(patch.object(app, 'stage', wraps=app.stage))
@@ -202,6 +204,38 @@ class LocalIPv6Tests(unittest.TestCase):
         hint = next(i for i, c in enumerate(calls) if c.kwargs.get('hint') == 'upload_no_files_yet')
         self.assertEqual([(c.args, c.kwargs) for c in calls[hint + 1:]], [(('transferring',), {'hint': None}), (('uploaded',), {})])
 
+    # pull request #40, from Isaac吃人's report (GitHub issue #43): a request the transfer code had no answer for, then a
+    # close before any file. The source ends the control connection after a control request it doesn't support, so the
+    # PS5's close comes on a new connection.
+    UNSUPPORTED = ['[tcp] connection from console', '[compat] unsupported control request cmd=0xc0 sub=8 size=0',
+                   '[cmd] response complete cmd=0xc0', '[tcp] connection from console']
+    NO_VALUE = '[compat] no registry value cmd=0xb5 sub=30 key=0x8c0 type=1 size=3'
+
+    def test_a_close_after_an_unsupported_request_adds_the_note(self):
+        calls = self.upload_stages(self.UNSUPPORTED + ['[cmd] response complete cmd=0x94'], ended=False)
+        self.assertEqual((calls[-1].args, calls[-1].kwargs), (('waiting_console',), {'hint': 'upload_no_files_unsupported'}))
+        self.assertIn(self.UNSUPPORTED[1], [c.args[0] for c in self.log.call_args_list])
+
+    def test_a_registry_key_without_a_value_adds_the_note(self):
+        calls = self.upload_stages(['[data] connection from console', self.NO_VALUE, '[cmd] response complete cmd=0x94'],
+                                   ended=False)
+        self.assertEqual(calls[-1].kwargs, {'hint': 'upload_no_files_unsupported'})
+        self.assertIn(self.NO_VALUE, [c.args[0] for c in self.log.call_args_list])
+
+    def test_the_note_goes_once_a_file_starts(self):
+        # the PS5 went on after the request: a close while the first file is still on its way says nothing about it
+        calls = self.upload_stages([self.NO_VALUE, '[data] GFP5 id=1 type=2 path=save0 size=8', 'response complete cmd=0x94'],
+                                   ended=False)
+        self.assertEqual(calls[-1].kwargs, {'hint': 'upload_no_files_yet'})
+
+    def test_the_note_is_only_for_the_close_after_the_request(self):
+        # the PS5 tried again and stopped once more without asking: the hint of pull request #32 alone
+        lines = self.UNSUPPORTED + ['[cmd] response complete cmd=0x94', '[tcp] connection from console',
+                                    '[cmd] response complete cmd=0x94']
+        calls = self.upload_stages(lines, ended=False)
+        hints = [c.kwargs['hint'] for c in calls if c.args == ('waiting_console',) and 'hint' in c.kwargs]
+        self.assertEqual(hints, ['upload_no_files_unsupported', 'upload_no_files_yet'])
+
     def test_the_wait_after_a_late_first_file_runs_out(self):
         gate = threading.Event()
 
@@ -239,3 +273,47 @@ class LocalIPv6Tests(unittest.TestCase):
             self.assertIsNone(failure.exception.adapter)
         for line in ('[cmd] session ended: timed out', '[network] invalid', '[network] {}'):
             self.assertIsNone(app.upload_network_hint(line))
+
+
+class UnansweredRequestLineTests(unittest.TestCase):
+    """dt_source's [compat] line for a request it has no answer for (pull request #40, GitHub issue #43): the command, the
+    PS5's running number for the request (sub) and the size, never the payload or the PS5 user's ID. The answers stay
+    as they were."""
+    USER = 0x1234abcd                   # a made-up PS5 user ID, which no [compat] line may show
+
+    def serve(self, run, records):
+        """Run serve_command or serve_data over a handshake and these decrypted records, keeping what they send back."""
+        records, sent, out = list(records), [], io.StringIO()
+        keep = lambda sock, key, nonce, sequence, data: sent.append(data)
+        with patch.object(dt_source, 'recv_exact', return_value=bytes(64)), \
+                patch.object(dt_source, 'derive_session', return_value=(b'k', b'k', b'n', b'n')), \
+                patch.object(dt_source, 'recv_record', side_effect=lambda *args: records.pop(0)), \
+                patch.object(dt_source, 'send_record', side_effect=keep), \
+                patch.object(dt_source, 'send_command_record', side_effect=keep), redirect_stdout(out):
+            run(Mock(), 'oracle', 0)
+        self.assertEqual(records, [])
+        return sent, out.getvalue().splitlines()
+
+    def test_unknown_control_request(self):
+        # result 2 with no body, then the source ends the control connection, as before
+        sent, lines = self.serve(dt_source.serve_command, [b'', struct.pack('<BBHIQ', 0xc0, 8, 0x140, 0, 0)])
+        self.assertEqual(sent, [struct.pack('<BBHIQ', 0xc0, 8, 0x140, 2, 0)])
+        self.assertIn('[compat] unsupported control request cmd=0xc0 sub=8 size=0', lines)
+
+    def test_unknown_data_request(self):
+        # no answer, and the data connection ends, as before
+        sent, lines = self.serve(dt_source.serve_data, [b'', struct.pack('<BBHIQ', 0xc1, 9, 0x140, 0, 0)])
+        self.assertEqual(sent, [])
+        self.assertIn('[compat] unsupported data request cmd=0xc1 sub=9 size=0', lines)
+
+    def test_registry_key_without_a_value(self):
+        # issue #43: a Japanese PS5 asked for user registry key 0x8c0 (type 1, 3 bytes) before the send-back failed; it gets
+        # three zero bytes, as before
+        body = struct.pack('<IIIIQ', self.USER, 0x8c0, 1, 0, 3)
+        sent, lines = self.serve(dt_source.serve_data, [b'', struct.pack('<BBHIQ', 0xb5, 30, 0x140, 0, len(body)), body,
+                                                        struct.pack('<BBHIQ', 0xb3, 31, 0x140, 0, 0)])
+        self.assertEqual(sent[:3], [struct.pack('<BBHIQ', 0xb5, 30, 0x140, 0, 0),
+                                    struct.pack('<I', 0x35525547) + body[:12] + body[16:], bytes(3)])
+        self.assertIn('[compat] no registry value cmd=0xb5 sub=30 key=0x8c0 type=1 size=3', lines)
+        compat = [line for line in lines if line.startswith('[compat]')]
+        self.assertFalse([line for line in compat if '%x' % self.USER in line.lower()])

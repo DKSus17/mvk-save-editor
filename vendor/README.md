@@ -25,5 +25,12 @@ Changes made for Save Garage:
 - `dt_backend.py` (pull request #33): `download()` takes an optional `reuse_save` hook, which the download worker passes
   only when reusing an earlier download is asked for. For each save entry it may name a verified earlier download of
   it, whose files are used instead of the console's; otherwise the console supplies the files.
+- `dt_source.py` (pull request #40, GitHub issue #43): a request the source has no answer for gets a `[compat]` line,
+  which the app lists in a send-back's details: its command, `sub` (the PS5's running number for its requests, which
+  each answer repeats) and size, without the payload or the PS5 user's ID. That is a control request it doesn't
+  support (answered with result 2, after which the source ends the control connection), a request on the data
+  connection it doesn't know (the connection ends), and a `0xB5` user registry request for a value it doesn't have
+  (it only knows the login ID, key `0x101`), with the key and type as well (answered with zeros). The answers are the
+  same as before.
 - Modules this app doesn't use (`dt_export_zip.py`, `dt_ftp_server.py`, `dt_save_editor.py`) and the `local_worker`
   and `ncdt_oracle` folders for jailbroken consoles are not included.

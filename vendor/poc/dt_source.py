@@ -362,7 +362,7 @@ def send_save_chunks(sock, key, nonce, sequence, file_type, file_id):
     return sequence + 1
 
 
-def user_registry_value(body):
+def user_registry_value(body, sub):
     user_id, key, value_type, _, size = struct.unpack("<IIIIQ", body)
     value = b""
     if key == 0x101 and value_type == 1:
@@ -372,6 +372,8 @@ def user_registry_value(body):
             value = row[0].encode() + b"\0"
     if not value:
         print(f"[data] no registry value for user={user_id:#x} key={key:#x} type={value_type}", flush=True)
+        # the same request for the app's details, which people paste into bug reports: never the PS5 user's ID
+        print(f"[compat] no registry value cmd=0xb5 sub={sub} key={key:#x} type={value_type} size={size}", flush=True)
     return value[:size].ljust(size, b"\0")
 
 
@@ -513,6 +515,7 @@ def serve_command(sock, oracle_host, oracle_port, prepare_ipv6=None, address_att
         else:
             response_body = b""
             result = 2
+            print(f"[compat] unsupported control request cmd={cmd:#04x} sub={sub} size={size}", flush=True)
         response = struct.pack("<BBHIQ", cmd, sub, version, result, len(response_body))
         print(f"[cmd] response cmd={cmd:#x} result={result} body={len(response_body)} seq={send_sequence}", flush=True)
         send_command_record(sock, send_key, send_nonce, send_sequence, response)
@@ -625,7 +628,7 @@ def serve_data(client, oracle_host, oracle_port):
             send_record(client, send_key, send_nonce, send_sequence, value)
             send_sequence += 1
         elif cmd == 0xB5:
-            value = user_registry_value(body)
+            value = user_registry_value(body, sub)
             response = struct.pack("<BBHIQ", cmd, sub, version, 0, 0)
             send_record(client, send_key, send_nonce, send_sequence, response)
             send_sequence += 1
@@ -641,6 +644,7 @@ def serve_data(client, oracle_host, oracle_port):
             if cmd == 0xB3:
                 break
         else:
+            print(f"[compat] unsupported data request cmd={cmd:#04x} sub={sub} size={size}", flush=True)
             break
 
 

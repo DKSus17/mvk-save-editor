@@ -427,7 +427,13 @@ for the rest at the stage `waiting_receipts` (part of "Sending your save" in the
 ends with `upload_incomplete`, naming them. A new connection from the PS5 starts the count again, unless every file and
 the PS5's finish notification are in already; then nothing more is waited for. A close before any file arrived keeps
 the job waiting at `waiting_console` with `job.hint` `upload_no_files_yet` (unless a network hint above is showing); the
-next connection from the PS5, or a file arriving after all, clears it.
+next connection from the PS5, or a file arriving after all, clears it. When the PS5 made a request before that close
+that the transfer code had no answer for, and no file had started since (pull request #40, GitHub issue #43), the hint
+is `upload_no_files_unsupported` instead, which the page shows as the same message with a note under it. Such a
+request is a control or data request the transfer code doesn't support, or a user registry key it has no value for
+(`0xB5`, answered with zeros). `job.log` has the transfer code's `[compat]` line for each: the command, `sub` (the
+PS5's running number for its requests) and the size, for `0xB5` the key and type too, never a payload or the PS5
+user's ID.
 
 `/api/upload` takes `{"to": "<user ID>"}` (one of `state.users`) to send the session's saves to another account on the same
 PS5. Every file of the save is re-signed for that account's PSN account ID (from the PS5's transfer data) with

@@ -648,6 +648,35 @@ input.ip { width: 11.5rem; font-weight: 600; direction: ltr; }
   border-radius: var(--sg-radius-sm); background: var(--sg-surface-sunken); }
 .ga-spots li.is-new { background: rgb(255 196 92 / .08); box-shadow: inset 2px 0 0 var(--sg-sun-gold); }
 [dir="rtl"] .ga-spots li.is-new { box-shadow: inset -2px 0 0 var(--sg-sun-gold); }
+/* the spot picked for the next car ("Add a car here"), a parked car's plate, and a model's "parked here" link (pull
+   request #41): the plate in the game's capitals and a fixed-width face, its error under it */
+.ga-spots li { scroll-margin-block: 6rem; }
+.ga-spots li.is-target { background: rgb(70 222 214 / .08); box-shadow: inset 2px 0 0 var(--sg-lagoon); }
+[dir="rtl"] .ga-spots li.is-target { box-shadow: inset -2px 0 0 var(--sg-lagoon); }
+.ga-spots li:focus { outline: 2px solid var(--sg-focus); outline-offset: 1px; }
+.ga-spots li.is-free .ga-car { flex-wrap: wrap; justify-content: space-between; row-gap: .3rem; }
+.ga-car .ga-here { flex: none; min-height: 1.9rem; padding-inline: .6rem .75rem; gap: .35rem; }
+.ga-plate { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; }
+.ga-plate label { display: inline-flex; align-items: center; gap: .45rem; color: var(--sg-text-2); font-size: var(--sg-text-label); }
+.ga-plate input, .ga-pplate input { width: 7.25rem; max-width: 100%; min-height: var(--sg-control-h-sm); padding: 0 .6rem; border-radius: var(--sg-radius-sm);
+  border: 1px solid var(--sg-input-border); background: var(--sg-input-bg); color: var(--sg-text-1); font: 600 var(--sg-text-small)/1.2 var(--sg-font-mono);
+  letter-spacing: .06em; text-transform: uppercase; transition: border-color var(--sg-dur-fast) var(--sg-ease-out), box-shadow var(--sg-dur-base) var(--sg-ease-out); }
+.ga-plate input::placeholder, .ga-pplate input::placeholder { color: var(--sg-text-3); }
+@media (hover: hover) and (pointer: fine) { .ga-plate input:hover, .ga-pplate input:hover { border-color: var(--sg-input-border-hover); } }
+.ga-plate input:focus-visible, .ga-pplate input:focus-visible { outline: none; border-color: var(--sg-input-border-focus); box-shadow: 0 0 0 3px rgb(255 104 155 / .3); }
+.ga-plate input[aria-invalid="true"], .ga-pplate input[aria-invalid="true"] { border-color: var(--sg-input-border-invalid); }
+.ga-plate-err { grid-column: 2; color: var(--sg-sign-red-text); font-size: var(--sg-text-label); }
+.ga-picks .ga-plate-err { grid-column: 1 / -1; }
+.ga-ed .ga-plate-err { flex-basis: 100%; }
+.ga-target { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; margin-bottom: var(--sg-space-4); }
+.ga-target .ga-where-to { font-weight: 600; }
+.ga-target .btn { margin-inline-start: auto; }
+.ga-where { display: inline-flex; align-items: center; gap: .3rem; min-height: 1.6rem; padding: .1rem .6rem; border-radius: var(--sg-radius-pill);
+  border: 1px solid rgb(70 222 214 / .4); background: none; color: var(--sg-lagoon); font: 600 .75rem/1.15 var(--sg-font-text); cursor: pointer; }
+.ga-where .ga-pn { font-weight: 600; }
+.ga-where .icon { width: .85rem; height: .85rem; flex: none; }
+@media (hover: hover) and (pointer: fine) { .ga-where:hover { background: rgb(70 222 214 / .1); } }
+.ga-where:focus-visible { outline: 2px solid var(--sg-focus); outline-offset: 2px; }
 .ga-n { color: var(--sg-text-3); font-size: var(--sg-text-label); font-weight: 600; white-space: nowrap; }
 .ga-car { display: flex; align-items: center; gap: .5rem; min-width: 0; font-size: var(--sg-text-small); }
 .ga-cartxt { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .45rem; min-width: 0; }

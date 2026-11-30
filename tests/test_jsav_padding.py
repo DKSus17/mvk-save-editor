@@ -58,31 +58,31 @@ class JsavPaddingTest(unittest.TestCase):
                 self.assertEqual(money.repad(body[:end] + bytes(40)), body)   # what a minimum length left
 
 
+def money_save(at):
+    """A story save with money (test_platforms.money_jsav) whose JSON ends at bytes past a 16-byte boundary, with
+    nothing after it."""
+    import test_platforms
+    import test_xboxsave as T
+    base = test_platforms.money_jsav()
+    ents, secs, _, _, _ = money._load(base)
+    n_code = struct.unpack_from('<I', base, 8)[0]
+    parts = [(e[0], s) for e, s in zip(ents, secs)]
+    for extra in range(16):
+        filler = T.section(T.CODE, 0x3000010e, {'$0x00000001': 'x' * extra})
+        b = T.jsav_like(parts[:n_code] + [(0x3000010e, filler)], parts[n_code:])
+        end = len(b.rstrip(b'\0'))
+        if end % 16 == at:
+            return b[:end]
+
+
 class FileOnThisComputerTest(unittest.TestCase):
     """A save edited as a file on this computer (pull request #34) is written by job_patch, which cuts what a minimum
     length left after the JSON: it must still end the way the game ends a save."""
 
-    @staticmethod
-    def money_save(at):
-        """A story save with money (test_platforms.money_jsav) whose JSON ends at bytes past a 16-byte boundary, with
-        nothing after it."""
-        import test_platforms
-        import test_xboxsave as T
-        base = test_platforms.money_jsav()
-        ents, secs, _, _, _ = money._load(base)
-        n_code = struct.unpack_from('<I', base, 8)[0]
-        parts = [(e[0], s) for e, s in zip(ents, secs)]
-        for extra in range(16):
-            filler = T.section(T.CODE, 0x3000010e, {'$0x00000001': 'x' * extra})
-            b = T.jsav_like(parts[:n_code] + [(0x3000010e, filler)], parts[n_code:])
-            end = len(b.rstrip(b'\0'))
-            if end % 16 == at:
-                return b[:end]
-
     def test_a_dollar_edit_keeps_the_game_padding(self):
         import app
         for at in range(16):
-            data = self.money_save(at)
+            data = money_save(at)
             end = len(data)
             cash = next(i for i in money.scan(data)['items'] if i['kind'] == 'cash')
             edit = {'money': [{'inv': cash['inv'], 'idx': cash['idx'], 'kind': 'cash', 'value': cash['value'],

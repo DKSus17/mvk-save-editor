@@ -359,7 +359,10 @@
     const s = slotOf(S.slot);
     const msg = {pair: 'PS5 paired. Next: download your save.', download: 'Save downloaded. Pick what to change.',
                  patch: 'Edits saved. Send the save back when you’re done.',
-                 restore: 'Originals are back in place. Send them to the PS5 to undo your edits.', upload: 'Save sent to the PS5.'}[job.kind];
+                 restore: job.slotFile ? 'This save’s original is back in place. Send the save back to the PS5 to undo its edits.'
+                   : 'Originals are back in place. Send them to the PS5 to undo your edits.', upload: 'Save sent to the PS5.'}[job.kind];
+    // the drafts of the saves put back go once more: a poll while the job ran seeded them from the edits saved until then
+    if (job.kind === 'restore') dropDrafts(job.slotFile ? [job.slotFile] : (S.state?.slots || []).map(x => x.file));
     if (job.kind === 'patch' && S.state?.localEdit) passed('Edits saved', 'Edits saved on this computer');
     else if (job.kind === 'recover') S.mainKey = '';
     else if (job.kind === 'patch') passed('Edits saved', 'Ready to send back to your PS5');
@@ -1411,6 +1414,11 @@
     for (const c of a.ammo || []) d.ammo[`${c.inv}:${c.idx}`] = c;
     for (const c of a.stats || []) d.stats[`${c.group}:${c.row}`] = c;
     S.drafts[s.file] = d;
+  }
+
+  // a save's drafts and its picks on the Completion tab, gone: the next state seeds the draft again from what is saved
+  function dropDrafts(files) {
+    for (const f of files) { delete S.drafts[f]; delete S.stuntSel[f]; delete S.stuntKeys[f]; delete S.preview[f]; }
   }
 
   const rawKey = (sec, path) => sec + ':' + JSON.stringify(path);
@@ -4370,7 +4378,8 @@
       const none = !d.money.length && !d.ammo.length && !d.stats.length && !Object.keys(d.world).length && !d.raw.length && !compCount(d.completion, s.file) && !gunCount(d.guns) && !d.items?.add?.length && !d.garage;
       if (none && !s.modified) return;
       if (none) {
-        if (confirm(T('You removed every edit for this save. Put its original back instead?'))) act('/api/restore', {selectionId: S.state.selectionId}, () => { S.drafts = {}; });
+        // this save's original only: the other saves keep their edits, saved or not
+        if (confirm(T('You removed every edit for this save. Put its original back instead?'))) act('/api/restore', {selectionId: S.state.selectionId, slot: s.file}, () => dropDrafts([s.file]));
         return;
       }
       if (mustSignIn(S.state)) { goSignIn('edit'); return; }   // the drafts stay here while signing in

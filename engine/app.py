@@ -1881,13 +1881,17 @@ def job_recover(name, selection_id, data):
     stage('ready_to_upload')
 
 
-def job_restore():
-    """Put the original saves back into the transfer library (then send as usual to restore)."""
-    sess = Path(STATE['session']); stage('importing')
+def job_restore(slot_file=None):
+    """Put the original saves back into the transfer library (then send as usual to restore). slot_file: only that
+    save's original, and only its edits forgotten; the other saves keep theirs (job.slotFile names it)."""
+    sess = Path(STATE['session']); stage('importing', slotFile=slot_file)
     owner, title, entry = STATE['user']['id'], STATE['title'], STATE['entryId']
     if not backup_ready(sess, owner, title, entry, originals_only=True):
         raise Fail('incomplete_backup')
-    for s in STATE['slots']:
+    targets = [s for s in STATE['slots'] if slot_file is None or s['file'] == slot_file]
+    if not targets:
+        raise Fail('bad_slot')
+    for s in targets:
         if s['modified']:
             run_tool(['poc.dt_local_saves', 'import', str(sess / 'lib'), str(STATE['entryId']), s['file'], str(sess / 'orig' / s['file'])])
             for suffix in SAVED_EDITS:
@@ -1904,6 +1908,8 @@ def job_restore():
             with LOCK:
                 s['modified'] = False; s['changes'] = []; s['applied'] = None
     for original in transfer_files(sess / 'orig'):
+        if slot_file is not None and original.name != slot_file:
+            continue                            # one save put back: the other files stay as they are
         live = sess / 'lib/Saves' / owner / title / original.name
         if not live.is_file() or not filecmp.cmp(live, original, shallow=False):
             run_tool(['poc.dt_local_saves', 'import', str(sess / 'lib'), str(entry), original.name, str(original)])
@@ -3018,8 +3024,8 @@ class H(BaseHTTPRequestHandler):
                         (Path(STATE['session']) / 'edited' / sl['inner']).unlink(missing_ok=True)
                         sl.update(modified=False, applied=None, changes=[])
                     return self._send(200, public_state())
-            elif path == '/api/patch' and body.get('selectionId') and body['selectionId'] != STATE.get('selectionId'):
-                raise Fail('selection_changed')
+            elif path in ('/api/patch', '/api/restore') and body.get('selectionId') and body['selectionId'] != STATE.get('selectionId'):
+                raise Fail('selection_changed')         # a page that shows another download (a save's file names repeat)
             if path == '/api/discover':
                 cons = discover()
                 return self._send(200, {'consoles': cons})
@@ -3137,8 +3143,11 @@ class H(BaseHTTPRequestHandler):
                     except money.SaveError as e:
                         results[t] = {'error': str(e) or 'copy_failed'}
                 return self._send(200, {'results': results})
-            if path == '/api/restore':
-                return self._send(200, {'job': start_job('restore', job_restore)})
+            if path == '/api/restore':                 # every save's original, or with {"slot": ...} that save's only
+                slot_file = body.get('slot')
+                if slot_file is not None and not (isinstance(slot_file, str) and slot_by_file(slot_file)):
+                    raise Fail('bad_slot')
+                return self._send(200, {'job': start_job('restore', lambda: job_restore(slot_file))})
             if path == '/api/upload':
                 to = body.get('to') if isinstance(body, dict) else None
                 if to is not None:              # another account on this PS5: the copy itself is the change

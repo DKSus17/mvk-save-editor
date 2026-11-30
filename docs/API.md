@@ -215,8 +215,10 @@ What the Garage section shows and offers for this save: `garage.read()` (see [Ga
 below) with the save's `sizeLimit` (the Autosave's 2,080,000 bytes, `null` for a manual save). Read once per save. It
 is about 120 KB, most of it the model catalogue and the 39 properties, which are the same for every save apart from
 `owned`. Each of the save's `vehicles` also has `key` (its record id, `null` without a record), `plate` (the plate the
-save holds for a car parked in a garage spot, else `null`), `plateEdit` (whether `plates` below can change it) and
-`plateWhy` (why not: `no_record`, `not_parked`, `shared`, `layout`, `street_record` or `no_plate`).
+save holds for a car parked in a garage spot, its 8 positions with the blanks at the end left off, such as `EN4  76T`
+or `AB   C`; else `null`), `plateEdit` (whether `plates` below can change it) and `plateWhy` (why not: `no_record`,
+`not_parked`, `shared`, `layout`, `street_record` or `no_plate`). `plates` says how a plate is laid out: `length` 8,
+`half` 3, `gap` 2 (the positions under the state emblem), `chars` (A-Z and 0-9) and `donor` (`SAV  GAR`).
 
 ## GET /api/stats?file=…
 
@@ -777,10 +779,10 @@ Experimental: nothing here has been loaded on a PS5 yet.
     {"model": "9d0450ca", "record": "none"},            // a Maverick: never seen in a game-written garage
     {"model": "2bd3b846", "edition": true},             // the Vintage Vice City '55 Stanier, as the game writes it before delivery
     {"model": "0bba2261", "edition": true, "record": "donor"},  // the GTA+ Elegy, delivered (its garage comes with it)
-    {"model": "16186345", "spot": "3ce76600:0", "record": "donor", "plate": "LUCIA 1"}   // a Chavos XS with that plate
+    {"model": "16186345", "spot": "3ce76600:0", "record": "donor", "plate": "LUC IA1"}   // a Chavos XS with the plate LUC  IA1
   ],
   "properties": {"give": ["3ce76600", "1d285cdb"], "ledger": true},
-  "plates": [{"key": "958e300a", "from": "EN4  76T", "to": "JASON 2"}],  // a parked car's plate, by its record id
+  "plates": [{"key": "958e300a", "from": "EN4  76T", "to": "JAS ON2"}],  // a parked car's plate, by its record id: JAS  ON2
   "experimental": false,                                // true to give safehouses, impound lots and the like, or park in a safehouse's parking
   "autosave": true                                      // optional: this file is the Autosave, so keep it within the size limit
 }
@@ -796,24 +798,33 @@ model is offered, as the owner chose; the tag and the catalogue's `reason` say w
 
 **Records.** `record` is `"donor"`, `"none"` or `"auto"` (the default). A donor is one vehicle record of the same model
 that some save holds (53 models: 32 from the owner's saves, 13 from the 100% save, 8 from the mega save), kept in the
-garage form the game writes when it parks a car: the header and the parts word stream as they were, one plate TLV with
-the plate `SGARAGE `, and its CRC-32. It is written to the Vehicles section under a new id, which becomes the row's
+garage form the game writes when it parks a car: the header and the parts word stream as they were, one plate TLV
+(the template's `SGARAGE `, which is never written: the car gets the add's `plate` or Save Garage's own `SAV  GAR`), and
+its CRC-32 worked out again. It is written to the Vehicles section under a new id, which becomes the row's
 SaveKey. `"none"` writes SaveKey 0, as the game does for an edition car it hasn't delivered yet; the game makes the
 record when the car first spawns. `"auto"` uses the donor unless it still carries upgrade words (17 donors: game-written
 nitrous or upgrade words in the stream, listed in `upgrades`), and for an edition car means `"none"`. `"donor"` for a
 model without one is refused (`no_donor`).
 
 **Plates** (built on NexusRisen's pull request #38 and HelloMoon-1's pull request #41). A plate is the record's tag-7
-TLV: 8 bytes of `A-Z`, `0-9` and spaces, left-aligned and padded with spaces, as in every game-written record. A plate
-written here is 1 to 8 of `A-Z` and `0-9`, with spaces only inside (`bad_plate` otherwise, and for the game's
-placeholder `BOB  RU`). An add with a record may name its `plate` instead of the donor's `SGARAGE` (an add without a
-record has none: `bad_request`). `plates` changes the plate of a car the save has, named by its record id (`key`) with
+TLV, 8 bytes, which the game draws one position each; on a Leonida plate the state emblem covers positions 4 and 5. So
+the game writes its plates as 3 characters, 2 blanks, 3 characters: `EN4  76T`, its vanity-style `ZR0  FKS`, its
+placeholder `BOB  RU ` (40 of the 47 record/plate pairs in the owner's game-written saves; the other 7 are story and
+special plates). A plate written here is laid out the same way: up to 3 of `A-Z` and `0-9` left of the emblem and up
+to 3 right of it, a half shorter than 3 from its first position with spaces at its end, as the placeholder's `RU` is:
+`"NZT EST"` (or `"NZT  EST"`, as `read()` shows it, or `"NZTEST"`: without a space the first 3 go left) is `NZT  EST`,
+`"AB CDE"` is `AB   CDE`, `"ABC DE"` is `ABC  DE `, `"ABC"` is `ABC     `. Refused: `plate_characters` (anything but
+`A-Z`, `0-9` and the spaces between the halves, lower case too), `plate_too_long` (more than 3 on a side, or more than
+6 without a space, such as 1.37.0's earlier `NZTEST1`), `bad_plate` (nothing left of the emblem, a space at the start
+or the end, a third group, the game's placeholder `BOB  RU`, or not text). An add with a record may name its `plate`;
+without one it gets Save Garage's own `SAV  GAR` (an add without a record has none: `bad_request`). The log's `plate`,
+`to` and `from` are plates as `read()` shows them. `plates` changes the plate of a car the save has, named by its record id (`key`) with
 the plate `read()` gave (`from`): only the 8 plate bytes and the record's CRC-32 change. Only a car parked in a garage
 spot whose record is in the garage form (the plate TLV alone) and holds a real plate is changed (`read_only`
 otherwise): such a record keeps the car's plate from save to save, while a street record swaps it for the placeholder
 `BOB  RU` from one save to the next, and a car parked while its street record held the placeholder keeps it. Edition,
 personal and impounded cars and the story cars of a safehouse's parking are left alone. A key no car has, or another
-plate than `from`, is `stale_item`; a car whose plate is `to` already is skipped.
+plate than `from`, is `stale_item`; a car whose record holds the new plate already is skipped.
 
 **Spots.** A spot id is `"<property>:<n>"` for a property's garage (spot `n` from 0) or `"<property>:ambient:<n>"` for a
 story safehouse's parking, as `read()` lists them; `"<property>"` alone takes its first free spot. A `garage_0N` has N
@@ -859,7 +870,8 @@ has no `ITEM_MAX`): `item_limit`. At most 40 vehicles, as the phone lists (`vehi
 Autosave edit whose memory.dat would pass `savedit.AUTOSAVE_MAX` (`autosave_too_big`); with `"autosave": true` the
 engine checks the same limit itself.
 
-Refused, with nothing written: `bad_request`, `bad_plate`, `read_only` (a plate the save doesn't hold as above),
+Refused, with nothing written: `bad_request`, `bad_plate`, `plate_too_long`, `plate_characters` (a plate, as above),
+`read_only` (a plate the save doesn't hold as above),
 `stale_item` (a plate edit whose car or old plate isn't in the save), `unknown_model`, `unknown_property`, `experimental_only`,
 `not_supported_yet`, `no_edition_car`, `no_donor`, `no_free_spot`, `spot_taken`, `bad_spot`, `not_owned` (a spot of a
 property the save doesn't own or get), `garage_layout` (the inventory isn't shaped as the game writes it, or an owned

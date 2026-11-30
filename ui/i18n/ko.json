@@ -2296,11 +2296,17 @@
 "Add a car here": "여기에 차 추가",
 "Next car goes here": "다음 차는 여기로",
 "Next car goes to": "다음 차의 자리",
-"You can change the plate of a car parked in your garages: up to {0} letters, numbers and spaces.": "차고에 주차된 차의 번호판을 바꿀 수 있어요. 영문자, 숫자, 공백으로 {0}자까지예요.",
 "Edition cars keep theirs, and so do cars whose plate the save doesn’t hold.": "에디션 차량과 세이브에 번호판이 저장되지 않은 차는 그대로예요.",
-"A plate takes {0} to {1} letters, numbers and spaces.": "번호판은 영문자, 숫자, 공백으로 {0}~{1}자예요.",
-"Comes with a record of its look and parts from a save, with the plate SGARAGE or one you write.": "세이브에서 가져온 외관과 부품 기록과 함께 오고, 번호판은 SGARAGE이거나 직접 입력한 것이에요.",
 "Plate changes stay with this save.": "번호판 변경은 이 세이브에만 남아요.",
-"You can change the plate of a car parked in your garages: up to {0} letters, numbers and spaces. Edition cars keep theirs, and so do cars whose plate the save doesn’t hold.": "차고에 주차된 차의 번호판을 바꿀 수 있어요. 영문자, 숫자, 공백으로 {0}자까지예요. 에디션 차량과 세이브에 번호판이 저장되지 않은 차는 그대로예요.",
-"Each edit goes to the same thing in the other save: the bank, an ammo type, a stat or a World setting. Anything a save doesn’t have is left out. Garage cars go to the first free spot of each save. Plate changes stay with this save.": "각 수정 사항은 다른 세이브의 같은 항목으로 들어가요: 은행, 탄약 종류, 통계 또는 월드 설정. 세이브에 없는 항목은 빠져요. 차고의 차는 각 세이브의 첫 번째 빈자리로 가요. 번호판 변경은 이 세이브에만 남아요."
+"Each edit goes to the same thing in the other save: the bank, an ammo type, a stat or a World setting. Anything a save doesn’t have is left out. Garage cars go to the first free spot of each save. Plate changes stay with this save.": "각 수정 사항은 다른 세이브의 같은 항목으로 들어가요: 은행, 탄약 종류, 통계 또는 월드 설정. 세이브에 없는 항목은 빠져요. 차고의 차는 각 세이브의 첫 번째 빈자리로 가요. 번호판 변경은 이 세이브에만 남아요.",
+"You can change the plate of a car parked in your garages.": "차고에 주차된 차의 번호판을 바꿀 수 있어요.",
+"Like the game’s own plates, it takes up to {0} letters or numbers on each side of the state emblem.": "게임 속 번호판처럼, 주 엠블럼 양쪽에 영문자나 숫자를 각각 {0}자까지 넣을 수 있어요.",
+"Left of the state emblem": "주 엠블럼 왼쪽",
+"Right of the state emblem": "주 엠블럼 오른쪽",
+"As the game shows it": "게임에서 보이는 모습",
+"A plate needs {0} to {1} letters or numbers left of the state emblem, and takes up to {2} right of it.": "번호판에는 주 엠블럼 왼쪽에 영문자나 숫자가 {0}~{1}자 있어야 하고, 오른쪽에는 {2}자까지 넣을 수 있어요.",
+"A plate takes up to {0} letters or numbers on each side of the state emblem.": "번호판에는 주 엠블럼 양쪽에 영문자나 숫자를 각각 {0}자까지 넣을 수 있어요.",
+"A plate takes only the letters A to Z and the numbers {0} to {1}.": "번호판에는 영문자 A부터 Z까지와 숫자 {0}부터 {1}까지만 쓸 수 있어요.",
+"Comes with a record of its look and parts from a save, with the plate SAV GAR or one you write.": "세이브에서 가져온 외관과 부품 기록과 함께 오고, 번호판은 SAV GAR이거나 직접 입력한 것이에요.",
+"You can change the plate of a car parked in your garages. Like the game’s own plates, it takes up to {0} letters or numbers on each side of the state emblem. Edition cars keep theirs, and so do cars whose plate the save doesn’t hold.": "차고에 주차된 차의 번호판을 바꿀 수 있어요. 게임 속 번호판처럼, 주 엠블럼 양쪽에 영문자나 숫자를 각각 {0}자까지 넣을 수 있어요. 에디션 차량과 세이브에 번호판이 저장되지 않은 차는 그대로예요."
 }

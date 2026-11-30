@@ -2299,11 +2299,17 @@
 "Add a car here": "在此添加车辆",
 "Next car goes here": "下一辆车停这里",
 "Next car goes to": "下一辆车的车位",
-"You can change the plate of a car parked in your garages: up to {0} letters, numbers and spaces.": "你可以更改停在你车库里的车辆的车牌：最多 {0} 个字母、数字和空格。",
 "Edition cars keep theirs, and so do cars whose plate the save doesn’t hold.": "版本车辆，以及存档中没有保存车牌的车辆，会保留原车牌。",
-"A plate takes {0} to {1} letters, numbers and spaces.": "车牌由 {0} 到 {1} 个字母、数字和空格组成。",
-"Comes with a record of its look and parts from a save, with the plate SGARAGE or one you write.": "带有取自某个存档的外观和部件记录，车牌为 SGARAGE 或你填写的车牌。",
 "Plate changes stay with this save.": "车牌更改只保留在此存档中。",
-"You can change the plate of a car parked in your garages: up to {0} letters, numbers and spaces. Edition cars keep theirs, and so do cars whose plate the save doesn’t hold.": "你可以更改停在你车库里的车辆的车牌：最多 {0} 个字母、数字和空格。版本车辆，以及存档中没有保存车牌的车辆，会保留原车牌。",
-"Each edit goes to the same thing in the other save: the bank, an ammo type, a stat or a World setting. Anything a save doesn’t have is left out. Garage cars go to the first free spot of each save. Plate changes stay with this save.": "每项修改都会写到另一个存档中的同一处：银行、某种弹药、某项统计或某项“世界”设置。存档中没有的内容会被略过。车库车辆会进入每个存档的第一个空车位。车牌更改只保留在此存档中。"
+"Each edit goes to the same thing in the other save: the bank, an ammo type, a stat or a World setting. Anything a save doesn’t have is left out. Garage cars go to the first free spot of each save. Plate changes stay with this save.": "每项修改都会写到另一个存档中的同一处：银行、某种弹药、某项统计或某项“世界”设置。存档中没有的内容会被略过。车库车辆会进入每个存档的第一个空车位。车牌更改只保留在此存档中。",
+"You can change the plate of a car parked in your garages.": "你可以更改停在你车库里的车辆的车牌。",
+"Like the game’s own plates, it takes up to {0} letters or numbers on each side of the state emblem.": "和游戏自己的车牌一样，州徽两侧各最多可放 {0} 个字母或数字。",
+"Left of the state emblem": "州徽左侧",
+"Right of the state emblem": "州徽右侧",
+"As the game shows it": "游戏中的显示效果",
+"A plate needs {0} to {1} letters or numbers left of the state emblem, and takes up to {2} right of it.": "车牌在州徽左侧需要 {0} 到 {1} 个字母或数字，右侧最多可放 {2} 个。",
+"A plate takes up to {0} letters or numbers on each side of the state emblem.": "车牌在州徽两侧各最多可放 {0} 个字母或数字。",
+"A plate takes only the letters A to Z and the numbers {0} to {1}.": "车牌只能使用字母 A 到 Z 和数字 {0} 到 {1}。",
+"Comes with a record of its look and parts from a save, with the plate SAV GAR or one you write.": "带有取自某个存档的外观和部件记录，车牌为 SAV GAR 或你填写的车牌。",
+"You can change the plate of a car parked in your garages. Like the game’s own plates, it takes up to {0} letters or numbers on each side of the state emblem. Edition cars keep theirs, and so do cars whose plate the save doesn’t hold.": "你可以更改停在你车库里的车辆的车牌。和游戏自己的车牌一样，州徽两侧各最多可放 {0} 个字母或数字。版本车辆，以及存档中没有保存车牌的车辆，会保留原车牌。"
 }

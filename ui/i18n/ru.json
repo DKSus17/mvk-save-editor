@@ -2296,11 +2296,17 @@
 "Add a car here": "Добавить сюда машину",
 "Next car goes here": "Следующая машина встанет сюда",
 "Next car goes to": "Место для следующей машины",
-"You can change the plate of a car parked in your garages: up to {0} letters, numbers and spaces.": "Можно поменять номер машины, которая стоит в твоих гаражах: до {0} латинских букв, цифр и пробелов.",
 "Edition cars keep theirs, and so do cars whose plate the save doesn’t hold.": "Машины из изданий сохраняют свой номер, как и машины, номер которых в сохранении не записан.",
-"A plate takes {0} to {1} letters, numbers and spaces.": "В номере от {0} до {1} латинских букв, цифр и пробелов.",
-"Comes with a record of its look and parts from a save, with the plate SGARAGE or one you write.": "Приходит с записью внешнего вида и деталей из сохранения и с номером SGARAGE или тем, который ты впишешь.",
 "Plate changes stay with this save.": "Изменения номеров остаются в этом сохранении.",
-"You can change the plate of a car parked in your garages: up to {0} letters, numbers and spaces. Edition cars keep theirs, and so do cars whose plate the save doesn’t hold.": "Можно поменять номер машины, которая стоит в твоих гаражах: до {0} латинских букв, цифр и пробелов. Машины из изданий сохраняют свой номер, как и машины, номер которых в сохранении не записан.",
-"Each edit goes to the same thing in the other save: the bank, an ammo type, a stat or a World setting. Anything a save doesn’t have is left out. Garage cars go to the first free spot of each save. Plate changes stay with this save.": "Каждое изменение попадает в то же самое место в другом сохранении: банк, тип боеприпасов, статистику или настройку «Мира». То, чего в сохранении нет, пропускается. Машины из гаража встают на первое свободное место в каждом сохранении. Изменения номеров остаются в этом сохранении."
+"Each edit goes to the same thing in the other save: the bank, an ammo type, a stat or a World setting. Anything a save doesn’t have is left out. Garage cars go to the first free spot of each save. Plate changes stay with this save.": "Каждое изменение попадает в то же самое место в другом сохранении: банк, тип боеприпасов, статистику или настройку «Мира». То, чего в сохранении нет, пропускается. Машины из гаража встают на первое свободное место в каждом сохранении. Изменения номеров остаются в этом сохранении.",
+"You can change the plate of a car parked in your garages.": "Можно поменять номер машины, которая стоит в твоих гаражах.",
+"Like the game’s own plates, it takes up to {0} letters or numbers on each side of the state emblem.": "Как и в номерах самой игры, в нём до {0} латинских букв или цифр с каждой стороны от эмблемы штата.",
+"Left of the state emblem": "Слева от эмблемы штата",
+"Right of the state emblem": "Справа от эмблемы штата",
+"As the game shows it": "Как его покажет игра",
+"A plate needs {0} to {1} letters or numbers left of the state emblem, and takes up to {2} right of it.": "В номере должно быть от {0} до {1} латинских букв или цифр слева от эмблемы штата, а справа — до {2}.",
+"A plate takes up to {0} letters or numbers on each side of the state emblem.": "В номере до {0} латинских букв или цифр с каждой стороны от эмблемы штата.",
+"A plate takes only the letters A to Z and the numbers {0} to {1}.": "В номере могут быть только латинские буквы от A до Z и цифры от {0} до {1}.",
+"Comes with a record of its look and parts from a save, with the plate SAV GAR or one you write.": "Приходит с записью внешнего вида и деталей из сохранения и с номером SAV GAR или тем, который ты впишешь.",
+"You can change the plate of a car parked in your garages. Like the game’s own plates, it takes up to {0} letters or numbers on each side of the state emblem. Edition cars keep theirs, and so do cars whose plate the save doesn’t hold.": "Можно поменять номер машины, которая стоит в твоих гаражах. Как и в номерах самой игры, в нём до {0} латинских букв или цифр с каждой стороны от эмблемы штата. Машины из изданий сохраняют свой номер, как и машины, номер которых в сохранении не записан."
 }

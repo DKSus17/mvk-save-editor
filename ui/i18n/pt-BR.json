@@ -2296,11 +2296,17 @@
 "Add a car here": "Adicionar um carro aqui",
 "Next car goes here": "O próximo carro vai aqui",
 "Next car goes to": "Vaga do próximo carro",
-"You can change the plate of a car parked in your garages: up to {0} letters, numbers and spaces.": "Você pode mudar a placa de um carro estacionado nas suas garagens: até {0} letras, números e espaços.",
 "Edition cars keep theirs, and so do cars whose plate the save doesn’t hold.": "Os carros de edição mantêm a sua, assim como os carros cuja placa o save não guarda.",
-"A plate takes {0} to {1} letters, numbers and spaces.": "Uma placa tem de {0} a {1} letras, números e espaços.",
-"Comes with a record of its look and parts from a save, with the plate SGARAGE or one you write.": "Vem com um registro da aparência e das peças tirado de um save, com a placa SGARAGE ou a que você escrever.",
 "Plate changes stay with this save.": "As mudanças de placa ficam neste save.",
-"You can change the plate of a car parked in your garages: up to {0} letters, numbers and spaces. Edition cars keep theirs, and so do cars whose plate the save doesn’t hold.": "Você pode mudar a placa de um carro estacionado nas suas garagens: até {0} letras, números e espaços. Os carros de edição mantêm a sua, assim como os carros cuja placa o save não guarda.",
-"Each edit goes to the same thing in the other save: the bank, an ammo type, a stat or a World setting. Anything a save doesn’t have is left out. Garage cars go to the first free spot of each save. Plate changes stay with this save.": "Cada alteração vai para a mesma coisa no outro save: o banco, um tipo de munição, uma estatística ou um ajuste de Mundo. O que um save não tem fica de fora. Os carros da garagem vão para a primeira vaga livre de cada save. As mudanças de placa ficam neste save."
+"Each edit goes to the same thing in the other save: the bank, an ammo type, a stat or a World setting. Anything a save doesn’t have is left out. Garage cars go to the first free spot of each save. Plate changes stay with this save.": "Cada alteração vai para a mesma coisa no outro save: o banco, um tipo de munição, uma estatística ou um ajuste de Mundo. O que um save não tem fica de fora. Os carros da garagem vão para a primeira vaga livre de cada save. As mudanças de placa ficam neste save.",
+"You can change the plate of a car parked in your garages.": "Você pode mudar a placa de um carro estacionado nas suas garagens.",
+"Like the game’s own plates, it takes up to {0} letters or numbers on each side of the state emblem.": "Como as placas do próprio jogo, ela leva até {0} letras ou números de cada lado do emblema do estado.",
+"Left of the state emblem": "À esquerda do emblema do estado",
+"Right of the state emblem": "À direita do emblema do estado",
+"As the game shows it": "Como o jogo a mostra",
+"A plate needs {0} to {1} letters or numbers left of the state emblem, and takes up to {2} right of it.": "Uma placa precisa de {0} a {1} letras ou números à esquerda do emblema do estado, e leva até {2} à direita.",
+"A plate takes up to {0} letters or numbers on each side of the state emblem.": "Uma placa leva até {0} letras ou números de cada lado do emblema do estado.",
+"A plate takes only the letters A to Z and the numbers {0} to {1}.": "Uma placa só leva as letras de A a Z e os números de {0} a {1}.",
+"Comes with a record of its look and parts from a save, with the plate SAV GAR or one you write.": "Vem com um registro da aparência e das peças tirado de um save, com a placa SAV GAR ou a que você escrever.",
+"You can change the plate of a car parked in your garages. Like the game’s own plates, it takes up to {0} letters or numbers on each side of the state emblem. Edition cars keep theirs, and so do cars whose plate the save doesn’t hold.": "Você pode mudar a placa de um carro estacionado nas suas garagens. Como as placas do próprio jogo, ela leva até {0} letras ou números de cada lado do emblema do estado. Os carros de edição mantêm a sua, assim como os carros cuja placa o save não guarda."
 }

@@ -2296,11 +2296,17 @@
 "Add a car here": "Ajouter une voiture ici",
 "Next car goes here": "La prochaine voiture va ici",
 "Next car goes to": "Place de la prochaine voiture",
-"You can change the plate of a car parked in your garages: up to {0} letters, numbers and spaces.": "Tu peux changer la plaque d’une voiture garée dans tes garages : jusqu’à {0} lettres, chiffres et espaces.",
 "Edition cars keep theirs, and so do cars whose plate the save doesn’t hold.": "Les voitures d’édition gardent la leur, tout comme les voitures dont la sauvegarde ne contient pas la plaque.",
-"A plate takes {0} to {1} letters, numbers and spaces.": "Une plaque compte de {0} à {1} lettres, chiffres et espaces.",
-"Comes with a record of its look and parts from a save, with the plate SGARAGE or one you write.": "Arrive avec une fiche de son apparence et de ses pièces tirée d’une sauvegarde, avec la plaque SGARAGE ou celle que tu écris.",
 "Plate changes stay with this save.": "Les changements de plaque restent dans cette sauvegarde.",
-"You can change the plate of a car parked in your garages: up to {0} letters, numbers and spaces. Edition cars keep theirs, and so do cars whose plate the save doesn’t hold.": "Tu peux changer la plaque d’une voiture garée dans tes garages : jusqu’à {0} lettres, chiffres et espaces. Les voitures d’édition gardent la leur, tout comme les voitures dont la sauvegarde ne contient pas la plaque.",
-"Each edit goes to the same thing in the other save: the bank, an ammo type, a stat or a World setting. Anything a save doesn’t have is left out. Garage cars go to the first free spot of each save. Plate changes stay with this save.": "Chaque modification va au même endroit dans l’autre sauvegarde : la banque, un type de munitions, une statistique ou un réglage du Monde. Ce qu’une sauvegarde n’a pas est laissé de côté. Les voitures du garage vont sur la première place libre de chaque sauvegarde. Les changements de plaque restent dans cette sauvegarde."
+"Each edit goes to the same thing in the other save: the bank, an ammo type, a stat or a World setting. Anything a save doesn’t have is left out. Garage cars go to the first free spot of each save. Plate changes stay with this save.": "Chaque modification va au même endroit dans l’autre sauvegarde : la banque, un type de munitions, une statistique ou un réglage du Monde. Ce qu’une sauvegarde n’a pas est laissé de côté. Les voitures du garage vont sur la première place libre de chaque sauvegarde. Les changements de plaque restent dans cette sauvegarde.",
+"You can change the plate of a car parked in your garages.": "Tu peux changer la plaque d’une voiture garée dans tes garages.",
+"Like the game’s own plates, it takes up to {0} letters or numbers on each side of the state emblem.": "Comme les plaques du jeu, elle prend jusqu’à {0} lettres ou chiffres de chaque côté de l’emblème de l’État.",
+"Left of the state emblem": "À gauche de l’emblème de l’État",
+"Right of the state emblem": "À droite de l’emblème de l’État",
+"As the game shows it": "Telle que le jeu l’affiche",
+"A plate needs {0} to {1} letters or numbers left of the state emblem, and takes up to {2} right of it.": "Une plaque a besoin de {0} à {1} lettres ou chiffres à gauche de l’emblème de l’État, et en prend jusqu’à {2} à droite.",
+"A plate takes up to {0} letters or numbers on each side of the state emblem.": "Une plaque prend jusqu’à {0} lettres ou chiffres de chaque côté de l’emblème de l’État.",
+"A plate takes only the letters A to Z and the numbers {0} to {1}.": "Une plaque ne prend que les lettres de A à Z et les chiffres de {0} à {1}.",
+"Comes with a record of its look and parts from a save, with the plate SAV GAR or one you write.": "Arrive avec une fiche de son apparence et de ses pièces tirée d’une sauvegarde, avec la plaque SAV GAR ou celle que tu écris.",
+"You can change the plate of a car parked in your garages. Like the game’s own plates, it takes up to {0} letters or numbers on each side of the state emblem. Edition cars keep theirs, and so do cars whose plate the save doesn’t hold.": "Tu peux changer la plaque d’une voiture garée dans tes garages. Comme les plaques du jeu, elle prend jusqu’à {0} lettres ou chiffres de chaque côté de l’emblème de l’État. Les voitures d’édition gardent la leur, tout comme les voitures dont la sauvegarde ne contient pas la plaque."
 }

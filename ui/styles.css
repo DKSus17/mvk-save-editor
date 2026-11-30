@@ -695,15 +695,36 @@ img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
 .ga-spots li:focus { outline: 2px solid var(--sg-focus); outline-offset: 1px; }
 .ga-spots li.is-free .ga-car { flex-wrap: wrap; justify-content: space-between; row-gap: .3rem; }
 .ga-car .ga-here { flex: none; min-height: 1.9rem; padding-inline: .6rem .75rem; gap: .35rem; }
-.ga-plate { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; }
-.ga-plate label { display: inline-flex; align-items: center; gap: .45rem; color: var(--sg-text-2); font-size: var(--sg-text-label); }
-.ga-plate input, .ga-pplate input { width: 7.25rem; max-width: 100%; min-height: var(--sg-control-h-sm); padding: 0 .6rem; border-radius: var(--sg-radius-sm);
-  border: 1px solid var(--sg-input-border); background: var(--sg-input-bg); color: var(--sg-text-1); font: 600 var(--sg-text-small)/1.2 var(--sg-font-mono);
-  letter-spacing: .06em; text-transform: uppercase; transition: border-color var(--sg-dur-fast) var(--sg-ease-out), box-shadow var(--sg-dur-base) var(--sg-ease-out); }
-.ga-plate input::placeholder, .ga-pplate input::placeholder { color: var(--sg-text-3); }
-@media (hover: hover) and (pointer: fine) { .ga-plate input:hover, .ga-pplate input:hover { border-color: var(--sg-input-border-hover); } }
-.ga-plate input:focus-visible, .ga-pplate input:focus-visible { outline: none; border-color: var(--sg-input-border-focus); box-shadow: 0 0 0 3px rgb(255 104 155 / .3); }
-.ga-plate input[aria-invalid="true"], .ga-pplate input[aria-invalid="true"] { border-color: var(--sg-input-border-invalid); }
+/* a plate in two halves either side of the state emblem, as the game lays its plates out (3, the emblem over the 4th
+   and 5th positions, 3), and beside them the plate as the game will show it: its 8 positions on a light plate, the
+   emblem's two over a character the game would hide. Plates read left to right in every language */
+.ga-plate { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .5rem; min-width: 0; }
+.ga-plate-lbl { color: var(--sg-text-2); font-size: var(--sg-text-label); }
+.ga-plate-row { display: contents; }
+.ga-plate-in { display: inline-flex; align-items: center; gap: .25rem; }
+.ga-plate-in label { display: inline-flex; }
+.ga-plate input { width: 3.3rem; min-height: var(--sg-control-h-sm); padding: 0 .45rem; border-radius: var(--sg-radius-sm);
+  border: 1px solid var(--sg-input-border); background: var(--sg-input-bg); color: var(--sg-text-1); font: 650 var(--sg-text-small)/1.2 var(--sg-font-mono);
+  letter-spacing: .14em; text-transform: uppercase; text-align: left; transition: border-color var(--sg-dur-fast) var(--sg-ease-out), box-shadow var(--sg-dur-base) var(--sg-ease-out); }
+.ga-plate input::placeholder { color: var(--sg-text-3); letter-spacing: .14em; }
+@media (hover: hover) and (pointer: fine) { .ga-plate input:hover { border-color: var(--sg-input-border-hover); } }
+.ga-plate input:focus-visible { outline: none; border-color: var(--sg-input-border-focus); box-shadow: 0 0 0 3px rgb(255 104 155 / .3); }
+.ga-plate input[aria-invalid="true"] { border-color: var(--sg-input-border-invalid); }
+/* the state emblem: between the halves, and over the plate's 4th and 5th positions */
+.ga-plate-gap, .ga-plate-pv .seal { border-radius: 50%; background: radial-gradient(circle at 38% 34%, #d7f3c6 0 14%, #6fbf8a 38%, #2c7a62 72%, #1d5546);
+  box-shadow: inset 0 0 0 1px rgb(12 40 33 / .55); }
+.ga-plate-gap { flex: none; width: .85rem; height: .85rem; }
+.ga-plate-pv { display: inline-flex; align-items: center; flex: none; height: 1.85rem; padding: 0 .4rem; border-radius: 5px;
+  background: linear-gradient(#fbf9f2, #e9e4d6); border: 1px solid #a8a190; box-shadow: inset 0 0 0 2px rgb(255 255 255 / .55), 0 1px 3px rgb(3 2 14 / .6);
+  color: #16212e; font: 700 .9375rem/1 var(--sg-font-mono); }
+.ga-plate-pv .c { display: inline-block; width: .72rem; height: 1.2rem; line-height: 1.2rem; text-align: center; }
+.ga-plate-pv .em { position: relative; display: inline-flex; }
+.ga-plate-pv .em .c { color: #6c6658; }
+.ga-plate-pv .seal { position: absolute; inset: .04rem .1rem; opacity: .92; }
+/* a car to add: Plate above, as the Spot and Record lists have it */
+.ga-pplate { display: grid; gap: .2rem; align-items: start; }
+.ga-pplate .ga-plate-lbl { line-height: 1.2; }
+.ga-pplate .ga-plate-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .5rem; }
 .ga-plate-err { grid-column: 2; color: var(--sg-sign-red-text); font-size: var(--sg-text-label); }
 .ga-picks .ga-plate-err { grid-column: 1 / -1; }
 .ga-ed .ga-plate-err { flex-basis: 100%; }

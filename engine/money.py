@@ -638,7 +638,13 @@ def patch(b, changes):
         """The rows of one money stat for the protagonist of inventory inv (stats owners 1 / 2 are inventories 0 / 1)."""
         return [si for si, (sid, o) in enumerate(zip(ids, chars)) if base is not None and sid == base and o == inv + 1]
 
-    for ch in changes:
+    def account(ch):
+        it = next((x for x in info['items'] if same_item(x, ch)), None)
+        return it is not None and it['kind'] in ACCOUNTS
+
+    # A cash (or other) change names its row by index, as the save was read. An account change finds its boxes itself
+    # and can take rows out (the bank's repair: _remove_foreign), which moves the rows after them, so it goes last.
+    for ch in sorted(changes, key=account):
         it = next((x for x in info['items'] if same_item(x, ch)), None)
         if not it or it['value'] != ch['value']:
             raise SaveError('stale_item')

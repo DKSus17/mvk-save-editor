@@ -344,7 +344,9 @@ so BuckMe's limit is the game's own again; with the same amount it changes nothi
 save's money stats in step: a bank edit the character's `moneyownednowbank` (checking) and `moneyownednow` (cash plus
 checking), a Family Savings edit `moneyownednowsavings`, and a cash edit the character's own `moneyownednowpocket`
 (never the other character's, even when both hold the same amount), moving their `moneyownednow` by as much. The stats
-are found by these names in the save's stats; a save that doesn't name them has them at 262, 274, 275 and 265. Errors
+are found by these names in the save's stats; a save that doesn't name them has them at 262, 274, 275 and 265. An
+`idx` is always the row as the save was downloaded: the ammo edits and the cash edits go in before the bank and Family
+Savings edits, since the BuckMe limit fix takes rows out of the inventory and the rows after them move. Errors
 come back as HTTP 409 `{"error": "<code>", "detail": "…"}`. `/api/pair`, `/api/download`, `/api/patch` and
 `/api/upload` go through GarlicSaves and are refused with `not_signed_in` until Save Garage is signed in.
 

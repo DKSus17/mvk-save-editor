@@ -3,8 +3,8 @@
 
 Works the same way as money.py: values are replaced in place inside a section's JSON text, so everything else
 stays byte-for-byte as the game wrote it, and every edit is checked against the value it replaces.
-All edits for a slot are applied together to the ORIGINAL decrypted file (money first, through money.patch),
-so applying the same set twice gives the same file.
+All edits for a slot are applied together to the ORIGINAL decrypted file (the ammo, then money through money.patch,
+then the stats: see _apply_core), so applying the same set twice gives the same file.
 
 Stats section layout (worked out from real saves, see research notes):
   $0x7a47cb05.$0x0635cbd9.<group> holds four parallel arrays per typed group:
@@ -409,25 +409,29 @@ def apply(b, edits):
 
 
 def _apply_core(b, edits):
-    log = []
+    """Ammo, money and stats, in that order. An ammo edit names its inventory row by index, as the save was read, and
+    money.patch can take rows out of an inventory (the bank's repair), which moves the rows after them: the ammo goes in
+    first. The log lists the money first, as before."""
+    alog, mlog, slog = [], [], []
+    if edits.get('ammo'):                       # quantities of rows the save has, changed in place
+        b, alog = _apply_section(b, money.SEC_INV, _apply_ammo, edits['ammo'])
     if edits.get('money'):
         try:
             b, mlog = money.patch(b, edits['money'])
         except money.SaveError as e:
             raise SaveError(str(e))
-        log += [dict(x, what='money' if x.get('what') == 'inventory' else x.get('what')) for x in mlog]
-    if not edits.get('ammo') and not edits.get('stats'):
-        return b, log
+        mlog = [dict(x, what='money' if x.get('what') == 'inventory' else x.get('what')) for x in mlog]
+    if edits.get('stats'):
+        b, slog = _apply_section(b, money.SEC_STAT, _apply_stats, edits['stats'])
+    return b, mlog + alog + slog
+
+
+def _apply_section(b, sec_hash, fn, changes):
+    """fn(section text, changes) -> (text, log) on one section of the file -> (bytes, log)."""
     ents, secs, gaps, head, tail = money._load(b)
     try:
-        if edits.get('ammo'):
-            i = money._sec(ents, money.SEC_INV)
-            secs[i], alog = _apply_ammo(secs[i], edits['ammo'])
-            log += alog
-        if edits.get('stats'):
-            i = money._sec(ents, money.SEC_STAT)
-            secs[i], slog = _apply_stats(secs[i], edits['stats'])
-            log += slog
+        i = money._sec(ents, sec_hash)
+        secs[i], log = fn(secs[i], changes)
         return money._rebuild(head, ents, secs, gaps, tail, len(b)), log
     except (KeyError, ValueError, IndexError, TypeError) as e:
         raise SaveError('bad_request') from e

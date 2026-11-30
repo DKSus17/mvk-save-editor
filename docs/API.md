@@ -302,8 +302,10 @@ known (`{"kind": "Item", "text": "…"}`), and `readOnly` or `min` and `max` mar
 the same limits the World tab keeps to: maximum health is read-only; health is 1 to 250; the criminal profile is -100
 to 0.25; the relationship stays within the story's caps and is read-only while the story has it locked or switched
 off, and those caps and flags are read-only themselves; the skill slots of a character's attributes go up to 99 and
-slot 24 to 100; an armour part's fArmour goes up to its fMaxArmour, and fMaxArmour up to 150. FogOfWar is read-only
-(the World tab reveals the map), and so is ScriptCharacterPhysique (the World tab sets the levels in it).
+slot 24 to 100, and its capacity bars (slots 0 to 3 and their copies 30 to 33, which the World tab sets with their stats
+rows) and running meters (slots 17 and 23) are read-only; an armour part's fArmour goes up to its fMaxArmour, and
+fMaxArmour up to 150. FogOfWar is read-only (the World tab reveals the map), and so is ScriptCharacterPhysique (the
+World tab sets the levels in it).
 
 ## POST endpoints
 

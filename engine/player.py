@@ -23,10 +23,10 @@ WHAT IT CHANGES (each value is replaced in place after its old token is checked;
 EVIDENCE FROM THE SAVES (15 game-written saves, 30 character states)
   * attributes has 37 ints in every save. Slots 9, 10, 13, 15, 19, 20 and 35 are 50 in every state and slot 14 is 40
     (60 once): no game-written state has more than 60 in any of them. Slot 24 is 50 or 100 (100 twice). Slots 17 and
-    23 rise and fall between saves like running meters, 0-3 are core values and 30-33 repeat them; those are never
-    changed here. The names come from other editors (GarlicSaves, from a NinjaSaves before/after): skills, and the
-    special ability meter for slot 24. GarlicSaves writes 99 to the skills and reports it tested in the game. The
-    game's own names for the slots aren't known.
+    23 rise and fall between saves like running meters, 0-3 are the capacity bars (growth.py) and 30-33 repeat them;
+    those are never changed here, and are read-only in the Save data browser. The names come from other editors
+    (GarlicSaves, from a NinjaSaves before/after): skills, and the special ability meter for slot 24. GarlicSaves
+    writes 99 to the skills and reports it tested in the game. The game's own names for the slots aren't known.
   * The criminal profile runs from -100 (Lucia late in one playthrough) to +0.25; a new playthrough starts Lucia at
     exactly -25. The game's text calls it the criminal profile, a temperament with the profiles Professional,
     Hardened, Violent, Psycho and Irredeemable, shown in the Jason & Lucia menu. Which value gives which profile isn't
@@ -72,13 +72,18 @@ METER_SLOT, METER_FULL = 24, 100
 SKILL_SLOTS = (9, 10, 13, 14, 15, 19, 20, 35)
 SKILL_MIN, SKILL_MAX = 1, 99
 SKILL_CHOICES = (60, 99)         # the most the game wrote in any save checked; what GarlicSaves writes
-NEVER = (0, 1, 2, 3, 17, 23, 30, 31, 32, 33)                   # core values and the two running meters
+# never changed here, and read-only in the Save data browser: the four capacity bars, kept twice (growth.py sets them on
+# the World tab, with their two stats rows), and the two running meters, which the game rewrites as it plays
+CAPACITY_SLOTS, METER_SLOTS = (0, 1, 2, 3, 30, 31, 32, 33), (17, 23)
+NEVER = CAPACITY_SLOTS + METER_SLOTS
 PROFILE_MIN, PROFILE_MAX, PROFILE_NEW_GAME = -100.0, 0.25, -25.0
 N_PARTS, VEST_PART, VEST_ARMOUR = 6, 1, 150.0
 KEYS = ('lucia', 'jason', 'relationship')                      # the World tab's edits handled here
 CHAR_KEYS = ('meter', 'skills', 'profile', 'vest')
 # why the Save data browser keeps the relationship's own fields read-only (see raw_rules)
 STORY_LIMIT = 'set by the story to limit the relationship'
+CAPACITY_SET = 'use the World tab'                              # ... and the attributes' capacity bars and running meters
+METER_RUNNING = 'the game updates this as you play'
 REL_LOCKED = 'the story has locked the relationship at this point'
 REL_OFF = 'the story has switched the relationship off at this point'
 
@@ -432,9 +437,14 @@ def relationship_rule(txt, path):
 
 
 def attribute_rule(txt, path):
-    """One element of a character's attributes: the special meter up to 100 and the skills up to 99, as on the World tab."""
+    """One element of a character's attributes: the special meter up to 100 and the skills up to 99, as on the World tab;
+    the capacity bars (which the World tab sets in all four places together) and the running meters read-only."""
     if len(path) < 2 or path[-2] != '$data' or not isinstance(path[-1], int):
         return None
+    if path[-1] in CAPACITY_SLOTS:
+        return CAPACITY_SET
+    if path[-1] in METER_SLOTS:
+        return METER_RUNNING
     if path[-1] == METER_SLOT:
         return (0, METER_FULL)
     if path[-1] in SKILL_SLOTS:

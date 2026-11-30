@@ -2250,5 +2250,7 @@
 "Whiplash has no published way to import a save, so these are the steps by hand. A Whiplash build with F1, then IMPORT SAVE, takes the VIctory zip instead: choose VIctory above.": "Whiplash n’a aucune méthode publiée pour importer une sauvegarde, voici donc les étapes à la main. Une version de Whiplash avec F1, puis IMPORT SAVE, prend plutôt le zip de VIctory : choisis VIctory ci-dessus.",
 "Save Garage writes this save for another platform, as it is saved here. Your PS5 and this download stay as they are.": "Save Garage écrit cette sauvegarde pour une autre plateforme, telle qu’elle est enregistrée ici. Ta PS5 et ce téléchargement restent tels quels.",
 "GarlicSaves’ servers are down or overloaded right now. Nothing is wrong with your PS5 or Save Garage. Wait a few minutes, then try again.": "Les serveurs de GarlicSaves sont en panne ou surchargés en ce moment. Il n’y a aucun problème avec ta PS5 ni avec Save Garage. Attends quelques minutes, puis réessaie.",
-"This save’s original is back in place. Send the save back to the PS5 to undo its edits.": "L’original de cette sauvegarde est remis en place. Renvoie la sauvegarde à la PS5 pour annuler ses modifications."
+"This save’s original is back in place. Send the save back to the PS5 to undo its edits.": "L’original de cette sauvegarde est remis en place. Renvoie la sauvegarde à la PS5 pour annuler ses modifications.",
+"{0}, read-only: use the World tab": "{0}, lecture seule : utilise l’onglet Monde",
+"{0}, read-only: the game updates this as you play": "{0}, lecture seule : le jeu le met à jour pendant que tu joues"
 }

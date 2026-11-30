@@ -283,5 +283,36 @@ class DownloadReadsTheValueTests(unittest.TestCase):
                 self.assertFalse(dt_backend.registry_text(value))
 
 
+class ShowDetailsTests(unittest.TestCase):
+    """Send back's Show details names each registry value the PS5 asks for, never the PS5 user's ID."""
+
+    def test_the_line_names_the_key_and_where_the_answer_came_from(self):
+        import app
+        self.assertEqual(app.registry_note('[data] no registry value for user=0x10000001 key=0x8c0 type=1'),
+                         'The PS5 asked for account registry value 0x8c0 (type 1): the download has none, sent empty')
+        self.assertEqual(app.registry_note('[data] registry value for user=0x10000001 key=0x8c0 type=1 from the '
+                                           'download'),
+                         'The PS5 asked for account registry value 0x8c0 (type 1): sent the one from the download')
+        for line in ('[data] cmd=0xb5 sub=30 version=0x140 body=24', '[data] body (24 bytes): 0100001000000000',
+                     '[data] GRP5 key=0x2020000 size=4'):
+            with self.subTest(line=line):
+                self.assertIsNone(app.registry_note(line))
+
+    def test_a_send_back_the_ps5_found_nothing_in_says_what_it_asked_for(self):
+        import app
+        lines = ['[tcp] connection from (...)', '[data] connection from (...)',
+                 '[data] cmd=0xb5 sub=30 version=0x140 body=24',
+                 '[data] body (24 bytes): 01000010c008000001000000000000000300000000000000',
+                 '[data] no registry value for user=0x10000001 key=0x8c0 type=1',
+                 '[data] cmd=0x92 sub=31 version=0x140 body=4000000',
+                 '[cmd] 0x94 sub=32 version=0x140 body=8', '[cmd] response complete cmd=0x94']
+        with TemporaryDirectory() as directory, patch.object(app, 'DATA', Path(directory)):
+            _, log = send_back(self, Path(directory) / 'session', lines)
+        details = [call.args[0] for call in log.call_args_list]
+        self.assertIn('The PS5 asked for account registry value 0x8c0 (type 1): the download has none, sent empty',
+                      details)
+        self.assertFalse([line for line in details if '10000001' in line])
+
+
 if __name__ == '__main__':
     unittest.main()

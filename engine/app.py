@@ -1925,6 +1925,16 @@ def connection_note(line):
     return '[%s] connection from the PS5 over %s' % (m[1], 'IPv6' if ':' in host and not host.startswith('::ffff:') else 'IPv4')
 
 
+def registry_note(line):
+    """The transfer tool's line for an account registry value the PS5 asked for (0xB5) as a Show details line, without
+    the PS5 user's ID: the key, its type and whether it went from the download or empty (issue #43). None for others."""
+    m = re.match(r'\[data\] (no )?registry value for user=\S+ key=(0x[0-9a-f]+) type=(\d+)', line)
+    if not m:
+        return None
+    return 'The PS5 asked for account registry value %s (type %s): %s' % (
+        m[2], m[3], 'the download has none, sent empty' if m[1] else 'sent the one from the download')
+
+
 UPLOAD_RECEIPT_WAIT = 120
 
 
@@ -2024,6 +2034,9 @@ def job_upload(target=None):
             continue
         if '[data] connection from' in low or '[tcp] connection from' in low:
             log(connection_note(line))
+        note = registry_note(line)
+        if note:
+            log(note)
         if 'session ended' in low or 'connection ended' in low or 'traceback' in low or 'error' in low:
             refused_key_request(t0)             # a channel closed because GarlicSaves turned its key request down
         if 'could not read windows network adapters' in low:

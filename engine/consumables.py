@@ -35,7 +35,8 @@ CHECKED BEFORE AND AFTER (refused with FeatureError, nothing written)
   would pass money.ITEM_MAX), not_offered (not one of CONSUMABLES), bad_request, guid_overflow, verify_failed (the
   inventory isn't the old one with exactly those quantities and rows).
 
-RISK: experimental. Not tested on a PS5 yet.
+RISK: experimental. On a PS5 after title update 930.087.001 (30 Nov 2026) Lucia carried Adrenaline 3 and Zombix 5.
+Jason's consumables, and Lucia's Cigarettes and Macizo Cigars, aren't tested yet.
 """
 import featurelib as fl
 import guns

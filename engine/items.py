@@ -47,7 +47,9 @@ CHECKED BEFORE AND AFTER (refused with FeatureError, nothing written)
   container an item goes under, aren't as the game writes them), item_limit, not_offered (not in the catalogue, not for
   that character or not for that gun), gun_not_owned, no_base_kit, guid_overflow, bad_request, verify_failed.
 
-RISK: experimental. Not tested on a PS5 yet.
+RISK: experimental. On a PS5 after title update 930.087.001 (30 Nov 2026) the clothing "Add everything" gives showed in
+the wardrobe once the save loaded, with 4,273 Items entries for Lucia. The other items, and whether they stay after the
+game saves and loads again, aren't tested yet.
 """
 import json
 from collections import Counter, defaultdict

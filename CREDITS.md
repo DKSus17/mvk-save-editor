@@ -113,8 +113,8 @@ Modified from the projects above, November 2026:
   0x8c0) before it takes a save: Save Garage reads the value from the PS5 when downloading and gives it back on
   send-back. From Houtic's report and logs (issue #43); not tested on a Japan-only PS5 yet.
 - 1.37.0: Consumables on the Ammo tab, asked for by Cy9oz (issue #44): each character's Adrenaline, Zombix, Cigarettes
-  and Macizo Cigars go up to the most they can carry (3, 5, 40 and 3), one at a time or with "Max all consumables"; not
-  tested on a PS5 yet.
+  and Macizo Cigars go up to the most they can carry (3, 5, 40 and 3), one at a time or with "Max all consumables";
+  tested on a PS5 for Lucia's Adrenaline and Zombix, not yet for Jason's or for the Cigarettes and Macizo Cigars.
 - A new interface design with GTA VI artwork, character cards, skill rings and weapon and vehicle pictures (see
   "Artwork, images, fonts and icons" below).
 
@@ -122,7 +122,7 @@ Modified from the projects above, November 2026:
 
 - **slaysohard** (on Discord) provided a GTA VI save with nearly everything in the game unlocked: full garages with
   upgraded vehicles, every clothing item, all properties and the bank's top tier. Decrypting and studying it shows
-  where the game keeps these, which is what editing them in Save Garage builds on: the Black tier's fourth money box
+  where the game keeps these, which is what editing them in Save Garage builds on: the Premium tier's fourth money box
   ($2,000,000), and the last 167 of the map's 889 regions, which its game-written map list holds.
 - The save container's encryption, integrity trailer and header checksum were worked out by **alfizari**
   (GTA-6-Save-decrypt, https://github.com/alfizari/GTA-6-Save-decrypt), with checksum fixes by **earthonion**, and the

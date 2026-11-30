@@ -235,6 +235,22 @@ def prefix_path():
     return console_dir() / ('pairing-%s.bin' % c['firmware'])
 
 
+def account_registry(sess, user_id):
+    """The account registry values to send back with (lib/Transfer-Metadata/user-registry.json, issue #43): this
+    download's when they hold the PS5 user, else those of the newest download from this console that does. A save
+    deleted from the PS5 can't be downloaded again, but any later download, even one that found no GTA VI save, reads
+    them. None when no download has them."""
+    name = Path('lib', 'Transfer-Metadata', 'user-registry.json')
+    others = sorted((console_dir() / 'sessions').glob('*/' + name.as_posix()), reverse=True)
+    for path in [Path(sess) / name] + others:
+        try:
+            if json.loads(path.read_text('utf-8')).get(str(user_id).lower()):
+                return path
+        except (OSError, ValueError, AttributeError):
+            continue
+    return None
+
+
 def refresh_paired():
     c = STATE['console']
     if not c:
@@ -1984,6 +2000,9 @@ def job_upload(target=None):
            'DT_ORACLE_HOST': '127.0.0.1', 'DT_ORACLE_PORT': str(relay().port), 'DT_SYSTEM_VERSION': c['firmware']}
     if MAC:     # a Mac on Wi-Fi often misses the console's search broadcast, so the source announces itself
         env['DT_CONSOLE_IP'] = c['host']
+    registry = account_registry(sess, user['id'])
+    if registry:                # a PS5 that takes only accounts from Japan asks for one of them (issue #43)
+        env['DT_USER_REGISTRY'] = str(registry)
     t0 = time.monotonic()
     slotreuse.invalidate_group(console_dir() / 'sessions')
     p = spawn(['poc.dt_source'], env=env)

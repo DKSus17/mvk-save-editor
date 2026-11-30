@@ -2544,7 +2544,10 @@ def platform_export(body):
         raise Fail('platform_bad_slot')
     jsav = src['jsav']
     if target == 'ps5-file':
-        data, name = jsav, xboxsave.name_for(dest)
+        # ending where its JSON does, with the zero bytes the game writes after it (money.jsav_padding): a save of a
+        # PS5 download that an edit made shorter keeps its old length, and /api/recover-slot takes at most 17 zero bytes
+        # there
+        data, name = money.repad(jsav), xboxsave.name_for(dest)
         summary = {'how': 'file'}
     else:
         keys = xbox_keys()

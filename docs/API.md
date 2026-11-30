@@ -910,7 +910,7 @@ the game's container from the slot's `chives.dat`, so it can go to another platf
 | `victory` `alone` | the same zip with this one save | The same; every other save the player has on VIctory goes |
 | `victory` or `whiplash` `folder` | `Save Garage - SARC0003 folder.zip`: `7952987A/saves/…/SARC0003~<hash>/v<N>/` with a version above any the player has (1000 when the profile isn't known) | With the game closed, copy `7952987A` into the game's data folder and let it merge; the game reads the newest version |
 | `whiplash` `backup` | `Save Garage - SARC0003 for Whiplash.zip`: the same title-folder backup, settings and `storage/` too, with only that slot changed | With the game closed, rename the old `7952987A` folder (to `7952987A-before`), put this one in its place. Whiplash has no published import; a build with F1 > IMPORT SAVE takes the VIctory zip |
-| `ps5-file` | the decrypted file (`SARC0003`, or `memory.dat` for the Autosave) | Into a PS5 download's save through `/api/recover-slot` (below) |
+| `ps5-file` | the decrypted file (`SARC0003`, or `memory.dat` for the Autosave), ending with the zero bytes the game writes after its JSON | Into a PS5 download's save through `/api/recover-slot` (below) |
 
 Each zip has a `README - Save Garage.txt` saying the same, and that it is experimental. Every container is written for
 its slot: an unchanged save in its own slot keeps the game's encrypted bytes (only the version, the header checksum and

@@ -12,6 +12,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'engine'))
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # test_jsav_padding.py, when run on its own
 import app
 
 CONSOLE = {'hostId': 'C0151B94DE35', 'host': '192.0.2.10', 'name': 'PS5', 'firmware': '14230000'}
@@ -310,12 +311,12 @@ class RecoveredFileTests(unittest.TestCase):
     def recover(self, data, slot_file=SLOT, inner='SARC0001'):
         """job_recover of data into a download's save, with the real file checks: what went into the save, or the
         Fail."""
-        written = []
+        written, image = [], bytes(max(4096, len(data)))           # the save's image, which the file must fit
         with tempfile.TemporaryDirectory() as folder, patch.object(app, 'DATA', Path(folder)), patch.dict(app.JOB), \
                 patch.dict(app.STATE):
             session = Path(folder) / 'consoles' / CONSOLE['hostId'] / 'sessions' / stamp(60)
-            make_session(session, image=bytes(4096))
-            (session / 'orig' / slot_file).write_bytes(bytes(4096))
+            make_session(session, image=image)
+            (session / 'orig' / slot_file).write_bytes(image)
             (session / 'dec' / slot_file).mkdir(parents=True, exist_ok=True)
             # the save's own file, as the game wrote it: another save than the one recovered
             (session / 'dec' / slot_file / inner).write_bytes(recovery_file((b'{}', b'{}', b'{}'), self.IDS, bytes(10)))
@@ -348,6 +349,33 @@ class RecoveredFileTests(unittest.TestCase):
                 self.assertEqual(self.recover(data), data + bytes(zeros))
                 self.assertEqual(self.recover(data + bytes(zeros)), data + bytes(zeros))
                 self.assertEqual(self.recover(data + bytes(1)), data + bytes(zeros))
+
+    def test_a_shorter_save_of_a_download_goes_into_another_save(self):
+        # A PS5 download's save edited to be shorter keeps its old length (money._rebuild's minimum), so 18 zero bytes
+        # followed its JSON here, and exported as ps5-file it was refused by recover-slot (invalid_recovery_file).
+        from test_jsav_padding import money_save
+        b = money_save(0)
+        b += app.money.jsav_padding(len(b))                                # as the game wrote it: 16 zero bytes
+        cash = next(i for i in app.money.scan(b)['items'] if i['kind'] == 'cash')
+        edit = {'money': [{'inv': cash['inv'], 'idx': cash['idx'], 'kind': 'cash', 'value': cash['value'],
+                           'newValue': cash['value'] // 100}]}             # two digits fewer
+        name = 'sdimg_SAVEDATASARC0003'
+        with tempfile.TemporaryDirectory() as folder, patch.object(app, 'DATA', Path(folder)), \
+                patch.dict(app.JOB, {'status': 'idle'}), patch.dict(app.STATE), \
+                patch.object(app, 'encrypt_and_import'), patch.object(app, 'stage'), patch.object(app, 'log'):
+            session = Path(folder) / 'consoles' / CONSOLE['hostId'] / 'sessions' / stamp(60)
+            (session / 'dec' / name).mkdir(parents=True)
+            (session / 'dec' / name / 'SARC0003').write_bytes(b)
+            slot = {'file': name, 'inner': 'SARC0003', 'dir': str(session / 'dec' / name), 'modified': False}
+            app.STATE.update(session=str(session), slots=[slot], localEdit=False)
+            app.job_patch(name, edit)                                       # the download's save, edited
+            edited = (session / 'mod' / name / 'SARC0003').read_bytes()
+            out = app.platform_export({'target': 'ps5-file', 'file': name})
+            data = (Path(folder) / 'platform' / 'exports' / out['id'] / 'file').read_bytes()
+        end = len(edited.rstrip(b'\0'))
+        self.assertEqual((len(edited), len(edited) - end), (len(b), 18))
+        self.assertEqual((out['name'], data), ('SARC0003', edited[:end] + app.money.jsav_padding(end)))
+        self.assertEqual(self.recover(data), data)                          # taken, and the save gets it as exported
 
     def test_the_autosave_limit_counts_the_padding(self):
         data = recovery_file((b'{}', b'{}', b'{' + b' ' * 10 + b'}'), self.IDS)          # 96 bytes, then 16 zero bytes

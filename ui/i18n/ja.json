@@ -2274,11 +2274,17 @@
 "Add a car here": "ここに車を追加",
 "Next car goes here": "次の車はここ",
 "Next car goes to": "次の車の駐車先",
-"You can change the plate of a car parked in your garages: up to {0} letters, numbers and spaces.": "ガレージに駐車している車のナンバープレートを変更できます。英字・数字・スペースで{0}文字までです。",
 "Edition cars keep theirs, and so do cars whose plate the save doesn’t hold.": "エディションの車と、セーブデータにナンバープレートが保存されていない車は、そのままです。",
-"A plate takes {0} to {1} letters, numbers and spaces.": "ナンバープレートは英字・数字・スペースで{0}～{1}文字です。",
-"Comes with a record of its look and parts from a save, with the plate SGARAGE or one you write.": "セーブから取った外観とパーツのデータ付きで、ナンバープレートはSGARAGEか、入力したものになります。",
 "Plate changes stay with this save.": "ナンバープレートの変更はこのセーブにだけ残ります。",
-"You can change the plate of a car parked in your garages: up to {0} letters, numbers and spaces. Edition cars keep theirs, and so do cars whose plate the save doesn’t hold.": "ガレージに駐車している車のナンバープレートを変更できます。英字・数字・スペースで{0}文字までです。エディションの車と、セーブデータにナンバープレートが保存されていない車は、そのままです。",
-"Each edit goes to the same thing in the other save: the bank, an ammo type, a stat or a World setting. Anything a save doesn’t have is left out. Garage cars go to the first free spot of each save. Plate changes stay with this save.": "各編集は、もう一方のセーブデータの同じ項目（銀行、弾薬の種類、統計、ワールドの設定）に入ります。セーブデータにない項目は省かれます。ガレージの車は、各セーブの最初の空きスペースに入ります。ナンバープレートの変更はこのセーブにだけ残ります。"
+"Each edit goes to the same thing in the other save: the bank, an ammo type, a stat or a World setting. Anything a save doesn’t have is left out. Garage cars go to the first free spot of each save. Plate changes stay with this save.": "各編集は、もう一方のセーブデータの同じ項目（銀行、弾薬の種類、統計、ワールドの設定）に入ります。セーブデータにない項目は省かれます。ガレージの車は、各セーブの最初の空きスペースに入ります。ナンバープレートの変更はこのセーブにだけ残ります。",
+"You can change the plate of a car parked in your garages.": "ガレージに駐車している車のナンバープレートを変更できます。",
+"Like the game’s own plates, it takes up to {0} letters or numbers on each side of the state emblem.": "ゲーム本来のナンバープレートと同じく、州の紋章の左右それぞれに英字か数字を{0}文字まで入れられます。",
+"Left of the state emblem": "州の紋章の左",
+"Right of the state emblem": "州の紋章の右",
+"As the game shows it": "ゲームでの表示",
+"A plate needs {0} to {1} letters or numbers left of the state emblem, and takes up to {2} right of it.": "ナンバープレートには州の紋章の左に英字か数字が{0}～{1}文字必要で、右には{2}文字まで入れられます。",
+"A plate takes up to {0} letters or numbers on each side of the state emblem.": "ナンバープレートには州の紋章の左右それぞれに英字か数字を{0}文字まで入れられます。",
+"A plate takes only the letters A to Z and the numbers {0} to {1}.": "ナンバープレートに使えるのは英字のAからZと数字の{0}から{1}だけです。",
+"Comes with a record of its look and parts from a save, with the plate SAV GAR or one you write.": "セーブから取った外観とパーツのデータ付きで、ナンバープレートはSAV GARか、入力したものになります。",
+"You can change the plate of a car parked in your garages. Like the game’s own plates, it takes up to {0} letters or numbers on each side of the state emblem. Edition cars keep theirs, and so do cars whose plate the save doesn’t hold.": "ガレージに駐車している車のナンバープレートを変更できます。ゲーム本来のナンバープレートと同じく、州の紋章の左右それぞれに英字か数字を{0}文字まで入れられます。エディションの車と、セーブデータにナンバープレートが保存されていない車は、そのままです。"
 }

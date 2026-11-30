@@ -2274,11 +2274,17 @@
 "Add a car here": "Aggiungi un’auto qui",
 "Next car goes here": "La prossima auto va qui",
 "Next car goes to": "Posto per la prossima auto",
-"You can change the plate of a car parked in your garages: up to {0} letters, numbers and spaces.": "Puoi cambiare la targa di un’auto parcheggiata nei tuoi garage: fino a {0} lettere, numeri e spazi.",
 "Edition cars keep theirs, and so do cars whose plate the save doesn’t hold.": "Le auto delle edizioni mantengono la loro, come le auto la cui targa non è nel salvataggio.",
-"A plate takes {0} to {1} letters, numbers and spaces.": "Una targa ha da {0} a {1} lettere, numeri e spazi.",
-"Comes with a record of its look and parts from a save, with the plate SGARAGE or one you write.": "Arriva con una scheda del suo aspetto e dei suoi componenti presa da un salvataggio, con la targa SGARAGE o quella che scrivi.",
 "Plate changes stay with this save.": "Le modifiche alle targhe restano in questo salvataggio.",
-"You can change the plate of a car parked in your garages: up to {0} letters, numbers and spaces. Edition cars keep theirs, and so do cars whose plate the save doesn’t hold.": "Puoi cambiare la targa di un’auto parcheggiata nei tuoi garage: fino a {0} lettere, numeri e spazi. Le auto delle edizioni mantengono la loro, come le auto la cui targa non è nel salvataggio.",
-"Each edit goes to the same thing in the other save: the bank, an ammo type, a stat or a World setting. Anything a save doesn’t have is left out. Garage cars go to the first free spot of each save. Plate changes stay with this save.": "Ogni modifica va alla stessa cosa nell’altro salvataggio: la banca, un tipo di munizioni, una statistica o un’impostazione del Mondo. Ciò che un salvataggio non ha viene tralasciato. Le auto del garage vanno nel primo posto libero di ogni salvataggio. Le modifiche alle targhe restano in questo salvataggio."
+"Each edit goes to the same thing in the other save: the bank, an ammo type, a stat or a World setting. Anything a save doesn’t have is left out. Garage cars go to the first free spot of each save. Plate changes stay with this save.": "Ogni modifica va alla stessa cosa nell’altro salvataggio: la banca, un tipo di munizioni, una statistica o un’impostazione del Mondo. Ciò che un salvataggio non ha viene tralasciato. Le auto del garage vanno nel primo posto libero di ogni salvataggio. Le modifiche alle targhe restano in questo salvataggio.",
+"You can change the plate of a car parked in your garages.": "Puoi cambiare la targa di un’auto parcheggiata nei tuoi garage.",
+"Like the game’s own plates, it takes up to {0} letters or numbers on each side of the state emblem.": "Come le targhe del gioco stesso, ha fino a {0} lettere o numeri su ciascun lato dell’emblema dello Stato.",
+"Left of the state emblem": "A sinistra dell’emblema dello Stato",
+"Right of the state emblem": "A destra dell’emblema dello Stato",
+"As the game shows it": "Come la mostra il gioco",
+"A plate needs {0} to {1} letters or numbers left of the state emblem, and takes up to {2} right of it.": "Una targa richiede da {0} a {1} lettere o numeri a sinistra dell’emblema dello Stato, e ne accetta fino a {2} a destra.",
+"A plate takes up to {0} letters or numbers on each side of the state emblem.": "Una targa ha fino a {0} lettere o numeri su ciascun lato dell’emblema dello Stato.",
+"A plate takes only the letters A to Z and the numbers {0} to {1}.": "Una targa accetta solo le lettere dalla A alla Z e i numeri da {0} a {1}.",
+"Comes with a record of its look and parts from a save, with the plate SAV GAR or one you write.": "Arriva con una scheda del suo aspetto e dei suoi componenti presa da un salvataggio, con la targa SAV GAR o quella che scrivi.",
+"You can change the plate of a car parked in your garages. Like the game’s own plates, it takes up to {0} letters or numbers on each side of the state emblem. Edition cars keep theirs, and so do cars whose plate the save doesn’t hold.": "Puoi cambiare la targa di un’auto parcheggiata nei tuoi garage. Come le targhe del gioco stesso, ha fino a {0} lettere o numeri su ciascun lato dell’emblema dello Stato. Le auto delle edizioni mantengono la loro, come le auto la cui targa non è nel salvataggio."
 }

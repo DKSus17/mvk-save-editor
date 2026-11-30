@@ -2274,11 +2274,17 @@
 "Add a car here": "Hier een auto toevoegen",
 "Next car goes here": "De volgende auto komt hier",
 "Next car goes to": "Plek voor de volgende auto",
-"You can change the plate of a car parked in your garages: up to {0} letters, numbers and spaces.": "Je kunt het kenteken wijzigen van een auto die in je garages staat: tot {0} letters, cijfers en spaties.",
 "Edition cars keep theirs, and so do cars whose plate the save doesn’t hold.": "Editie-auto’s houden het hunne, net als auto’s waarvan de savegame het kenteken niet bevat.",
-"A plate takes {0} to {1} letters, numbers and spaces.": "Een kenteken heeft {0} tot {1} letters, cijfers en spaties.",
-"Comes with a record of its look and parts from a save, with the plate SGARAGE or one you write.": "Krijgt gegevens over zijn uiterlijk en onderdelen uit een savegame mee, met het kenteken SGARAGE of een dat je zelf invult.",
 "Plate changes stay with this save.": "Kentekenwijzigingen blijven bij deze savegame.",
-"You can change the plate of a car parked in your garages: up to {0} letters, numbers and spaces. Edition cars keep theirs, and so do cars whose plate the save doesn’t hold.": "Je kunt het kenteken wijzigen van een auto die in je garages staat: tot {0} letters, cijfers en spaties. Editie-auto’s houden het hunne, net als auto’s waarvan de savegame het kenteken niet bevat.",
-"Each edit goes to the same thing in the other save: the bank, an ammo type, a stat or a World setting. Anything a save doesn’t have is left out. Garage cars go to the first free spot of each save. Plate changes stay with this save.": "Elke wijziging gaat in de andere savegame naar hetzelfde onderdeel: de bank, een soort munitie, een statistiek of een Wereld-instelling. Wat een savegame niet heeft, wordt overgeslagen. Garage-auto’s komen in elke savegame op de eerste vrije plek. Kentekenwijzigingen blijven bij deze savegame."
+"Each edit goes to the same thing in the other save: the bank, an ammo type, a stat or a World setting. Anything a save doesn’t have is left out. Garage cars go to the first free spot of each save. Plate changes stay with this save.": "Elke wijziging gaat in de andere savegame naar hetzelfde onderdeel: de bank, een soort munitie, een statistiek of een Wereld-instelling. Wat een savegame niet heeft, wordt overgeslagen. Garage-auto’s komen in elke savegame op de eerste vrije plek. Kentekenwijzigingen blijven bij deze savegame.",
+"You can change the plate of a car parked in your garages.": "Je kunt het kenteken wijzigen van een auto die in je garages staat.",
+"Like the game’s own plates, it takes up to {0} letters or numbers on each side of the state emblem.": "Net als de kentekens van de game zelf heeft het tot {0} letters of cijfers aan elke kant van het staatsembleem.",
+"Left of the state emblem": "Links van het staatsembleem",
+"Right of the state emblem": "Rechts van het staatsembleem",
+"As the game shows it": "Zoals de game het toont",
+"A plate needs {0} to {1} letters or numbers left of the state emblem, and takes up to {2} right of it.": "Een kenteken heeft {0} tot {1} letters of cijfers links van het staatsembleem nodig, en rechts ervan hoogstens {2}.",
+"A plate takes up to {0} letters or numbers on each side of the state emblem.": "Een kenteken heeft tot {0} letters of cijfers aan elke kant van het staatsembleem.",
+"A plate takes only the letters A to Z and the numbers {0} to {1}.": "Een kenteken neemt alleen de letters A tot en met Z en de cijfers {0} tot en met {1}.",
+"Comes with a record of its look and parts from a save, with the plate SAV GAR or one you write.": "Krijgt gegevens over zijn uiterlijk en onderdelen uit een savegame mee, met het kenteken SAV GAR of een dat je zelf invult.",
+"You can change the plate of a car parked in your garages. Like the game’s own plates, it takes up to {0} letters or numbers on each side of the state emblem. Edition cars keep theirs, and so do cars whose plate the save doesn’t hold.": "Je kunt het kenteken wijzigen van een auto die in je garages staat. Net als de kentekens van de game zelf heeft het tot {0} letters of cijfers aan elke kant van het staatsembleem. Editie-auto’s houden het hunne, net als auto’s waarvan de savegame het kenteken niet bevat."
 }

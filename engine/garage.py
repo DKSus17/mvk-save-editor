@@ -29,9 +29,9 @@ WHAT IT CHANGES (Lucia's inventory 0 in section d3f59a5e holds every vehicle and
   * its trunk under it (vehicle_trunk_storage_<n> at slotid_trunk, GUID g+1, not equipped) when every game-written row
     of the model has that size (garagedata.MODELS trunk);
   * the record (Vehicles section 7e56d644): a donor record of the same model from garagedata.DONORS, written as
-    {id, version 1, crc = zlib CRC-32 of the bytes, bytes}, with the plate SGARAGE or the one the add names ("plate"),
-    or none: SaveKey 0, as the game writes an edition car it hasn't delivered yet (it builds the record when the car
-    first spawns);
+    {id, version 1, crc = zlib CRC-32 of the bytes, bytes}, with the plate the add names ("plate") or else Save
+    Garage's own, "SAV  GAR" (see PLATES below), or none: SaveKey 0, as the game writes an edition car it hasn't
+    delivered yet (it builds the record when the car first spawns);
   * stats: ownednow.<model>_base_spec true (every owned model reads true in game-written saves; nothing is bought, so
     the purchase counters stay); the compendium lists the model when it doesn't yet (vehicles_compendium.py, with its
     page counters), and the 100% figure is worked out again.
@@ -43,14 +43,33 @@ WHAT IT CHANGES (Lucia's inventory 0 in section d3f59a5e holds every vehicle and
   and preset), and its edition garage is given with it when the save lacks it, as the game delivers them together.
   Changing a parked car's plate (plates; built on NexusRisen's pull request #38 and HelloMoon-1's pull request #41,
   written for this module): the 8 bytes of the record's plate TLV (tag 7) and the record's CRC-32, nothing else. Every
-  one of the 839 records of the owner's game-written saves has exactly one plate TLV, 8 bytes of A-Z, 0-9 and spaces,
-  left-aligned ("J26 4B7 ", "BN8  21X", the GTA+ Elegy's "VBFIGHTR"). Only a car parked in a garage spot whose record
-  is in the garage form (the plate TLV alone) is changed: that record holds the car's plate and keeps it from save to
-  save (Chavos XS, '72 Tulip, Comet S2 through A1-A6). A street record (tags 2-9) swaps between the plate and the
-  placeholder "BOB  RU" from one save to the next (the Baller ST-D, A2-A6), and a car the game parked while its street
-  record held the placeholder keeps the placeholder in the garage form (the '80 Impaler, A5-A6): the save holds no
-  plate for those, so they are left alone. Edition cars, impounded cars and the story cars of a safehouse's parking
-  are left alone too.
+  one of the 839 records of the owner's game-written saves has exactly one plate TLV of 8 bytes. Only a car parked in
+  a garage spot whose record is in the garage form (the plate TLV alone) is changed: that record holds the car's plate
+  and keeps it from save to save (Chavos XS, '72 Tulip, Comet S2 through A1-A6). A street record (tags 2-9) swaps
+  between the plate and the placeholder "BOB  RU" from one save to the next (the Baller ST-D, A2-A6), and a car the game
+  parked while its street record held the placeholder keeps the placeholder in the garage form (the '80 Impaler,
+  A5-A6): the save holds no plate for those, so they are left alone. Edition cars, impounded cars and the story cars of
+  a safehouse's parking are left alone too. The plate goes in as the game lays its plates out (PLATES below).
+
+PLATES (how the game lays one out, and what a plate written here may be)
+  The game draws each of a plate's 8 positions in its own place, and the state emblem in the middle of a Leonida plate
+  covers positions 4 and 5. On the PS5 (30 Nov 2026), 1.37.0's left-aligned "NZTEST1 " read NZT, the emblem over E and
+  S, then T1 and a blank 8th position. The game's own plates leave those two positions blank: of the 47 record/plate
+  pairs in the owner's game-written saves, 40 are 3 characters, 2 blanks, 3 characters, every registration
+  ("EN4  76T", "AR2  28X") and the game's vanity-style plates ("ZR0  FKS", "MTW  VC8", "TH3  0VH") among them, and the
+  other 7 are story and special plates ("J26 4B7 ", "ODQ 2250", the GTA+ Elegy's "VBFIGHTR", an all-digit one). The
+  two third-party saves add 18 more in that layout; the rest of theirs are the '70 Ganado's "J26 4B7 " and editors'
+  plates with characters under the emblem ("VIC MOD", "BYEBYE", "RHINO 01").
+  A half shorter than 3 starts at the half's first position and ends in spaces. The one short half the game writes,
+  its placeholder's "RU", stands in positions 6 and 7 with position 8 blank ("BOB  RU " in the garage form, a NUL there
+  in the street form), and no plate the game wrote has a blank in position 1 or 6, the first of either half. So
+  "AB CDE" is written "AB   CDE", "ABC DE" "ABC  DE " and "ABC" "ABC     ". A plate's characters are A-Z and 0-9: the
+  game's plates use all 36 and nothing else.
+  A plate written here (plate_halves): the left and the right half with spaces between them ("NZT EST", or "NZT  EST"
+  as read() shows it), or up to 6 characters without a space, split after the third ("NZTEST"); 1 to 3 characters
+  left of the emblem and up to 3 right of it. A car the Garage adds with a record gets DONOR_PLATE "SAV  GAR" (Save
+  Garage) unless the add names a plate: garagedata.py's donor records hold "SGARAGE " as a template, and a plate is
+  always written over it.
 
 CHOOSING A SPOT
   A garage_0N has N spots (slotid_vehicle_0 .. N-1). A spot is taken when a vehicle row under that garage uses it, or
@@ -69,7 +88,10 @@ CHECKED BEFORE AND AFTER (refused with FeatureError, nothing written)
     not_owned: the spot asked for. experimental_only: a story safehouse, story property, impound lot, unavailable
     garage or ambient spot without "experimental": true. unknown_model, unknown_property, no_edition_car, no_donor,
     bad_request. not_supported_yet: upgrades (engine, transmission, turbo, nitrous ...) and trunk sizes other than the
-    model's own. bad_plate: a plate that isn't 1 to 8 of A-Z and 0-9 with spaces only inside, or the placeholder.
+    model's own. Plates (PLATES above): plate_characters, a character other than A-Z, 0-9 and the spaces between the
+    halves (lower case too); plate_too_long, more than 3 characters on a side of the emblem (or more than 6 without a
+    space); bad_plate, any other plate that doesn't fit the layout: not a string, nothing left of the emblem, a space at
+    the start or the end, a third group, or the game's placeholder "BOB  RU".
     read_only: a plate edit of a car whose plate the save doesn't hold as above. stale_item: a plate edit whose car or
     old plate isn't in this save. guid_overflow: no room for new GUIDs under the save's own prefix. autosave_too_big:
     with "autosave": true, the result would pass savedit.AUTOSAVE_MAX (2,080,000 bytes), the limit app.py holds every
@@ -157,14 +179,17 @@ UPGRADES_NOT_SUPPORTED = ('Upgrades (engine stages, transmission, turbo, nitrous
                           'is which stage is not known, and the vehicle record holds matching words that are not '
                           'understood. A PS5 session that buys each stage on one car and saves after each purchase will '
                           'map them.')
-# a record's plate: its tag-7 TLV, 8 bytes (see the module notes); the game's placeholder plate, which it ends with a NUL
-# or a space; the plate a donor record carries; and a plate the player may write: 1 to 8 of A-Z and 0-9, with spaces only
-# inside (the game writes one or two there), left-aligned and padded with spaces as in "J26 4B7 "
-PLATE_TAG, PLATE_LEN = 7, 8
+# a record's plate: its tag-7 TLV, 8 bytes laid out as the game lays its plates out (PLATES in the module notes): a half
+# of up to PLATE_HALF characters, the PLATE_GAP positions the state emblem covers, the other half; a half shorter than 3
+# padded with spaces at its end. The characters the game's plates use; its placeholder plate, which it ends with a NUL
+# or a space; and the plate a car the Garage adds gets unless the add names one (Save Garage's)
+PLATE_TAG, PLATE_LEN, PLATE_HALF = 7, 8, 3
+PLATE_GAP = PLATE_LEN - 2 * PLATE_HALF
+PLATE_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
 PLACEHOLDER = b'BOB  RU'
-DONOR_PLATE = 'SGARAGE'
-_PLATE = re.compile(r'[A-Z0-9](?:[A-Z0-9 ]{0,6}[A-Z0-9])?')
+DONOR_PLATE = 'SAV  GAR'
 _PLATE_BYTES = re.compile(rb'[A-Z0-9 ]{8}')
+_PLATE_TEXT = re.compile(r'([A-Z0-9]+)(?: +([A-Z0-9]+))?')    # a group, then maybe spaces and a second one
 
 
 def autosave_max():
@@ -475,12 +500,44 @@ def plate_text(b8):
     return b8.decode('ascii').rstrip(' ') or None
 
 
-def plate_bytes(text):
-    """The 8 bytes of a plate the player wrote (bad_plate when it isn't 1 to 8 of A-Z and 0-9 with spaces only inside,
-    or is the placeholder)."""
-    if not isinstance(text, str) or not _PLATE.fullmatch(text) or text.encode('ascii') == PLACEHOLDER:
+def plate_halves(text):
+    """(left, right): the halves of a plate the player wrote, either side of the state emblem. The halves are separated
+    by spaces ("NZT EST", or "NZT  EST" and "AB   CDE" as read() shows a plate), or, without a space, the first 3 of up
+    to 6 characters go left of the emblem and the rest right of it ("NZTEST"). Refused: plate_characters (anything but
+    A-Z, 0-9 and the spaces between the halves), plate_too_long (more than 3 characters on a side), bad_plate (not a
+    string, nothing left of the emblem, a space at the start or the end, a third group)."""
+    if not isinstance(text, str):
         raise fl.FeatureError('bad_plate')
-    return text.encode('ascii').ljust(PLATE_LEN, b' ')
+    if any(c not in PLATE_CHARS and c != ' ' for c in text):
+        raise fl.FeatureError('plate_characters')
+    m = _PLATE_TEXT.fullmatch(text)
+    if not m:
+        raise fl.FeatureError('bad_plate')            # empty, a space at the start or the end, or a third group
+    left, right = m.group(1), m.group(2)
+    if right is None:
+        if len(left) > 2 * PLATE_HALF:
+            raise fl.FeatureError('plate_too_long')
+        left, right = left[:PLATE_HALF], left[PLATE_HALF:]
+    if len(left) > PLATE_HALF or len(right) > PLATE_HALF:
+        raise fl.FeatureError('plate_too_long')
+    return left, right
+
+
+def plate_layout(left, right):
+    """The 8 bytes of two halves as the game lays them out: each from its first position, padded with spaces at its end,
+    the two positions under the emblem blank ("AB", "CDE" -> "AB   CDE")."""
+    return (left.ljust(PLATE_HALF) + ' ' * PLATE_GAP + right.ljust(PLATE_HALF)).encode('ascii')
+
+
+def plate_bytes(text):
+    """The 8 bytes of a plate the player wrote, in the game's layout (plate_halves; bad_plate for the placeholder)."""
+    b8 = plate_layout(*plate_halves(text))
+    if b8.rstrip(b' \0') == PLACEHOLDER:
+        raise fl.FeatureError('bad_plate')
+    return b8
+
+
+DONOR_BYTES = plate_bytes(DONOR_PLATE)
 
 
 def _record_raw(rec):
@@ -606,7 +663,8 @@ def _choice(choice):
         key = _hexid(x['key'], 'bad_request')
         if not key or any(e['key'] == key for e in edits):
             raise fl.FeatureError('bad_request')
-        edits.append({'key': key, 'from': x['from'], 'to': x['to'], 'new': plate_bytes(x['to'])})
+        new = plate_bytes(x['to'])
+        edits.append({'key': key, 'from': x['from'], 'to': plate_text(new), 'new': new})   # to: the plate as read() will show it
     exp = choice.get('experimental', False)
     autosave = choice.get('autosave')
     if not isinstance(exp, bool) or not (autosave is None or isinstance(autosave, bool)):
@@ -822,8 +880,9 @@ def _plan(req, v, ctx):
 
 def _plan_plates(req, s, v):
     """The plate edits to make: each names a car by its record id (key), the plate read() showed (from) and the new one
-    (to). A car whose plate is `to` already is skipped, so applying the edit again changes nothing; a key no car of the
-    save has, or another plate than `from`, is stale_item; a car whose plate the save doesn't hold, read_only."""
+    (to, laid out by plate_bytes). A car whose record holds the new plate's 8 bytes already is skipped, so applying the
+    edit again changes nothing; a key no car of the save has, or another plate than `from`, is stale_item; a car whose
+    plate the save doesn't hold, read_only."""
     if not req['plates']:
         return []
     try:
@@ -841,8 +900,8 @@ def _plan_plates(req, s, v):
         g, car = hits[0]
         if len(hits) != 1 or car['why']:
             raise fl.FeatureError('read_only')
-        if car['plate'] == e['to']:
-            continue
+        if car['old'] == e['new']:
+            continue                                    # that plate already: applying again changes nothing
         if car['plate'] != e['from']:
             raise fl.FeatureError('stale_item')
         r = v['by_guid'][g]
@@ -967,15 +1026,15 @@ def _write_inventory(t, v, rows):
 
 
 def _donor_raw(d, plate=None):
-    """(bytes, CRC-32) of a donor record as it is written: its own plate SGARAGE, or the 8 plate bytes given, in its
-    plate TLV (every donor is in the garage form, the plate TLV alone), with the CRC worked out again."""
+    """(bytes, CRC-32) of a donor record as it is written: the 8 plate bytes given, or Save Garage's DONOR_BYTES, in its
+    plate TLV in place of the template's SGARAGE (every donor is in the garage form, the plate TLV alone), with the CRC
+    worked out again."""
     raw = bytes.fromhex(d['hex'])
     if zlib.crc32(raw) & M32 != d['crc'] or struct.unpack_from('<I', raw, 0)[0] != len(raw):
         raise fl.FeatureError('verify_failed')
-    if plate is None:
-        return raw, d['crc']
+    plate = DONOR_BYTES if plate is None else plate
     p = record_plate(raw)
-    if p is None or p[0] != 'garage' or len(plate) != PLATE_LEN:
+    if p is None or p[0] != 'garage' or not isinstance(plate, bytes) or len(plate) != PLATE_LEN:
         raise fl.FeatureError('verify_failed')
     raw = raw[:p[1]] + plate + raw[p[1] + PLATE_LEN:]
     return raw, zlib.crc32(raw) & M32
@@ -1059,10 +1118,11 @@ def _verify_inventory(t_new, v, exp):
 # ---------------------------------------------------------------- apply
 def apply(b, choice):
     """choice: {'add': [{'model': hash, 'spot': id (optional), 'record': 'auto' | 'donor' | 'none', 'edition': bool,
-    'trunk': n (optional)}], 'properties': {'give': [property ids], 'ledger': bool}, 'experimental': bool,
-    'autosave': bool (optional)} -> (new bytes, log). Properties the save owns, edition cars it has, cars named without a
-    spot whose model it has and spots already holding that model are skipped, so applying the result again changes
-    nothing."""
+    'trunk': n (optional), 'plate': text (optional, with a record)}], 'properties': {'give': [property ids], 'ledger':
+    bool}, 'plates': [{'key': record id, 'from': the plate read() gave, 'to': text}], 'experimental': bool,
+    'autosave': bool (optional)} -> (new bytes, log). A plate's text is laid out as the game lays plates out (PLATES).
+    Properties the save owns, edition cars it has, cars named without a spot whose model it has, spots already holding
+    that model and plates a car has already are skipped, so applying the result again changes nothing."""
     req = _choice(choice)
     if not req['add'] and not req['give'] and not req['plates']:
         return b, []
@@ -1187,7 +1247,7 @@ def apply(b, choice):
         m = MODELS[mh]
         d = _donor(mh, a['edition']) if a['mode'] == 'donor' else None
         rec = {'source': d['source'], 'words': d['words'], 'bytes': d['bytes'], 'upgrades': list(d['upgrades']), 'note': d['note']} if d else None
-        plate = (a['plate'] or DONOR_PLATE.encode()).decode('ascii').rstrip(' ') if d else None
+        plate = plate_text(a['plate'] or DONOR_BYTES) if d else None
         if o['what'] == 'edition_car':
             e = EDITIONS[mh]
             log.append({'what': 'garage', 'step': 'edition_car', 'model': fl.hexid(mh), 'name': m['name'], 'tag': 'edition', 'edition': e['edition'],
@@ -1238,7 +1298,7 @@ def read(b):
            'itemLimit': ITEM_LIMIT, 'itemReserve': ITEM_RESERVE, 'itemMax': ITEM_BUDGET, 'maxVehicles': MAX_VEHICLES,
            'upgrades': {'supported': False, 'why': UPGRADES_NOT_SUPPORTED},
            'trunks': {'supported': 'the model\'s own size only', 'why': 'No game-written row gives a model another trunk size.'},
-           'plates': {'length': PLATE_LEN, 'donor': DONOR_PLATE}}
+           'plates': {'length': PLATE_LEN, 'half': PLATE_HALF, 'gap': PLATE_GAP, 'chars': PLATE_CHARS, 'donor': plate_text(DONOR_BYTES)}}
     try:
         v = _view(s.text(SEC_INV))
         ctx = _context(s, v)

@@ -103,7 +103,7 @@ Modified from the projects above, November 2026:
   when the PS5 asks for information Save Garage can't supply and then stops before any file arrives, a note under "The
   PS5 stopped before any file arrived" says so, and Show details names the request.
 - 1.37.0, ideas rebuilt on Save Garage's own Garage, not tested on a PS5 yet: plates (changing the plate of a car parked
-  in your garages, or giving a car you add a plate of its own instead of SGARAGE), built on NexusRisen's
+  in your garages, or giving a car you add a plate of its own instead of SAV GAR), built on NexusRisen's
   pull request #38 and HelloMoon-1's pull request #41, and "Add a car here" on any free spot and the "parked here" link
   in the model list, from HelloMoon-1's pull request #41.
 - 1.37.0, by HelloMoon-1 (pull request #42) and a follow-up: a save ends with the zero bytes the game writes (a zero

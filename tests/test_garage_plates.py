@@ -1,7 +1,9 @@
 """Plates in the Garage (engine/garage.py; built on NexusRisen's pull request #38 and HelloMoon-1's pull request #41):
 the record layout every game-written record has, the plate TLV and its two forms, the placeholder the game writes when
-it holds no plate, the plates a player may write, a donor record with another plate, and the in-place change of a
-record's plate and CRC-32. Synthetic records only: the real saves are checked by the dev test."""
+it holds no plate, the plates a player may write and how they are laid out (two halves of up to 3 either side of the
+state emblem, a short half padded at its end, as the game writes its plates), the refusals, Save Garage's own plate
+SAV  GAR on a donor record and another plate instead, and the in-place change of a record's plate and CRC-32.
+Synthetic records only: the real saves are checked by the dev test."""
 import json
 import pathlib
 import struct
@@ -73,28 +75,89 @@ class Plates(unittest.TestCase):
         self.assertEqual(garage.plate_text(b'EN4  76T'), 'EN4  76T')
         self.assertEqual(garage.plate_text(b'J26 4B7 '), 'J26 4B7')
         self.assertEqual(garage.plate_text(b'VBFIGHTR'), 'VBFIGHTR')
+        self.assertEqual(garage.plate_text(b'AB   CDE'), 'AB   CDE')
+        self.assertEqual(garage.plate_text(b'ABC  DE '), 'ABC  DE')
         for b8 in (b'BOB  RU\0', b'BOB  RU ', b'        ', b'\0' * 8, b'ab   cd ', b'A-B     '):
             self.assertIsNone(garage.plate_text(b8), b8)
 
-    def test_what_a_player_may_write(self):
-        for t, b8 in (('A', b'A       '), ('J26 4B7', b'J26 4B7 '), ('BN8  21X', b'BN8  21X'), ('ABCDEFGH', b'ABCDEFGH'), ('0', b'0       ')):
-            self.assertEqual(garage.plate_bytes(t), b8)
-        for t in ('', ' ', ' A', 'A ', 'a', 'ABCDEFGHI', 'A-B', 'A.B', 'ÄB', 'BOB  RU', 7, None, b'AB'):
-            with self.assertRaises(fl.FeatureError) as e:
-                garage.plate_bytes(t)
-            self.assertEqual(str(e.exception), 'bad_plate')
+    def test_the_game_layout(self):
+        # 3, the two positions under the state emblem, 3: the game's registrations and vanity plates as they are
+        for t in ('EN4  76T', 'AR2  28X', 'ZR0  FKS', 'MTW  VC8', 'TH3  0VH', 'M0V  E1T', 'N9C  T4M'):
+            self.assertEqual(garage.plate_bytes(t), t.encode())
+            self.assertEqual(garage.plate_text(garage.plate_bytes(t)), t)
+        self.assertEqual((garage.PLATE_LEN, garage.PLATE_HALF, garage.PLATE_GAP), (8, 3, 2))
+        self.assertEqual(garage.plate_layout('EN4', '76T'), b'EN4  76T')
+
+    def test_the_halves_a_player_writes(self):
+        # the halves with spaces between them, the plate as read() shows it, or up to 6 without a space, split after 3
+        for t, halves, b8 in (('NZT EST', ('NZT', 'EST'), b'NZT  EST'), ('NZT  EST', ('NZT', 'EST'), b'NZT  EST'),
+                              ('NZT     EST', ('NZT', 'EST'), b'NZT  EST'), ('NZTEST', ('NZT', 'EST'), b'NZT  EST'),
+                              ('HGM TST', ('HGM', 'TST'), b'HGM  TST'), ('J26 4B7', ('J26', '4B7'), b'J26  4B7'),
+                              ('0 0', ('0', '0'), b'0    0  '), ('ABC123', ('ABC', '123'), b'ABC  123'), ('ABC', ('ABC', ''), b'ABC     ')):
+            self.assertEqual(garage.plate_halves(t), halves, t)
+            self.assertEqual(garage.plate_bytes(t), b8, t)
+
+    def test_a_short_half_starts_at_its_first_position_and_ends_in_spaces(self):
+        # as the game's own short half: the placeholder's RU in positions 6 and 7, position 8 blank (BOB  RU )
+        for t, b8 in (('AB CDE', b'AB   CDE'), ('A CDE', b'A    CDE'), ('ABC DE', b'ABC  DE '), ('ABC D', b'ABC  D  '), ('AB CD', b'AB   CD '),
+                      ('A B', b'A    B  '), ('ABC', b'ABC     '), ('AB', b'AB      '), ('A', b'A       '), ('ABCD', b'ABC  D  '), ('ABCDE', b'ABC  DE '),
+                      ('AB   CDE', b'AB   CDE'), ('ABC  DE', b'ABC  DE')):
+            self.assertEqual(garage.plate_bytes(t), b8.ljust(8), t)
+            got = garage.plate_bytes(t)
+            self.assertEqual(got[3:5], b'  ', t)                               # the emblem's two positions stay blank
+            self.assertNotEqual(got[:1], b' ', t)                              # the first position is never blank
+            self.assertEqual(garage.plate_bytes(garage.plate_text(got)), got, t)   # read back and written again: the same
+        self.assertEqual(garage.plate_layout('RU', ''), b'RU      ')
+        self.assertEqual(garage.plate_layout('BOB', 'RU'), b'BOB  RU ')        # the placeholder's own layout
+
+    def test_refusals(self):
+        cases = {'plate_characters': ('nzt est', 'Nzt', 'NZT-EST', 'A.B', 'ÄB', 'Ａ1', 'AB\tCD', 'AB\nCD', 'AB_CD', 'AB/CD'),
+                 'plate_too_long': ('NZTEST1', 'HGMTEST', 'SGARAGE', 'LUCIA 1', 'ABCD EF', 'AB CDEF', 'ABCDEFG', 'ABCDEFGH', 'VBFIGHTR', 'A BCDE'),
+                 'bad_plate': ('', ' ', '  ', ' AB', 'AB ', ' AB CD', 'AB CD ', 'A B C', 'AB CD EF', 'BOB RU', 'BOB  RU', 'BOBRU',
+                               7, None, b'AB', ['AB', 'CD'], {'left': 'AB'})}
+        for code, texts in cases.items():
+            for t in texts:
+                with self.assertRaises(fl.FeatureError, msg=repr(t)) as e:
+                    garage.plate_bytes(t)
+                self.assertEqual(str(e.exception), code, repr(t))
+
+    def test_only_the_game_characters(self):
+        self.assertEqual(garage.PLATE_CHARS, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789')
+        for c in garage.PLATE_CHARS:
+            self.assertEqual(garage.plate_bytes(c), c.encode() + b' ' * 7)
+        for c in map(chr, range(0x20, 0x7f)):
+            if c not in garage.PLATE_CHARS and c != ' ':
+                with self.assertRaises(fl.FeatureError) as e:
+                    garage.plate_bytes('A' + c)
+                self.assertEqual(str(e.exception), 'plate_characters', c)
+
+    def test_the_default_plate(self):
+        # Save Garage's own: 3 + 3 in the game's layout, letters only (so never one of the game's registrations, which
+        # are letter, letter, digit, digit, digit, letter), and not the donors' old SGARAGE
+        self.assertEqual(garage.DONOR_PLATE, 'SAV  GAR')
+        self.assertEqual(garage.DONOR_BYTES, b'SAV  GAR')
+        self.assertEqual(garage.plate_bytes(garage.DONOR_PLATE), garage.DONOR_BYTES)
+        self.assertEqual(garage.plate_text(garage.DONOR_BYTES), garage.DONOR_PLATE)
+        self.assertTrue(garage.DONOR_BYTES[:3].isalpha() and garage.DONOR_BYTES[5:].isalpha() and garage.DONOR_BYTES[3:5] == b'  ')
 
     def test_every_donor_takes_a_plate(self):
         donors = list(gd.DONORS.values()) + [e['donor'] for e in gd.EDITION_CARS.values() if e['donor']]
         self.assertEqual(len(donors), 56)
         for d in donors:
+            tpl = bytes.fromhex(d['hex'])
+            form, off, p = garage.record_plate(tpl)
+            self.assertEqual((form, p), ('garage', b'SGARAGE '))                 # the template's plate is never written
             raw0, crc0 = garage._donor_raw(d)
-            self.assertEqual((raw0, crc0), (bytes.fromhex(d['hex']), d['crc']))
-            form, off, p = garage.record_plate(raw0)
-            self.assertEqual((form, p), ('garage', b'SGARAGE '))
-            raw, crc = garage._donor_raw(d, b'LUCIA 1 ')
-            self.assertEqual(raw, raw0[:off] + b'LUCIA 1 ' + raw0[off + 8:])
+            self.assertEqual(raw0, tpl[:off] + b'SAV  GAR' + tpl[off + 8:])
+            self.assertEqual(crc0, zlib.crc32(raw0))
+            self.assertEqual(garage.record_plate(raw0), ('garage', off, b'SAV  GAR'))
+            raw, crc = garage._donor_raw(d, garage.plate_bytes('LUC 1'))
+            self.assertEqual(raw, tpl[:off] + b'LUC  1  ' + tpl[off + 8:])
             self.assertEqual(crc, zlib.crc32(raw))
+            for bad in (b'SHORT', b'TOO LONG!', 'LUC  1  '):
+                with self.assertRaises(fl.FeatureError) as e:
+                    garage._donor_raw(d, bad)
+                self.assertEqual(str(e.exception), 'verify_failed')
 
 
 class InPlace(unittest.TestCase):
@@ -104,8 +167,8 @@ class InPlace(unittest.TestCase):
         recs = [(0x958e300a, zlib.crc32(a), a), (0x11111111, zlib.crc32(c), c), (0x22222222, garage._s32(zlib.crc32(signed)), signed)]
         t = section(recs)
         old = fl.payload(t, garage.SEC_VEH)[garage.K_RECORDS]
-        plan = [{'index': 0, 'offset': 62, 'old': b'EN4  76T', 'new': b'LUCIA 1 '},
-                {'index': 2, 'offset': 62, 'old': b'TH3  0VH', 'new': b'VVC 55  '}]
+        plan = [{'index': 0, 'offset': 62, 'old': b'EN4  76T', 'new': garage.plate_bytes('LUC IA1')},
+                {'index': 2, 'offset': 62, 'old': b'TH3  0VH', 'new': garage.plate_bytes('VVC 55')}]
         t2 = garage._write_plates(t, old, plan)
         new = fl.payload(t2, garage.SEC_VEH)[garage.K_RECORDS]
         self.assertEqual(new[1], old[1])
@@ -121,7 +184,7 @@ class InPlace(unittest.TestCase):
         rest = lambda x: x.replace(b' ', b'')
         self.assertEqual(len(rest(t2)) - len(rest(t)), len(str(new[0][garage.K_REC_CRC])) - len(str(old[0][garage.K_REC_CRC]))
                          + len(str(new[2][garage.K_REC_CRC])) - len(str(old[2][garage.K_REC_CRC]))
-                         + sum(len(str(x)) for x in b'LUCIA 1 VVC 55  ') - sum(len(str(x)) for x in b'EN4  76TTH3  0VH'))
+                         + sum(len(str(x)) for x in b'LUC  IA1VVC  55 ') - sum(len(str(x)) for x in b'EN4  76TTH3  0VH'))
         json.loads(t2)
 
     def test_a_changed_record_is_refused(self):
@@ -129,7 +192,7 @@ class InPlace(unittest.TestCase):
         t = section([(1, zlib.crc32(a), a)])
         old = fl.payload(t, garage.SEC_VEH)[garage.K_RECORDS]
         with self.assertRaises(fl.FeatureError) as e:
-            garage._write_plates(t, old, [{'index': 0, 'offset': 62, 'old': b'XXXXXXXX', 'new': b'LUCIA 1 '}])
+            garage._write_plates(t, old, [{'index': 0, 'offset': 62, 'old': b'XXXXXXXX', 'new': b'LUC  IA1'}])
         self.assertEqual(str(e.exception), 'verify_failed')
 
 

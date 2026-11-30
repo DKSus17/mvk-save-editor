@@ -2274,11 +2274,17 @@
 "Add a car here": "إضافة سيارة هنا",
 "Next car goes here": "السيارة التالية ستوضع هنا",
 "Next car goes to": "مكان السيارة التالية",
-"You can change the plate of a car parked in your garages: up to {0} letters, numbers and spaces.": "يمكنك تغيير لوحة سيارة مركونة في مرائبك: حتى {0} من الأحرف اللاتينية والأرقام والمسافات.",
 "Edition cars keep theirs, and so do cars whose plate the save doesn’t hold.": "تحتفظ سيارات الإصدارات بلوحاتها، وكذلك السيارات التي لا يحفظ ملف الحفظ لوحاتها.",
-"A plate takes {0} to {1} letters, numbers and spaces.": "تتكوّن اللوحة من {0} إلى {1} من الأحرف اللاتينية والأرقام والمسافات.",
-"Comes with a record of its look and parts from a save, with the plate SGARAGE or one you write.": "يأتي مع سجل لشكله وقطعه من ملف حفظ، مع اللوحة SGARAGE أو لوحة تكتبها أنت.",
 "Plate changes stay with this save.": "تبقى تغييرات اللوحات في ملف الحفظ هذا.",
-"You can change the plate of a car parked in your garages: up to {0} letters, numbers and spaces. Edition cars keep theirs, and so do cars whose plate the save doesn’t hold.": "يمكنك تغيير لوحة سيارة مركونة في مرائبك: حتى {0} من الأحرف اللاتينية والأرقام والمسافات. تحتفظ سيارات الإصدارات بلوحاتها، وكذلك السيارات التي لا يحفظ ملف الحفظ لوحاتها.",
-"Each edit goes to the same thing in the other save: the bank, an ammo type, a stat or a World setting. Anything a save doesn’t have is left out. Garage cars go to the first free spot of each save. Plate changes stay with this save.": "يذهب كل تعديل إلى الشيء نفسه في ملف الحفظ الآخر: البنك، أو نوع ذخيرة، أو إحصائية، أو إعداد في «العالم». ما لا يوجد في ملف حفظ يُترك. تذهب سيارات المرآب إلى أول مكان فارغ في كل ملف حفظ. تبقى تغييرات اللوحات في ملف الحفظ هذا."
+"Each edit goes to the same thing in the other save: the bank, an ammo type, a stat or a World setting. Anything a save doesn’t have is left out. Garage cars go to the first free spot of each save. Plate changes stay with this save.": "يذهب كل تعديل إلى الشيء نفسه في ملف الحفظ الآخر: البنك، أو نوع ذخيرة، أو إحصائية، أو إعداد في «العالم». ما لا يوجد في ملف حفظ يُترك. تذهب سيارات المرآب إلى أول مكان فارغ في كل ملف حفظ. تبقى تغييرات اللوحات في ملف الحفظ هذا.",
+"You can change the plate of a car parked in your garages.": "يمكنك تغيير لوحة سيارة مركونة في مرائبك.",
+"Like the game’s own plates, it takes up to {0} letters or numbers on each side of the state emblem.": "مثل لوحات اللعبة نفسها، تتسع لما يصل إلى {0} من الأحرف اللاتينية أو الأرقام على كل جانب من شعار الولاية.",
+"Left of the state emblem": "يسار شعار الولاية",
+"Right of the state emblem": "يمين شعار الولاية",
+"As the game shows it": "كما تعرضها اللعبة",
+"A plate needs {0} to {1} letters or numbers left of the state emblem, and takes up to {2} right of it.": "تحتاج اللوحة إلى {0} إلى {1} من الأحرف اللاتينية أو الأرقام يسار شعار الولاية، وتتسع لما يصل إلى {2} يمينه.",
+"A plate takes up to {0} letters or numbers on each side of the state emblem.": "تتسع اللوحة لما يصل إلى {0} من الأحرف اللاتينية أو الأرقام على كل جانب من شعار الولاية.",
+"A plate takes only the letters A to Z and the numbers {0} to {1}.": "لا تقبل اللوحة إلا الأحرف من A إلى Z والأرقام من {0} إلى {1}.",
+"Comes with a record of its look and parts from a save, with the plate SAV GAR or one you write.": "يأتي مع سجل لشكله وقطعه من ملف حفظ، مع اللوحة SAV GAR أو لوحة تكتبها أنت.",
+"You can change the plate of a car parked in your garages. Like the game’s own plates, it takes up to {0} letters or numbers on each side of the state emblem. Edition cars keep theirs, and so do cars whose plate the save doesn’t hold.": "يمكنك تغيير لوحة سيارة مركونة في مرائبك. مثل لوحات اللعبة نفسها، تتسع لما يصل إلى {0} من الأحرف اللاتينية أو الأرقام على كل جانب من شعار الولاية. تحتفظ سيارات الإصدارات بلوحاتها، وكذلك السيارات التي لا يحفظ ملف الحفظ لوحاتها."
 }

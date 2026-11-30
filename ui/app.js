@@ -3572,7 +3572,8 @@
         para('Some PS5 consoles fetch the save over IPv6, even when everything else uses IPv4. The page names the network adapter this computer uses for the PS5 and says how to turn IPv6 on for it. Nothing needs to change on the router.', AGAIN)],
       ['nothing', 'The PS5 says there’s nothing to transfer, or stops before any file arrives',
         para('The PS5 still has a GTA VI save, so it has nothing to receive. Delete the save on the PS5, then open Data Transfer again.') + `<p class="path">${AFTER_DELETE}</p>`
-        + para('If PS Plus auto-sync is on for GTA VI, it can put the save back from cloud storage after you delete it. Turn off auto-sync for GTA VI until you know the edited save works.')],
+        + para('If PS Plus auto-sync is on for GTA VI, it can put the save back from cloud storage after you delete it. Turn off auto-sync for GTA VI until you know the edited save works.',
+          'The Japan-only PS5 Digital Edition 日本語専用 can also refuse a send-back for another reason. It asks for a detail of your account, which Save Garage reads from the PS5 during a download. Download once, even if no GTA VI save is found, then send back again.')],
       ['user-data', 'The PS5 asks what to transfer', para('Pick user data. It’s the right option for sending your saves back.')],
       ['wont-load', 'If the save won’t load',
         howList([['Delete the GTA VI save on the PS5 again.', AFTER_DELETE], ['On the Send back step, click Put the originals back.', 'This swaps your untouched saves back in.'], ['Send the saves to the PS5 again.']])

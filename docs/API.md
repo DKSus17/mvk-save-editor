@@ -185,6 +185,30 @@ catalogue's kits it has and the parts under its standard kit. `ammoOnly` names t
 the weapon (left alone, as on the Ammo tab). `problem` is a refusal code (below) while nothing can be added. `items`,
 `parents`, `rows`, `guidDigits` and `indexDigits` let the page work out the inventory slots and bytes a pick adds.
 
+It also carries `outfits`, the saved outfits each character can be given ([Saved outfits](#saved-outfits-wardrobe-and-gear-experimental)),
+or `null` with the reason in `errors.outfits` when this save can't show them:
+
+```jsonc
+"outfits": {
+  "characters": [{"key": "lucia", "name": "Lucia", "problem": null, "itemsProblem": null, "items": 1069, "itemsFree": 3353,
+                  "free": 10, "inUse": 1,
+                  "outfits": [{"id": "l-563e915a", "name": "Dirt Bike", "number": 1, "label": "c0d82033", "slot": "563e915a",
+                               "src": "both", "state": "add",
+                               "garments": [{"id": "dbde4a3f", "state": "9c783318", "catalog": false, "owned": false, "n": null}, …]}, …]}, …],
+  "types": {"backpacktank": "Backpack tank", …}, "slots": 11, "itemLimit": 4095, "itemMax": 4422, "risk": "experimental"
+},
+"errors": {}
+```
+
+Per outfit: `name` is the game's text for its label (`null` without one: the page calls it Outfit and its `number`),
+`src` where it comes from (`both` third-party saves, or the `mega` save only), and `state` what an edit would do: `add`
+(its slot is empty), `has` (the slot holds this very outfit) or `slot_in_use` (the slot holds another outfit, such as
+the player's own: left alone); `null` while `problem` names a layout the edit refuses (`outfits_layout`). Per garment:
+`catalog` (clothing the Wardrobe can add to this character), `owned` (in its inventory; `null` while `itemsProblem` says
+the inventory can't be read, and then no garment can be added) and `n` (a name a hash search found, for garments the
+catalogue doesn't name; `types` gives the words for their types). `free` and `inUse` count the character's 11 outfit
+slots.
+
 ## GET /api/garage?file=…
 
 What the Garage section shows and offers for this save: `garage.read()` (see [Garage](#garage-vehicles-and-properties)
@@ -331,9 +355,9 @@ World tab sets the levels in it).
 | `/api/choose-account` | `{"owner": "<account id>"}` | Answers the download's question when several PS5 accounts have a GTA VI save: while the job's stage is `choose_account`, `job.accounts` lists `{id, name, saves}` and only those ids are accepted |
 | `/api/stunt-edits` | `{"file": "…", "groups": ["jumps", "base", "bridges"]}` | The stat edits that mark those stunt types found and completed, for the page to add to `stats` |
 | `/api/preview` | `{"file": "…", "stats": [...], "completion": {...}, "guns": {...}, "items": {...}, "garage": {...}}` | Works out the 100% checklist as it would be after these edits, without writing anything: `{"ok": true, "overall": {...}, "lines": [{key, value, of, percent, done}]}`, or `{"ok": false, "failed": [part names]}` naming the parts that fail on this save (`guns`, `items` and `garage` among them). Garage cars a compendium doesn't list yet are added to it, which can move the figure |
-| `/api/patch` | `{"slot": "…", "money": [...], "ammo": [...], "stats": [...], "guns": {...}, "items": {...}, "consumables": {...}, "garage": {...}, "completion": {...}, "world": {...}, "raw": [...]}` | Applies every edit for one save to its original, re-encrypts it and gets it ready to send. `guns` the Ammo tab's guns to add (below), `items` the Wardrobe and gear section's items (below), `consumables` the Ammo tab's consumables to fill (below), `garage` the Garage section's cars and properties (below), `completion` holds one choice per part (see the Completion tab, and the cheats below), `world` the World tab's edits (below), `raw` single Save data values. An Autosave edit that would make the save bigger than its `sizeLimit` is refused with `save_autosave_too_big`, whatever it changes |
+| `/api/patch` | `{"slot": "…", "money": [...], "ammo": [...], "stats": [...], "guns": {...}, "items": {...}, "consumables": {...}, "outfits": {...}, "garage": {...}, "completion": {...}, "world": {...}, "raw": [...]}` | Applies every edit for one save to its original, re-encrypts it and gets it ready to send. `guns` the Ammo tab's guns to add (below), `items` the Wardrobe and gear section's items (below), `consumables` the Ammo tab's consumables to fill (below), `outfits` the Wardrobe and gear section's saved outfits (below), `garage` the Garage section's cars and properties (below), `completion` holds one choice per part (see the Completion tab, and the cheats below), `world` the World tab's edits (below), `raw` single Save data values. An Autosave edit that would make the save bigger than its `sizeLimit` is refused with `save_autosave_too_big`, whatever it changes |
 | `/api/patch-many` | `{"items": [{"slot": "…", "money": [...], …}, …]}` | Saves several saves' edits in one job, one save after the other (at most 32, each save once). Each item is what `/api/patch` takes. While it runs, `job.slotFile`, `job.slotIndex` and `job.slotCount` say which save it is on. A save whose edits change nothing is passed over; any other refusal stops the job there (its `detail` ends with `(save n of N: file)`), and the saves before it stay saved |
-| `/api/copy-edits` | `{"from": "…", "to": ["…", …], "edits": {"money": [...], …}}` | Matches one save's edits to other saves, without writing anything: `{"results": {"<file>": {"edits": {...}, "count": 3, "skipped": [{part, label, why}]}}}`, or `{"error": "<code>"}` for a save it can't do. Each edit goes to the same thing in the other save: a money edit to the same account or wallet, at most that save's `max` (its extra stacks and the BuckMe limit fix only where it has them); an ammo edit to the same ammo type of the same character, at most its full load; a stat edit to the same stat (its base, qualifier and owner hashes). World and Completion choices are copied as they are, guns only the ones that save offers, and items only the entries that save can still take (one it refuses is named in `skipped` with its code and a `count`). A `consumables` edit keeps, per character, the consumables that save's character has fewer of than the most (`"all"` becomes those ids); a character whose inventory that save can't change is named in `skipped` with the reason. A `garage` edit is copied without any `spot`, since a spot belongs to one save's garages: each car goes to the first free spot of that save's garages, and the properties, edition cars and models that save has already are left out (garage.py would skip them); `experimental` goes along only when a property needs it. Its `plates` aren't copied (they name one save's own cars); a car added with a `plate` keeps it. Save data (`raw`) edits are never copied. Each save's edits are tried on a copy of it, the Autosave's within its `sizeLimit` (`autosave_too_big` otherwise), and a part it refuses is left out, named in `skipped` with the reason |
+| `/api/copy-edits` | `{"from": "…", "to": ["…", …], "edits": {"money": [...], …}}` | Matches one save's edits to other saves, without writing anything: `{"results": {"<file>": {"edits": {...}, "count": 3, "skipped": [{part, label, why}]}}}`, or `{"error": "<code>"}` for a save it can't do. Each edit goes to the same thing in the other save: a money edit to the same account or wallet, at most that save's `max` (its extra stacks and the BuckMe limit fix only where it has them); an ammo edit to the same ammo type of the same character, at most its full load; a stat edit to the same stat (its base, qualifier and owner hashes). World and Completion choices are copied as they are, guns only the ones that save offers, and items only the entries that save can still take (one it refuses is named in `skipped` with its code and a `count`). A `consumables` edit keeps, per character, the consumables that save's character has fewer of than the most (`"all"` becomes those ids); a character whose inventory that save can't change is named in `skipped` with the reason. An `outfits` edit keeps, per character, the outfits whose slot is empty in that save (`"all"` becomes those ids); one it has already is dropped, one whose slot holds another outfit there is named in `skipped` (`slot_in_use`, with a `count`), and a save whose saved outfits are laid out otherwise is named with `outfits_layout`. A `garage` edit is copied without any `spot`, since a spot belongs to one save's garages: each car goes to the first free spot of that save's garages, and the properties, edition cars and models that save has already are left out (garage.py would skip them); `experimental` goes along only when a property needs it. Its `plates` aren't copied (they name one save's own cars); a car added with a `plate` keeps it. Save data (`raw`) edits are never copied. Each save's edits are tried on a copy of it, the Autosave's within its `sizeLimit` (`autosave_too_big` otherwise), and a part it refuses is left out, named in `skipped` with the reason |
 | `/api/restore` | none, or `{"slot": "…", "selectionId": "…"}` | Puts the original saves back, ready to send. With `slot`, only that save's original goes back and only its edits are forgotten (its `applied` and `changes`); the other saves keep theirs, and `job.slotFile` names it. A `slot` that isn't in the open download is refused with `bad_slot`, and a `selectionId` that isn't the open one's with `selection_changed` |
 | `/api/local-open?name=…` | The decrypted file (`application/octet-stream`, up to 32 MiB) | Opens a decrypted save file (`SARC0001`, `memory.dat`) on its own; see [Saves on this computer](#saves-on-this-computer) |
 | `/api/local-reopen` | `{"id": "…"}` | Opens a file saved on its own again |
@@ -620,6 +644,65 @@ Refused, with nothing written: `inventory_damaged` (as for the guns), `consumabl
 as the guns need it, or a consumable's pocket row isn't one main-list row under the character's row holding at least
 1), `item_limit` (an inventory would pass 4,422 Items entries), `not_offered` (not one of the four), `guid_overflow`,
 `bad_request`, `verify_failed`. In the job's error they carry the `save_` prefix.
+
+### Saved outfits (Wardrobe and gear, experimental)
+
+```jsonc
+"outfits": {
+  "lucia": ["l-563e915a", "l-ca6379ea"],    // outfit ids from outfits.characters[].outfits, or "all"
+  "jason": "all"
+}
+```
+
+Copies saved outfits found in two finished third-party saves into Lucia's and Jason's empty outfit slots. Thanks to
+slaysohard on Discord for the mega save they come from.
+
+Where they are: section PlayerAppearance `9653b39d`, `CodeSaveBlock` / `$0x9653b39d` / `PlayerSavedOutfits`
+`$0x32fe6867`, one entry per character (Jason, then Lucia). Each entry's `SavedOutfits` `$0x05d6ce7c` holds 31 records,
+one per slot, with the same 31 slot keys in the same order in every save:
+
+```jsonc
+{"$key": "0x563e915a",                                          // the slot
+ "$0xfb5bb20d": [{"$0x65121749": {"$data": "0x62c270c5"},       // IncludedKits: KitName, the garment's item hash
+                  "$0x3eaddcd7": {"$data": "0x44e21c90"}}, …],  //   and StateName, how it is worn (BASE)
+ "$0x890aca98": [],                                             // KitPedDefinitions, empty in every save
+ "$0xce95106e": {"$data": "0xc0d82033"},                        // WardrobeName: a game text label ("Dirt Bike"), or 0
+ "$0xd690d968": 0}                                              // 0, or 1 on one outfit: meaning unknown
+```
+
+11 of the 31 slots hold saved outfits: in every save each holds either the empty record (no garments, WardrobeName 0,
+flag 0) or a named outfit. The game names an outfit a player saves "Outfit" (`cbe62f7c`). The other 20 slots are the
+game's own (the outfit being worn, story outfits, sets of dozens of garments) and are never named or touched.
+
+The outfits offered are the mega save's 11 named outfits a character; 9 a character are the same record in the same
+slot in the "100%" save (`src` `both`). Jason: Dirt Bike, Football, Jumpsuit, Officer XXX, Mascot, Soldier, SWAT, Diver,
+Nudist, Police and Costume Party. Lucia: Dirt Bike, Lingerie, Stripper, Diver, Jumpsuit, Waitress, Colossus, Officer XXX,
+Nudist (twice) and Police. The names are the game's text for their labels. The 100% save's only other one, its
+player's own everyday outfit, is not offered.
+
+What it changes:
+
+- First, the chosen outfits' garments that are catalogue clothing for that character and that it lacks are added to
+  its wardrobe the way the Wardrobe adds them ([Items to add](#items-to-add-wardrobe-and-gear), within 4,422 Items
+  entries). Most of the garments are costume pieces that no save holds as an item, the two source saves included: they
+  can't be owned, and the outfit holds them as the source save does.
+- Then each chosen outfit is written into the slot it has in the source save, and only when that slot holds the empty
+  record exactly. The record's text is replaced by the source record's, byte for byte, and nothing else in the section
+  changes: not the player's own outfits, not the slot being worn (`ActiveOutfitSlot`), not the other slots.
+- A slot that holds anything else is left alone and its outfit skipped, so the same edit again changes nothing.
+
+The log has a line per character with garments added, `{"what": "items", "label": "Items added for saved outfits
+(Lucia)", "to": 2, …}` (as for items), then a line per character with outfits written: `{"what": "outfits", "label":
+"Saved outfits added (Lucia)", "from": "", "to": 10, "character": "lucia", "outfits": ["l-563e915a", …], "names":
+["Dirt Bike", …], "slots": ["563e915a", …], "garments": 57, "itemsAdded": 2, "notItems": 50, "bytes": 9023}`
+(`garments` counts the outfits' garments, `notItems` those that aren't catalogue clothing; `bytes`, on the first
+outfits line, is what PlayerAppearance grew by). Not tested on a PS5 yet.
+
+Refused, with nothing written: `outfits_layout` (PlayerSavedOutfits isn't laid out as above: not the two entries in that
+order with their usual keys, not the 31 slots in order, a record of another shape, a game slot named, an outfit slot
+holding garments without a name), `not_offered` (not one of that character's outfits), `bad_request`, `verify_failed`,
+and the items' refusals for the garments it adds (`item_limit`, `items_layout`, `inventory_damaged`, `guid_overflow`).
+In the job's error they carry the `save_` prefix.
 
 ### Robberies (Completion tab)
 

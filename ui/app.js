@@ -321,6 +321,7 @@
       if (returnTarget) S.slot = returnTarget;
     }
     S.state = st;
+    if (supportDlg?.dataset.mode === 'ask' && job.status === 'running') supportClose();   // never during a job
     if (prevJob && prevJob !== jobKey && job.status === 'done') jobDone(job);
     if (prevJob && prevJob !== jobKey && job.status === 'error') S.localError = null;
     S.lastJob = jobKey;
@@ -374,7 +375,7 @@
     if (job.kind === 'pair' || job.kind === 'download') {   // on to the next step; under Help or Credits, once that is closed
       if (SIDE.includes(S.manualView)) S.sideFrom = null; else S.manualView = null;
     }
-    if (job.kind === 'upload') { S.deleted = false; S.journeyFrom = null; }
+    if (job.kind === 'upload') { S.deleted = false; S.journeyFrom = null; supportSoon(); }
   }
 
   // an upload that sits at "PS5 connected" and doesn't move on: since when, by this page's clock (from the first poll
@@ -3557,6 +3558,7 @@
       return `<section class="title-card"><span class="chip">Done</span><h1>Your save is back on the PS5</h1>
           <p>Start GTA VI and load the save you edited. Check the values in the game before you play on.</p></section>
         <div class="stack">
+          ${supportCard()}
           <div class="panel stack"><h2 class="h3">If the save won’t load</h2>
             <ol class="how"><li><strong>Delete the GTA VI save on the PS5 again.</strong><span class="path">${PS5_DELETE}.</span></li>
               <li><strong>Click Put the originals back.</strong><span class="path">This swaps your untouched saves back in.</span></li>
@@ -3750,7 +3752,14 @@
       ['update-failed', 'The bottom of the page says “Update failed”',
         para('Nothing changed, and Save Garage stays on the version you have. A download that didn’t finish or failed a check is tried again at the next check, or when you click Check for updates. The file update/update.log in the data folder says what happened.')],
       ['github', quote('Couldn’t reach GitHub to check for updates.'),
-        para('Save Garage keeps working on the version you have. It checks again when it starts and every 6 hours, or when you click Check for updates.')]]]];
+        para('Save Garage keeps working on the version you have. It checks again when it starts and every 6 hours, or when you click Check for updates.')]]],
+    // 1.37.0: tips, through the Support dialog (its links open the website; Help itself links out only to the guide)
+    ['support', 'Supporting Save Garage', 'heart', 0, [
+      ['tips', 'How can I support Save Garage?',
+        para('Save Garage is free and made in spare time. Tips keep it going: fixes after GTA VI updates, new features and testing on a PS5.',
+          'To leave a tip, click Support at the top of the page or the button below. Each choice opens savegarage.dev in your browser.')
+        + `<div class="row"><button class="btn small" type="button" data-act="support" aria-haspopup="dialog">${ic('heart')}Support Save Garage</button></div>`
+        + para('Tipping is up to you, and every feature stays free. Reporting a problem or telling a friend about Save Garage helps too.')]]]];
 
   function viewHelp() {
     const toc = HELP.map(([g, name, icon, flip]) => `<li><a href="#help-${g}">${ic(icon, flip)}<span>${name}</span></a></li>`).join('');
@@ -3790,6 +3799,125 @@
     if (!to) return;
     to.scrollIntoView({block: 'start', behavior: motionOK() ? 'smooth' : 'auto'});
     (d ? d.querySelector('summary') : sec.querySelector('h2')).focus({preventScroll: true});
+  }
+
+  // ---- Support Save Garage (1.37.0). Save Garage is free; a player it helped can leave a tip on savegarage.dev/support,
+  // the page that holds the payment links (Stripe's and GitHub Sponsors), so they can change there without an update. The
+  // page makes no request of its own for any of this: it only shows links, which open in the player's browser
+  // (target=_blank: both desktop apps hand those to the system browser). The Support pill in the masthead, the footer link
+  // and the Help answer open the Support dialog; the Done screen after a send-back shows a quiet card; and after a
+  // send-back this page saw succeed, the dialog asks once per version: never on the first run, never while a job runs, and
+  // never again after "Don't show this again". It remembers that in this browser's localStorage, as the language is kept
+  // (save-garage-support: {"since": first seen, "asked": the version it last asked in, "never": true}).
+  const SUPPORT_URL = 'https://savegarage.dev/support';
+  const TIPS = [1, 5, 10];                         // the website's ?a= amounts, in US dollars: "$5" in every language
+  const SUPPORT_KEY = 'save-garage-support';
+  const SUPPORT_WAIT = 3800;                       // after a send-back: the "Save delivered" moment (2.6 s), then a breath
+  // what it remembers, or null where this browser keeps nothing (then it never asks)
+  const prefs = () => { try { return JSON.parse(localStorage.getItem(SUPPORT_KEY) || '{}') || {}; } catch { return null; } };
+  const savePrefs = p => { try { localStorage.setItem(SUPPORT_KEY, JSON.stringify(p)); } catch { /* private mode */ } };
+  // the first run: the browser session that first opened Save Garage here (a reload keeps it, in sessionStorage). A
+  // language picked here before (i18n.js keeps it under save-garage-language) means it isn't new here.
+  const FIRST_RUN = (() => {
+    try {
+      if (sessionStorage.getItem(SUPPORT_KEY + '-first-run')) return true;
+      const p = prefs();
+      if (!p) return true;
+      if (p.since) return false;
+      savePrefs({...p, since: Date.now()});
+      if (localStorage.getItem('save-garage-language')) return false;
+      sessionStorage.setItem(SUPPORT_KEY + '-first-run', '1');
+      return true;
+    } catch { return true; }
+  })();
+  // ... and a Save Garage that has just installed an update ran here before
+  const firstRun = () => FIRST_RUN && !S.state?.update?.installed;
+  // the dialog may ask: the version is known, it hasn't asked in this one, it wasn't turned off, and this isn't the first run
+  const supportMay = () => { const v = S.state?.version, p = prefs(); return !!(v && p && !p.never && p.asked !== v && !firstRun()); };
+  // the player has seen it in this version (opened Support, or followed a tip link), so the dialog won't ask in it
+  const supportSeen = () => { const v = S.state?.version, p = prefs(); if (v && p && p.asked !== v) savePrefs({...p, asked: v}); };
+
+  const heartMark = `<span class="porthole heart" aria-hidden="true">${ic('heart')}</span>`;
+  const LINK_OUT = 'target="_blank" rel="noopener noreferrer"';   // a new window: the player's browser
+  // the tip choices, each a link to the website: $1, $5 and $10, another amount, and GitHub Sponsors (id: the label's)
+  const tipChoices = id => `<div class="tip-pick"><p class="tip-label" id="${id}">Leave a tip</p>
+      <div class="tips" role="group" aria-labelledby="${id}">${TIPS.map(a => `<a class="btn small tip" href="${SUPPORT_URL}?a=${a}" ${LINK_OUT} data-act="tip" data-value="${a}"><span data-no-i18n>$${a}</span></a>`).join('')}<a class="btn small tip" href="${SUPPORT_URL}" ${LINK_OUT} data-act="tip" data-value="other">Another amount</a><a class="btn small tip" href="${SUPPORT_URL}" ${LINK_OUT} data-act="tip" data-value="sponsors">${ic('heart')}<span data-no-i18n>GitHub Sponsors</span></a></div>
+      <p class="note">Each choice opens savegarage.dev in your browser.</p></div>`;
+  const SUPPORT_LEAD = 'Save Garage is free and made in spare time. Tips keep it going: fixes after GTA VI updates, new features and testing on a PS5.';
+  // the Done screen's card, under the success message: quiet (no primary button, nothing lit), and it blocks nothing
+  const supportCard = () => `<section class="panel support-card" aria-labelledby="support-card-h">
+      <div class="support-head">${heartMark}<div class="support-text"><h2 class="h3" id="support-card-h">Support Save Garage</h2>
+        <p class="detail">Save Garage is free and made in spare time. If it helped, a tip keeps it going.</p></div></div>
+      ${tipChoices('tip-label-card')}</section>`;
+  // the dialog's content: 'panel', the tip choices (from the pill, the footer and Help), or 'ask', the once-per-version
+  // question after a send-back, whose Support Save Garage turns it into the panel. data-first: where the keyboard starts
+  // ("Not now" when it asks, so a stray Enter only closes it)
+  function supportBody(mode) {
+    const head = `<div class="support-head">${heartMark}<h2 id="support-title" tabindex="-1"${mode === 'panel' ? ' data-first' : ''}>Support Save Garage</h2></div>
+        <p class="support-lead" id="support-lead">${SUPPORT_LEAD}</p>`;
+    if (mode === 'ask') return `<div class="dialog-box">
+        <p class="support-done">${ic('check-circle')}<span>Your save is back on the PS5</span></p>${head}
+        <div class="dialog-actions"><button class="btn primary" type="button" data-act="support-open">${ic('heart')}Support Save Garage</button>
+          <button class="btn" type="button" data-act="support-later" data-first>Not now</button>
+          <button class="btn quiet" type="button" data-act="support-never">Don’t show this again</button></div>
+        <p class="note">Save Garage asks once per version.</p></div>`;
+    return `<div class="dialog-box">${head}${tipChoices('tip-label-dialog')}
+        <div class="dialog-actions"><button class="btn" type="button" data-act="support-close">Close</button></div></div>`;
+  }
+  // the dialog is in the page only while it is open (a <dialog> at the end of <body>), so nothing of it is left closed
+  let supportDlg = null;
+  let supportFrom = null;                          // what opened it: the keyboard goes back there when it closes
+  const supportFocus = () => supportDlg?.querySelector('[data-first]')?.focus();
+  const supportClose = () => supportDlg?.close();
+  function openSupport(mode, from) {
+    if (supportDlg) { if (mode === 'panel') supportPanel(); return; }
+    supportFrom = from || (document.activeElement !== document.body ? document.activeElement : null);
+    const d = supportDlg = document.createElement('dialog');
+    d.className = 'dialog'; d.id = 'support'; d.dataset.mode = mode;
+    d.setAttribute('aria-labelledby', 'support-title');
+    d.setAttribute('aria-describedby', 'support-lead');
+    d.innerHTML = supportBody(mode);
+    // however it closes (Close, Not now, Escape, a click outside it, a tip link): gone, and the keyboard back where it was
+    d.addEventListener('close', () => {
+      const back = supportFrom;
+      supportFrom = null; supportDlg = null;
+      d.remove();
+      if (back?.isConnected) back.focus({preventScroll: true});
+    });
+    d.addEventListener('click', e => { if (e.target === d) d.close(); });   // the backdrop: the box fills the dialog
+    // Tab and Shift+Tab go round the dialog's controls, never out of it
+    d.addEventListener('keydown', e => {
+      if (e.key !== 'Tab') return;
+      const stops = $$('a[href], button:not(:disabled)', d);
+      if (!stops.length) return;
+      const i = stops.indexOf(document.activeElement);
+      if (e.shiftKey && i <= 0) { e.preventDefault(); stops[stops.length - 1].focus(); }
+      else if (!e.shiftKey && i === stops.length - 1) { e.preventDefault(); stops[0].focus(); }
+    });
+    document.body.append(d);
+    d.showModal();                                 // modal: the page under it is inert
+    supportFocus();
+    if (mode === 'panel') supportSeen();
+  }
+  function supportPanel() {
+    const d = supportDlg;
+    if (!d) return;
+    d.dataset.mode = 'panel';
+    d.innerHTML = supportBody('panel');
+    supportFocus();
+    supportSeen();
+  }
+  // a send-back this page saw succeed: ask a few seconds on, once the "Save delivered" moment has gone, if it may
+  function supportSoon() {
+    clearTimeout(supportSoon.t);
+    if (supportMay()) supportSoon.t = setTimeout(supportAsk, SUPPORT_WAIT);
+  }
+  function supportAsk() {
+    // only from the Done screen (its card is there), never while a job runs or another dialog is open
+    if (!supportMay() || running() || supportDlg || !main.querySelector('.support-card')) return;
+    if (!$('#passed').hidden) { supportSoon.t = setTimeout(supportAsk, 400); return; }
+    savePrefs({...prefs(), asked: S.state.version});
+    openSupport('ask');
   }
 
   const changeLabel = c => c.label || ({bank: 'Bank account', savings: 'Family Savings', cash: 'Cash'})[c.kind] || c.kind;
@@ -4149,8 +4277,17 @@
         .catch(e => toast(ERR[e.code] || ERR.internal)).finally(() => { S.updAuto = null; renderUpdate(); });
       return;
     }
+    if (a === 'tip') {                          // a link to savegarage.dev: it opens in the browser as it is
+      supportSeen();
+      if (b.closest('dialog')) setTimeout(supportClose);
+      return;
+    }
     if (b.tagName === 'A') return;
     e.preventDefault();
+    if (a === 'support') { openSupport('panel', b); return; }   // the masthead pill, the footer link, Help's button
+    if (a === 'support-open') { supportPanel(); return; }       // the question's Support Save Garage: the tip choices
+    if (a === 'support-later' || a === 'support-close') { supportClose(); return; }
+    if (a === 'support-never') { savePrefs({...prefs(), never: true}); supportClose(); return; }
     if (a === 'go') {
       const v = b.dataset.view;
       // Send back opens at once, and a full check of the backup follows (about a second for a whole download), which

@@ -347,8 +347,9 @@ checking), a Family Savings edit `moneyownednowsavings`, and a cash edit the cha
 are found by these names in the save's stats; a save that doesn't name them has them at 262, 274, 275 and 265. An
 `idx` is always the row as the save was downloaded: the ammo edits and the cash edits go in before the bank and Family
 Savings edits, since the BuckMe limit fix takes rows out of the inventory and the rows after them move. Errors
-come back as HTTP 409 `{"error": "<code>", "detail": "…"}`. `/api/pair`, `/api/download`, `/api/patch` and
-`/api/upload` go through GarlicSaves and are refused with `not_signed_in` until Save Garage is signed in.
+come back as HTTP 409 `{"error": "<code>", "detail": "…"}`. `/api/pair`, `/api/download`, `/api/patch`,
+`/api/patch-many` and `/api/upload` go through GarlicSaves and are refused with `not_signed_in` until Save Garage is
+signed in.
 
 ### Download reuse
 

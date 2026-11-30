@@ -342,7 +342,7 @@ def run_tool(args, timeout=120):
 # was cancelled or replaced changes nothing when it ends.
 SIGNIN = {'run': 0, 'status': 'idle', 'code': None, 'link': None, 'until': None, 'error': None, 'http': None, 'stop': None}
 # the jobs that go through GarlicSaves (the key relay, decrypt, encrypt): refused with not_signed_in without a key
-NEEDS_SIGNIN = ('/api/pair', '/api/download', '/api/patch', '/api/upload')
+NEEDS_SIGNIN = ('/api/pair', '/api/download', '/api/patch', '/api/patch-many', '/api/upload')
 
 
 def signin_start():

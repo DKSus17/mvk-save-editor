@@ -249,6 +249,22 @@ def prefix_path():
     return console_dir() / ('pairing-%s.bin' % c['firmware'])
 
 
+def account_registry(sess, user_id):
+    """The account registry values to send back with (lib/Transfer-Metadata/user-registry.json, issue #43): this
+    download's when they hold the PS5 user, else those of the newest download from this console that does. A save
+    deleted from the PS5 can't be downloaded again, but any later download, even one that found no GTA VI save, reads
+    them. None when no download has them."""
+    name = Path('lib', 'Transfer-Metadata', 'user-registry.json')
+    others = sorted((console_dir() / 'sessions').glob('*/' + name.as_posix()), reverse=True)
+    for path in [Path(sess) / name] + others:
+        try:
+            if json.loads(path.read_text('utf-8')).get(str(user_id).lower()):
+                return path
+        except (OSError, ValueError, AttributeError):
+            continue
+    return None
+
+
 def refresh_paired():
     c = STATE['console']
     if not c:
@@ -1952,6 +1968,16 @@ def connection_note(line):
     return '[%s] connection from the PS5 over %s' % (m[1], 'IPv6' if ':' in host and not host.startswith('::ffff:') else 'IPv4')
 
 
+def registry_note(line):
+    """The transfer tool's line for an account registry value the PS5 asked for (0xB5) as a Show details line, without
+    the PS5 user's ID: the key, its type and whether it went from the download or empty (issue #43). None for others."""
+    m = re.match(r'\[data\] (no )?registry value for user=\S+ key=(0x[0-9a-f]+) type=(\d+)', line)
+    if not m:
+        return None
+    return 'The PS5 asked for account registry value %s (type %s): %s' % (
+        m[2], m[3], 'the download has none, sent empty' if m[1] else 'sent the one from the download')
+
+
 UPLOAD_RECEIPT_WAIT = 120
 # the transfer code's lines for a request from the PS5 it had no answer for (pull request #40, GitHub issue #43): a
 # control or data request it doesn't support, or a user registry key it has no value for. They name the request without
@@ -2032,6 +2058,9 @@ def job_upload(target=None):
            'DT_ORACLE_HOST': '127.0.0.1', 'DT_ORACLE_PORT': str(relay().port), 'DT_SYSTEM_VERSION': c['firmware']}
     if MAC:     # a Mac on Wi-Fi often misses the console's search broadcast, so the source announces itself
         env['DT_CONSOLE_IP'] = c['host']
+    registry = account_registry(sess, user['id'])
+    if registry:                # a PS5 that takes only accounts from Japan asks for one of them (issue #43)
+        env['DT_USER_REGISTRY'] = str(registry)
     t0 = time.monotonic()
     slotreuse.invalidate_group(console_dir() / 'sessions')
     p = spawn(['poc.dt_source'], env=env)
@@ -2059,6 +2088,9 @@ def job_upload(target=None):
             continue
         if '[data] connection from' in low or '[tcp] connection from' in low:
             log(connection_note(line))
+        note = registry_note(line)
+        if note:
+            log(note)
         if 'session ended' in low or 'connection ended' in low or 'traceback' in low or 'error' in low:
             refused_key_request(t0)             # a channel closed because GarlicSaves turned its key request down
         if 'could not read windows network adapters' in low:

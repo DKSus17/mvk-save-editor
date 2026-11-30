@@ -12,8 +12,9 @@ import sys
 import threading
 from contextlib import closing
 from pathlib import Path
-from poc.dt_layout import root_manifest, existing_payload
+from poc.dt_layout import root_manifest, existing_payload, user_registry_file
 
+from poc.dt_download import ACCOUNT_REGISTRY
 from poc.dt_metadata import sync_other_metadata, sync_upload_metadata, validate_payload
 from poc.dt_pair import save_prefix
 from poc.dt_ppr_client import derive_with_oracle
@@ -362,6 +363,20 @@ def send_save_chunks(sock, key, nonce, sequence, file_type, file_id):
     return sequence + 1
 
 
+DOWNLOADED_REGISTRY = {(key, value_type) for key, value_type, _ in ACCOUNT_REGISTRY}
+
+
+def downloaded_registry_value(user_id, key):
+    """The value the PS5 gave for this user's registry key when the saves were downloaded (save_user_registry in
+    dt_backend.py), or b"" when the download has none. DT_USER_REGISTRY can name another download's file."""
+    path = Path(os.environ.get("DT_USER_REGISTRY") or
+                user_registry_file(Path(os.environ.get("DT_ASSETS", "poc/dt-crypto/extracted"))))
+    try:
+        return bytes.fromhex(json.loads(path.read_text())[f"{user_id:08x}"][f"{key:#x}"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return b""
+
+
 def user_registry_value(body, sub):
     user_id, key, value_type, _, size = struct.unpack("<IIIIQ", body)
     value = b""
@@ -370,6 +385,11 @@ def user_registry_value(body, sub):
             row = db.execute("SELECT login_id FROM user_info_tbl WHERE user_id = ?", (user_id,)).fetchone()
         if row and row[0]:
             value = row[0].encode() + b"\0"
+    elif (key, value_type) in DOWNLOADED_REGISTRY:
+        value = downloaded_registry_value(user_id, key)
+        if value:
+            print(f"[data] registry value for user={user_id:#x} key={key:#x} type={value_type} from the download",
+                  flush=True)
     if not value:
         print(f"[data] no registry value for user={user_id:#x} key={key:#x} type={value_type}", flush=True)
         # the same request for the app's details, which people paste into bug reports: never the PS5 user's ID

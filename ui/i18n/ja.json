@@ -2248,5 +2248,16 @@
 "Start the game again. VIctory zips your saves into the Saves folder first, then puts the import in their place.": "ゲームを再起動します。VIctoryはまずセーブデータをSavesフォルダーにzipで保存し、それからインポートしたものに置き換えます。",
 "VIctory’s import replaces all your saves with what the zip holds. Use this only if you have no other saves on VIctory.": "VIctoryのインポートは、すべてのセーブデータをzipの中身に置き換えます。VIctoryにほかのセーブデータがない場合だけ使ってください。",
 "Whiplash has no published way to import a save, so these are the steps by hand. A Whiplash build with F1, then IMPORT SAVE, takes the VIctory zip instead: choose VIctory above.": "Whiplashにはセーブデータをインポートする公開された方法がないため、これは手作業の手順です。F1 → IMPORT SAVEがあるWhiplashのビルドなら、代わりにVIctory用のzipを使えます：上でVIctoryを選んでください。",
-"Save Garage writes this save for another platform, as it is saved here. Your PS5 and this download stay as they are.": "Save Garageは、ここに保存されている状態のこのセーブデータを、ほかのプラットフォーム用に書き出します。PS5とこのダウンロードはそのままです。"
+"Save Garage writes this save for another platform, as it is saved here. Your PS5 and this download stay as they are.": "Save Garageは、ここに保存されている状態のこのセーブデータを、ほかのプラットフォーム用に書き出します。PS5とこのダウンロードはそのままです。",
+"Consumables": "消耗品",
+"Fills Lucia’s and Jason’s consumables to the most a character can carry.": "LuciaとJasonの消耗品を、キャラクターが持てる最大数まで補充します。",
+"The save keeps no limit for them, so the most is the highest amount the game has been seen to save, on three different consoles.": "セーブデータには上限が保存されていないため、最大数は、異なる3台の本体でゲームが保存したことが確認されている最も多い数です。",
+"If a character has none of one, it is added, which takes one inventory slot.": "キャラクターが1つも持っていない場合は追加され、インベントリ枠を1つ使います。",
+"Other pocket items aren’t offered yet, because the game hasn’t been seen saving the most of them.": "ほかのポケットアイテムは、ゲームが最大数を保存したことがまだ確認されていないため、まだ扱いません。",
+"Max all consumables": "すべての消耗品を最大に",
+"Maxed out": "上限に到達",
+"Carries the most of each already.": "すでにどれも最大数を持っています。",
+"This character’s inventory doesn’t look the way Save Garage expects, so its consumables are left as they are.": "このキャラクターのインベントリがSave Garageの想定と異なるため、消耗品はそのままです。",
+"Fills Lucia’s and Jason’s consumables to the most a character can carry. The save keeps no limit for them, so the most is the highest amount the game has been seen to save, on three different consoles.": "LuciaとJasonの消耗品を、キャラクターが持てる最大数まで補充します。セーブデータには上限が保存されていないため、最大数は、異なる3台の本体でゲームが保存したことが確認されている最も多い数です。",
+"If a character has none of one, it is added, which takes one inventory slot. Other pocket items aren’t offered yet, because the game hasn’t been seen saving the most of them.": "キャラクターが1つも持っていない場合は追加され、インベントリ枠を1つ使います。ほかのポケットアイテムは、ゲームが最大数を保存したことがまだ確認されていないため、まだ扱いません。"
 }

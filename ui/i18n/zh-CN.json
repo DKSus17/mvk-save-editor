@@ -2251,5 +2251,16 @@
 "Start the game again. VIctory zips your saves into the Saves folder first, then puts the import in their place.": "重新启动游戏。VIctory 会先把你的存档打包成 zip 放进 Saves 文件夹，然后用导入的存档替换它们。",
 "VIctory’s import replaces all your saves with what the zip holds. Use this only if you have no other saves on VIctory.": "VIctory 的导入会用 zip 压缩包里的内容替换你所有的存档。只有在 VIctory 中没有其他存档时才使用这个选项。",
 "Whiplash has no published way to import a save, so these are the steps by hand. A Whiplash build with F1, then IMPORT SAVE, takes the VIctory zip instead: choose VIctory above.": "Whiplash 没有公开的存档导入方法，所以这些是手动操作的步骤。带有 F1 → IMPORT SAVE 的 Whiplash 版本可以改用 VIctory 的 zip 压缩包：请在上方选择 VIctory。",
-"Save Garage writes this save for another platform, as it is saved here. Your PS5 and this download stay as they are.": "Save Garage 会按这里保存的样子，为其他平台写出这个存档。你的 PS5 和这次下载保持不变。"
+"Save Garage writes this save for another platform, as it is saved here. Your PS5 and this download stay as they are.": "Save Garage 会按这里保存的样子，为其他平台写出这个存档。你的 PS5 和这次下载保持不变。",
+"Consumables": "消耗品",
+"Fills Lucia’s and Jason’s consumables to the most a character can carry.": "把 Lucia 和 Jason 的消耗品补满到角色能携带的最大数量。",
+"The save keeps no limit for them, so the most is the highest amount the game has been seen to save, on three different consoles.": "存档中没有保存它们的上限，因此最大数量是在三台不同主机上已知游戏保存过的最高数量。",
+"If a character has none of one, it is added, which takes one inventory slot.": "如果角色一个都没有，就会添加，这会占用一个物品栏位。",
+"Other pocket items aren’t offered yet, because the game hasn’t been seen saving the most of them.": "其他口袋物品暂不提供，因为还没有看到游戏保存它们的最大数量。",
+"Max all consumables": "全部消耗品补满",
+"Maxed out": "已达上限",
+"Carries the most of each already.": "每样都已携带最大数量。",
+"This character’s inventory doesn’t look the way Save Garage expects, so its consumables are left as they are.": "此角色的物品栏与 Save Garage 预期的不一致，因此其消耗品保持不变。",
+"Fills Lucia’s and Jason’s consumables to the most a character can carry. The save keeps no limit for them, so the most is the highest amount the game has been seen to save, on three different consoles.": "把 Lucia 和 Jason 的消耗品补满到角色能携带的最大数量。存档中没有保存它们的上限，因此最大数量是在三台不同主机上已知游戏保存过的最高数量。",
+"If a character has none of one, it is added, which takes one inventory slot. Other pocket items aren’t offered yet, because the game hasn’t been seen saving the most of them.": "如果角色一个都没有，就会添加，这会占用一个物品栏位。其他口袋物品暂不提供，因为还没有看到游戏保存它们的最大数量。"
 }

@@ -2248,5 +2248,16 @@
 "Start the game again. VIctory zips your saves into the Saves folder first, then puts the import in their place.": "Перезапусти игру. VIctory сначала упакует твои сохранения в zip-архив в папке Saves, затем поставит импорт на их место.",
 "VIctory’s import replaces all your saves with what the zip holds. Use this only if you have no other saves on VIctory.": "Импорт в VIctory заменяет все твои сохранения содержимым zip-архива. Используй это, только если у тебя нет других сохранений в VIctory.",
 "Whiplash has no published way to import a save, so these are the steps by hand. A Whiplash build with F1, then IMPORT SAVE, takes the VIctory zip instead: choose VIctory above.": "У Whiplash нет опубликованного способа импортировать сохранение, поэтому вот шаги вручную. Версия Whiplash с F1, затем IMPORT SAVE, вместо этого принимает zip-архив для VIctory: выбери VIctory выше.",
-"Save Garage writes this save for another platform, as it is saved here. Your PS5 and this download stay as they are.": "Save Garage записывает это сохранение для другой платформы в том виде, в каком оно сохранено здесь. Твоя PS5 и эта загрузка остаются как есть."
+"Save Garage writes this save for another platform, as it is saved here. Your PS5 and this download stay as they are.": "Save Garage записывает это сохранение для другой платформы в том виде, в каком оно сохранено здесь. Твоя PS5 и эта загрузка остаются как есть.",
+"Consumables": "Расходные предметы",
+"Fills Lucia’s and Jason’s consumables to the most a character can carry.": "Пополняет расходные предметы Lucia и Jason до максимума, который может нести персонаж.",
+"The save keeps no limit for them, so the most is the highest amount the game has been seen to save, on three different consoles.": "Сохранение не хранит для них никакого предела, поэтому максимум — это наибольшее количество, которое игра, как известно, сохраняла, на трёх разных консолях.",
+"If a character has none of one, it is added, which takes one inventory slot.": "Если у персонажа нет ни одного, предмет добавляется и занимает одно место в инвентаре.",
+"Other pocket items aren’t offered yet, because the game hasn’t been seen saving the most of them.": "Другие карманные предметы пока не предлагаются, потому что ещё не видели, чтобы игра сохраняла их максимум.",
+"Max all consumables": "Все расходные предметы на максимум",
+"Maxed out": "Уже на максимуме",
+"Carries the most of each already.": "Уже несёт максимум каждого.",
+"This character’s inventory doesn’t look the way Save Garage expects, so its consumables are left as they are.": "Инвентарь этого персонажа выглядит не так, как ожидает Save Garage, поэтому его расходные предметы остаются как есть.",
+"Fills Lucia’s and Jason’s consumables to the most a character can carry. The save keeps no limit for them, so the most is the highest amount the game has been seen to save, on three different consoles.": "Пополняет расходные предметы Lucia и Jason до максимума, который может нести персонаж. Сохранение не хранит для них никакого предела, поэтому максимум — это наибольшее количество, которое игра, как известно, сохраняла, на трёх разных консолях.",
+"If a character has none of one, it is added, which takes one inventory slot. Other pocket items aren’t offered yet, because the game hasn’t been seen saving the most of them.": "Если у персонажа нет ни одного, предмет добавляется и занимает одно место в инвентаре. Другие карманные предметы пока не предлагаются, потому что ещё не видели, чтобы игра сохраняла их максимум."
 }

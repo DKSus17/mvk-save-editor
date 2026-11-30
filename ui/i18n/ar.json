@@ -2248,5 +2248,16 @@
 "Start the game again. VIctory zips your saves into the Saves folder first, then puts the import in their place.": "شغّل اللعبة مرة أخرى. يضع VIctory أولًا ملفات حفظك في ملف zip داخل مجلد Saves، ثم يضع الاستيراد مكانها.",
 "VIctory’s import replaces all your saves with what the zip holds. Use this only if you have no other saves on VIctory.": "الاستيراد في VIctory يستبدل كل ملفات حفظك بما يحتويه ملف zip. استخدم هذا فقط إذا لم تكن لديك ملفات حفظ أخرى في VIctory.",
 "Whiplash has no published way to import a save, so these are the steps by hand. A Whiplash build with F1, then IMPORT SAVE, takes the VIctory zip instead: choose VIctory above.": "ليست لدى Whiplash طريقة منشورة لاستيراد ملف حفظ، لذا هذه هي الخطوات يدويًا. إصدار Whiplash الذي فيه F1، ثم IMPORT SAVE، يقبل بدلًا من ذلك ملف zip الخاص بـ VIctory: اختر VIctory أعلاه.",
-"Save Garage writes this save for another platform, as it is saved here. Your PS5 and this download stay as they are.": "يكتب Save Garage ملف الحفظ هذا لمنصة أخرى، كما هو محفوظ هنا. يبقى جهاز PS5 الخاص بك وهذا التنزيل كما هما."
+"Save Garage writes this save for another platform, as it is saved here. Your PS5 and this download stay as they are.": "يكتب Save Garage ملف الحفظ هذا لمنصة أخرى، كما هو محفوظ هنا. يبقى جهاز PS5 الخاص بك وهذا التنزيل كما هما.",
+"Consumables": "المواد الاستهلاكية",
+"Fills Lucia’s and Jason’s consumables to the most a character can carry.": "يملأ المواد الاستهلاكية لدى Lucia وJason حتى أقصى ما تستطيع الشخصية حمله.",
+"The save keeps no limit for them, so the most is the highest amount the game has been seen to save, on three different consoles.": "لا يحتفظ ملف الحفظ بأي حد لها، لذا فالحد الأقصى هو أكبر كمية شوهدت اللعبة تحفظها، على ثلاثة أجهزة ألعاب مختلفة.",
+"If a character has none of one, it is added, which takes one inventory slot.": "إذا لم يكن لدى الشخصية أي منها، فستُضاف، وهذا يشغل خانة واحدة في المخزون.",
+"Other pocket items aren’t offered yet, because the game hasn’t been seen saving the most of them.": "لا تُعرض بعدُ عناصر الجيب الأخرى، لأن اللعبة لم تُشاهَد بعدُ وهي تحفظ أقصى كمية منها.",
+"Max all consumables": "كل المواد الاستهلاكية إلى الأقصى",
+"Maxed out": "في الحد الأقصى",
+"Carries the most of each already.": "تحمل بالفعل أقصى كمية من كل منها.",
+"This character’s inventory doesn’t look the way Save Garage expects, so its consumables are left as they are.": "مخزون هذه الشخصية لا يبدو كما يتوقع Save Garage، لذا تبقى موادها الاستهلاكية كما هي.",
+"Fills Lucia’s and Jason’s consumables to the most a character can carry. The save keeps no limit for them, so the most is the highest amount the game has been seen to save, on three different consoles.": "يملأ المواد الاستهلاكية لدى Lucia وJason حتى أقصى ما تستطيع الشخصية حمله. لا يحتفظ ملف الحفظ بأي حد لها، لذا فالحد الأقصى هو أكبر كمية شوهدت اللعبة تحفظها، على ثلاثة أجهزة ألعاب مختلفة.",
+"If a character has none of one, it is added, which takes one inventory slot. Other pocket items aren’t offered yet, because the game hasn’t been seen saving the most of them.": "إذا لم يكن لدى الشخصية أي منها، فستُضاف، وهذا يشغل خانة واحدة في المخزون. لا تُعرض بعدُ عناصر الجيب الأخرى، لأن اللعبة لم تُشاهَد بعدُ وهي تحفظ أقصى كمية منها."
 }

@@ -2248,5 +2248,16 @@
 "Start the game again. VIctory zips your saves into the Saves folder first, then puts the import in their place.": "Riavvia il gioco. VIctory prima mette i tuoi salvataggi in uno zip nella cartella Saves, poi mette l’importazione al loro posto.",
 "VIctory’s import replaces all your saves with what the zip holds. Use this only if you have no other saves on VIctory.": "L’importazione di VIctory sostituisce tutti i tuoi salvataggi con il contenuto dello zip. Usala solo se non hai altri salvataggi su VIctory.",
 "Whiplash has no published way to import a save, so these are the steps by hand. A Whiplash build with F1, then IMPORT SAVE, takes the VIctory zip instead: choose VIctory above.": "Whiplash non ha un modo pubblicato per importare un salvataggio, quindi questi sono i passaggi a mano. Una versione di Whiplash con F1, poi IMPORT SAVE, prende invece lo zip di VIctory: scegli VIctory qui sopra.",
-"Save Garage writes this save for another platform, as it is saved here. Your PS5 and this download stay as they are.": "Save Garage scrive questo salvataggio per un’altra piattaforma, così com’è salvato qui. La tua PS5 e questo download restano come sono."
+"Save Garage writes this save for another platform, as it is saved here. Your PS5 and this download stay as they are.": "Save Garage scrive questo salvataggio per un’altra piattaforma, così com’è salvato qui. La tua PS5 e questo download restano come sono.",
+"Consumables": "Consumabili",
+"Fills Lucia’s and Jason’s consumables to the most a character can carry.": "Riempie i consumabili di Lucia e di Jason fino al massimo che un personaggio può portare.",
+"The save keeps no limit for them, so the most is the highest amount the game has been seen to save, on three different consoles.": "Il salvataggio non tiene alcun limite per questi oggetti, quindi il massimo è la quantità più alta che si è visto salvare dal gioco, su tre console diverse.",
+"If a character has none of one, it is added, which takes one inventory slot.": "Se un personaggio non ne ha nessuno, viene aggiunto, e occupa uno spazio dell’inventario.",
+"Other pocket items aren’t offered yet, because the game hasn’t been seen saving the most of them.": "Gli altri oggetti da tasca non sono ancora offerti, perché non si è ancora visto il gioco salvarne il massimo.",
+"Max all consumables": "Tutti i consumabili al massimo",
+"Maxed out": "Già al massimo",
+"Carries the most of each already.": "Porta già il massimo di ciascuno.",
+"This character’s inventory doesn’t look the way Save Garage expects, so its consumables are left as they are.": "L’inventario di questo personaggio non è come Save Garage si aspetta, quindi i suoi consumabili restano come sono.",
+"Fills Lucia’s and Jason’s consumables to the most a character can carry. The save keeps no limit for them, so the most is the highest amount the game has been seen to save, on three different consoles.": "Riempie i consumabili di Lucia e di Jason fino al massimo che un personaggio può portare. Il salvataggio non tiene alcun limite per questi oggetti, quindi il massimo è la quantità più alta che si è visto salvare dal gioco, su tre console diverse.",
+"If a character has none of one, it is added, which takes one inventory slot. Other pocket items aren’t offered yet, because the game hasn’t been seen saving the most of them.": "Se un personaggio non ne ha nessuno, viene aggiunto, e occupa uno spazio dell’inventario. Gli altri oggetti da tasca non sono ancora offerti, perché non si è ancora visto il gioco salvarne il massimo."
 }

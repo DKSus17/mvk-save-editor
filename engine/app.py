@@ -1054,6 +1054,22 @@ def restorable(made, snapshot):
             and not (snapshot / 'reused-from.txt').exists())
 
 
+# What a save's edits were and what they changed (its "changes", which the Send step lists) are kept next to it in the
+# session's mod/ folder when they are saved, so both are there again after a restart; restoring the save removes them.
+SAVED_EDITS = ('.edits.json', '.changes.json')
+
+
+def saved_edits(sess, name):
+    """(applied, changes) kept for the save name in sess/mod: None and [] for one that isn't there or can't be read."""
+    def kept(suffix, kind):
+        try:
+            v = json.loads((sess / 'mod' / (name + suffix)).read_text('utf-8'))
+        except (OSError, ValueError):
+            return None
+        return v if isinstance(v, kind) else None
+    return kept(SAVED_EDITS[0], dict), kept(SAVED_EDITS[1], list) or []
+
+
 def restore_session(selected_session=None):
     """After a restart, pick up the latest download so the power button doesn't have to be pressed again, or the recovery
     made from one that was in use (active-recovery.txt). Reads local files only. That automatic restore skips what
@@ -1123,12 +1139,8 @@ def restore_session(selected_session=None):
             s['modified'] = orig.is_file() and orig.read_bytes() != f.read_bytes()   # the transfer library already holds an edited save
             s['recovered'] = (sess / 'before-recovery' / f.name).is_file()
             s['modified'] |= s['recovered']
-            ed = sess / 'mod' / (f.name + '.edits.json')                  # edits applied before a restart
-            if s['modified'] and ed.is_file():
-                try:
-                    s['applied'] = json.loads(ed.read_text('utf-8'))
-                except ValueError:
-                    pass
+            if s['modified']:                   # edits saved before a restart, and what they changed
+                s['applied'], s['changes'] = saved_edits(sess, f.name)
             slots.append(s)
     if not slots:
         return
@@ -1468,9 +1480,11 @@ def job_patch(slot_file, edits):
     shutil.copytree(slot['dir'], mod)
     (mod / slot['inner']).write_bytes(data)
     encrypt_and_import(sess, slot, mod)
-    (sess / 'mod' / (slot['file'] + '.edits.json')).write_text(json.dumps(edits), 'utf-8')
+    changes = summarize(plog)
+    for suffix, kept in zip(SAVED_EDITS, (edits, changes)):
+        (sess / 'mod' / (slot['file'] + suffix)).write_text(json.dumps(kept), 'utf-8')
     with LOCK:
-        slot['modified'] = True; slot['applied'] = edits; slot['changes'] = summarize(plog)
+        slot['modified'] = True; slot['applied'] = edits; slot['changes'] = changes
         STATE['readyToUpload'] = True
     stage('ready_to_upload')
 
@@ -1826,9 +1840,10 @@ def job_recover(name, selection_id, data):
             if (sess / meta).exists():
                 shutil.copyfile(sess / meta, dest / meta)
         (dest / 'mod').mkdir()
-        for meta in (sess / 'mod').glob('*.edits.json'):
-            if meta.name != name + '.edits.json':
-                shutil.copyfile(meta, dest / 'mod' / meta.name)
+        for suffix in SAVED_EDITS:              # the other saves' edits, and what they changed
+            for meta in (sess / 'mod').glob('*' + suffix):
+                if meta.name != name + suffix:
+                    shutil.copyfile(meta, dest / 'mod' / meta.name)
         folder = dest / 'dec' / name
         before = dest / 'before-recovery' / name
         before.parent.mkdir(exist_ok=True)
@@ -1875,7 +1890,8 @@ def job_restore():
     for s in STATE['slots']:
         if s['modified']:
             run_tool(['poc.dt_local_saves', 'import', str(sess / 'lib'), str(STATE['entryId']), s['file'], str(sess / 'orig' / s['file'])])
-            (sess / 'mod' / (s['file'] + '.edits.json')).unlink(missing_ok=True)
+            for suffix in SAVED_EDITS:
+                (sess / 'mod' / (s['file'] + suffix)).unlink(missing_ok=True)
             before = sess / 'before-recovery' / s['file']
             if before.is_file():
                 shutil.copyfile(before, Path(s['dir']) / s['inner'])

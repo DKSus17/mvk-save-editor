@@ -66,6 +66,10 @@ The whole app state, polled about once a second by the UI.
 `update` is the updater's state; see [Updates](#updates) below. `garlic` is the GarlicSaves sign-in; see
 [Signing in to GarlicSaves](#signing-in-to-garlicsaves).
 
+A save's `applied` (the edits saved) and `changes` (what they changed, which the Send step lists) are kept with the
+download when its edits are saved, in `mod/<file>.edits.json` and `mod/<file>.changes.json`, so a download picked up again
+after a restart has both; putting the save's original back (`/api/restore`) removes them.
+
 `size` is the save's size in bytes, and `sizeLimit` the most the Autosave (`sdimg_sce_sdmemory`) may have after an edit:
 2,080,000 bytes. The Autosave goes back to the PS5 in a `chives.dat` with a fixed 2 MiB slot, and a re-pack without
 compression (as GarlicSaves has done for some manual saves, about 0.4% over the save) would not fit much past that, so

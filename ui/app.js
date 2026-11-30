@@ -2189,6 +2189,7 @@
               <div class="row">${job.accounts.map(a => `<button class="btn primary" data-act="choose-account" data-owner="${esc(a.id)}">${ic('user')}<span data-no-i18n>${esc(a.name)}</span></button>`).join('')}</div>
               <div class="detail">These accounts each have a GTA VI save on this PS5.</div></div>` : ''}
             ${uploadNetworkHelp(job.hint)}
+            ${job.hint === 'unsupported_control' ? '<div class="callout">The PS5 requested information this version could not supply. Show details lists the command and subcommand.</div>' : ''}
             ${job.hint === 'console_has_save' ? `<div class="callout">The PS5 still has a GTA VI save, so it has nothing to receive. Delete the save on the PS5, then open Data Transfer again.
               <div class="row">${helpLink('send', 'nothing', 'More help')}</div></div>` : ''}
             ${['waiting_console', 'pair_waiting_console', 'connecting', 'key_retry', 'key_rate_wait', 'need_power', 'choose_account'].includes(job.stage) ? '<div class="row"><button class="link" data-act="cancel">Cancel</button></div>' : ''}

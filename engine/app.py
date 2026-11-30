@@ -1337,9 +1337,13 @@ def job_upload(target=None):
     files = 0; finished = False
     waiting_for_data = False
     data_seen = False
+    unsupported = False
     disconnects = 0
     for line in p.stdout:
         line = line.rstrip(); low = line.lower()
+        if low.startswith('[compat] unsupported control request '):
+            unsupported = True
+            log(line)
         hint = upload_network_hint(line)
         if hint:
             stage('waiting_console', hint=hint)
@@ -1368,10 +1372,11 @@ def job_upload(target=None):
                 stage('waiting_console', hint={'code': 'ipv6_data_unreached', 'platform': sys.platform})
                 log('The console reconnected without opening the IPv6 data connection (TCP 1005).')
         if '[tcp] connection from' in low:
+            unsupported = False
             if disconnects < 2:
                 stage('console_connected', hint=None)
         elif 'gfp5 id=' in low and files == 0:
-            stage('transferring')
+            stage('transferring', hint=None)
         elif 'gfp5 file complete' in low:
             files += 1
             with LOCK:
@@ -1384,7 +1389,7 @@ def job_upload(target=None):
             if files == 0:
                 # the console read the list and left: usually a save with the same name is still on it
                 with LOCK:
-                    JOB['hint'] = 'console_has_save'
+                    JOB['hint'] = 'unsupported_control' if unsupported else 'console_has_save'
                 stage('waiting_console')
         elif 'address already in use' in low or 'winerror 10048' in low:
             raise Fail('port_in_use', line)

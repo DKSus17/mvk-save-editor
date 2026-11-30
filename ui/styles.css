@@ -421,15 +421,39 @@ input.ip { width: 11.5rem; font-weight: 600; direction: ltr; }
 .overview { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: var(--sg-space-5); align-items: stretch; }
 .overview-note { margin-top: var(--sg-space-5); color: var(--sg-text-3); font-size: var(--sg-text-small); }
 
+/* Lucia's and Jason's portraits (900x1200) in landscape boxes, with the eyes at the same place in each. --eyes-x and
+   --eyes-y: the midpoint between the centres of the irises in each file, as fractions of its width and height (measure
+   them again if a picture changes). In a landscape box, object-fit: cover scales a portrait to the box's width, so
+   object-position can't move it across. So the <img> is made --zoom times taller than the picture's own shape, just
+   enough that cover makes the picture wider than the box: object-position then centres the eyes across, and translate
+   puts them --eyes-at of the way down the box. The <img> stays as wide as its box, which clips the rest; a hover's
+   transform: scale(1.03) adds to the translate, around the eyes. */
+img[src$="lucia-portrait-1200.webp"] { --eyes-x: .5833; --eyes-y: .4392; }
+img[src$="jason-portrait-1200.webp"] { --eyes-x: .525; --eyes-y: .275; }
+.char-art img, .thumbs img.tall {
+  --zoom: calc(1.01 * max(1, .5 / (1 - var(--eyes-x)), .5 / var(--eyes-x)));
+  height: auto; aspect-ratio: 3 / calc(4 * var(--zoom));
+  object-position: calc((var(--eyes-x) * var(--zoom) - .5) / (var(--zoom) - 1) * 100%) 0;
+  transform-origin: 50% calc(var(--eyes-y) * 100%);
+}
+
 /* character cards: the portrait, three skill rings, the cash */
 .char {
   --tube: var(--sg-orchid); position: relative; display: grid; grid-template-rows: auto auto 1fr auto; overflow: hidden; border-radius: var(--sg-radius-xl);
   background: var(--sg-surface-1); border: 1px solid var(--sg-line-2); box-shadow: var(--sg-elev-1);
   transition: transform var(--sg-dur-medium) var(--sg-ease-out), box-shadow var(--sg-dur-medium) var(--sg-ease-out), border-color var(--sg-dur-fast);
 }
-.char-art { position: relative; height: 13.5rem; overflow: hidden; background: var(--sg-sky-dusk); }
-.char-art img { width: 100%; height: 100%; object-fit: cover; display: block; outline: 1px solid var(--sg-image-outline); outline-offset: -1px; transition: transform var(--sg-dur-slow) var(--sg-ease-out); }
-.char-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, var(--sg-surface-1) 0%, rgb(26 23 52 / .82) 22%, rgb(26 23 52 / 0) 58%); }
+.char-art { --art-h: 13.5rem; --eyes-at: .44; position: relative; height: var(--art-h); overflow: hidden; background: var(--sg-sky-dusk); }
+/* the eyes --eyes-at of the way down at any card width (the picture's height grows with the width): above the gradient */
+.char-art img { width: 100%; object-fit: cover; display: block; transition: transform var(--sg-dur-slow) var(--sg-ease-out);
+  translate: 0 calc(var(--eyes-at) * var(--art-h) - var(--eyes-y) * 100%); }
+/* the gradient, and under it the image outline, drawn on the box: the taller <img> runs past its top and bottom */
+.char-art::after {
+  --line: linear-gradient(var(--sg-image-outline), var(--sg-image-outline));
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(0deg, var(--sg-surface-1) 0%, rgb(26 23 52 / .82) 22%, rgb(26 23 52 / 0) 58%),
+    var(--line) top / 100% 1px no-repeat, var(--line) bottom / 100% 1px no-repeat, var(--line) left / 1px 100% no-repeat, var(--line) right / 1px 100% no-repeat;
+}
 .char-art::before { content: ""; position: absolute; inset: auto 0 0; z-index: 1; height: 2px; background: linear-gradient(90deg, transparent, var(--tube) 30%, var(--tube) 70%, transparent); opacity: .55; }
 .char-name { position: absolute; z-index: 2; inset-inline-start: var(--sg-space-5); bottom: var(--sg-space-3); display: flex; align-items: baseline; gap: .6rem; }
 .char-name h2 { font-size: calc(var(--sg-display-scale) * 2.25rem); line-height: 1; }
@@ -1027,7 +1051,11 @@ details.sr h4 { margin: var(--sg-space-5) 0 var(--sg-space-2); font-size: calc(v
 .credits h3 { margin: var(--sg-space-5) 0 var(--sg-space-3); font-size: calc(var(--sg-display-scale) * 1.375rem); }
 .thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: var(--sg-space-2); margin: var(--sg-space-4) 0 0; padding: 0; list-style: none; }
 .thumbs img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; display: block; border-radius: var(--sg-radius-sm); outline: 1px solid var(--sg-image-outline); outline-offset: -1px; }
-.thumbs img.tall { object-position: 50% 15%; }
+/* the eyes --eyes-at of the way down a 16:9 thumb, which is 27/64 / --zoom as tall as its portrait's <img> */
+.thumbs img.tall { --eyes-at: .44; outline: 0; border-radius: 0; translate: 0 calc((27 * var(--eyes-at) / (64 * var(--zoom)) - var(--eyes-y)) * 100%); }
+/* its box keeps the thumbs' 16:9 shape, clips the taller picture and draws the image outline over it */
+.thumbs li:has(> img.tall) { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--sg-radius-sm); }
+.thumbs li:has(> img.tall)::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--sg-image-outline); pointer-events: none; }
 .src-links { display: flex; flex-wrap: wrap; gap: .3rem var(--sg-space-5); margin: var(--sg-space-3) 0 0; padding: 0; list-style: none; font-size: var(--sg-text-small); }
 .src-links a { overflow-wrap: anywhere; }
 .credit-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: var(--sg-space-2); margin: 0; padding: 0; list-style: none; }

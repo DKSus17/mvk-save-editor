@@ -316,10 +316,14 @@ and `errors` says why:
 - `player`: `characters`, one per character (`key` `lucia` or `jason`, `name`), with `meter` (attribute slot 24),
   `skills` (the values of slots 9, 10, 13, 14, 15, 19, 20 and 35), `profile` (the criminal profile score),
   `attributesProblem` (a refusal code when the attributes can't be edited) and `vest`
-  (`{"state": "can_add" | "worn" | "no_vest" | "unknown", "armour", "max", "owned"}`); `relationship` (`value`,
-  `lowerCap` and `cap`, the range the story allows now, `level`, `locked`, `disabled` and `problem`, a refusal code
-  while it can't be changed); and the limits: `meterFull` (100), `skillMin` and `skillMax` (1 and 99),
-  `skillChoices` (60 and 99), `profileMin` and `profileMax` (-100 and 0.25), `profileNewGame` (-25), `vestArmour` (150).
+  (`{"state": "worn" | "stored" | "can_add" | "no_vest" | "unknown", "armour", "max", "owned"}`: `worn` when the vest's
+  wardrobe row is equipped and the vest is in the outfit the character has on, the two marks the game sets for a worn
+  vest; `stored` when the vest is off and the game keeps its armour, which it shows only while the vest is worn;
+  `can_add` and `no_vest` for a character with no armour, with or without the vest; `unknown` for anything else);
+  `relationship` (`value`, `lowerCap` and `cap`, the range the story allows now, `level`, `locked`, `disabled` and
+  `problem`, a refusal code while it can't be changed); and the limits: `meterFull` (100), `skillMin` and `skillMax`
+  (1 and 99), `skillChoices` (60 and 99), `profileMin` and `profileMax` (-100 and 0.25), `profileNewGame` (-25),
+  `vestArmour` (150).
 - `levels`: `characters`, one per character (`key`, `name` and `levels`: `muscle` (strength), `cardio` and `focus`, each
   `{"value", "stat", "max"}`, counted from 0 as the save keeps them: `value` is the level the game reads, `stat` the
   copy in the stats, `max` 4 for strength and 3 for the others; strength also has `progress`, its progress in quarter
@@ -522,9 +526,11 @@ Every key may be left out, and every edit is checked against the save before any
   (1 to 99). Both only ever raise, and slots 17 and 23 are never written. `player.py` never touches the core slots
   0-3 and 30-33; `growth` below writes four pairs there. The attributes must have their 37 values (`attributes_layout`).
 - `profile` sets the criminal profile, -100 to 0.25, written as the game writes it (float32 with six decimals).
-- `vest` puts on the vest a character owns when that character wears no armour: armour part 1 becomes 150 of 150
-  and the outfit's cached-armour flag true. Refused when the character has no vest in the wardrobe (`no_vest`); a
-  character who already wears armour is left as is.
+- `vest` gives the vest a character owns its armour when that character has none: armour part 1 becomes 150 of 150
+  and the outfit's cached-armour flag true. The vest isn't put on (its wardrobe row and the outfit stay as they are),
+  and the game shows armour only while the vest is worn, so the player puts it on at a wardrobe in the game. Refused
+  when the character has no vest in the wardrobe (`no_vest`) or the vest's state is `unknown` (`layout_changed`); a
+  vest with armour already, worn or stored, is left as is.
 - `relationship` is refused while the story has it locked (`relationship_locked`) or switched off
   (`relationship_disabled`), and outside its caps (`out_of_range`). Its level isn't changed.
 - `levels` sets strength (`muscle`, 0 to 4), `cardio` and `focus` (0 to 3), counted from 0 as the save keeps them (the

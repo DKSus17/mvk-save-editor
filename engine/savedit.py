@@ -316,9 +316,10 @@ def _apply_ammo(txt, changes):
 
 # ---------------------------------------------------------------- whole-file
 def apply(b, edits):
-    """edits: {'money': [...], 'ammo': [...], 'stats': [...], 'guns': {...}, 'items': {...}, 'completion': {...}, 'world': {...}}
-    applied to the original file -> (bytes, log). 'guns' is guns.py's choice ({'lucia': [...], 'jason': [...]}); 'items' is
-    items.py's ({'add': [{'owner', 'item', 'gun'}]}, the Wardrobe and gear section); 'completion' holds
+    """edits: {'money': [...], 'ammo': [...], 'stats': [...], 'guns': {...}, 'items': {...}, 'consumables': {...},
+    'completion': {...}, 'world': {...}} applied to the original file -> (bytes, log). 'guns' is guns.py's choice
+    ({'lucia': [...], 'jason': [...]}); 'items' is items.py's ({'add': [{'owner', 'item', 'gun'}]}, the Wardrobe and gear
+    section); 'consumables' is consumables.py's ({'lucia': [...] | 'all', 'jason': ...}, the Ammo tab); 'completion' holds
     one choice per Completion part, 'cheats' (challenges.apply_cheats: {'cheats': 'all' | [ids], 'story_flag': bool}, or
     the older {'trackers': ...}) among them; 'world' holds world.py's time, health
     and armour, player.py's 'lucia', 'jason' and 'relationship', levels.py's 'levels', growth.py's 'growth' and fog.py's
@@ -362,6 +363,15 @@ def apply(b, edits):
         except (KeyError, ValueError, TypeError, IndexError) as e:
             raise SaveError('bad_request') from e
         log += ilog
+    if edits.get('consumables'):                     # Lucia's and Jason's consumables, to the most a character carries (issue #44)
+        import consumables
+        try:
+            b, clog = consumables.apply(b, edits['consumables'])
+        except SaveError:
+            raise
+        except (KeyError, ValueError, TypeError, IndexError) as e:
+            raise SaveError('bad_request') from e
+        log += clog
     comp = edits.get('completion') or {}
     if comp:
         import compendium, discovery, challenges, gyms, activities, checklist, robberies, fencing, activities2, hoops, vehicles_compendium

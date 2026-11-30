@@ -2260,5 +2260,16 @@
 "This save’s original is back in place. Send the save back to the PS5 to undo its edits.": "このセーブデータを元に戻しました。編集を取り消すには、セーブデータをPS5に送り返してください。",
 "{0}, read-only: use the World tab": "{0}、読み取り専用：「ワールド」タブを使ってください",
 "{0}, read-only: the game updates this as you play": "{0}、読み取り専用：プレイ中にゲームが更新する値です",
-"fixes for cash stats, edit ordering and GarlicSaves outages.": "現金の統計、編集の順序、GarlicSavesの障害についての修正。"
+"fixes for cash stats, edit ordering and GarlicSaves outages.": "現金の統計、編集の順序、GarlicSavesの障害についての修正。",
+"Consumables": "消耗品",
+"Fills Lucia’s and Jason’s consumables to the most a character can carry.": "LuciaとJasonの消耗品を、キャラクターが持てる最大数まで補充します。",
+"The save keeps no limit for them, so the most is the highest amount the game has been seen to save, on three different consoles.": "セーブデータには上限が保存されていないため、最大数は、異なる3台の本体でゲームが保存したことが確認されている最も多い数です。",
+"If a character has none of one, it is added, which takes one inventory slot.": "キャラクターが1つも持っていない場合は追加され、インベントリ枠を1つ使います。",
+"Other pocket items aren’t offered yet, because the game hasn’t been seen saving the most of them.": "ほかのポケットアイテムは、ゲームが最大数を保存したことがまだ確認されていないため、まだ扱いません。",
+"Max all consumables": "すべての消耗品を最大に",
+"Maxed out": "上限に到達",
+"Carries the most of each already.": "すでにどれも最大数を持っています。",
+"This character’s inventory doesn’t look the way Save Garage expects, so its consumables are left as they are.": "このキャラクターのインベントリがSave Garageの想定と異なるため、消耗品はそのままです。",
+"Fills Lucia’s and Jason’s consumables to the most a character can carry. The save keeps no limit for them, so the most is the highest amount the game has been seen to save, on three different consoles.": "LuciaとJasonの消耗品を、キャラクターが持てる最大数まで補充します。セーブデータには上限が保存されていないため、最大数は、異なる3台の本体でゲームが保存したことが確認されている最も多い数です。",
+"If a character has none of one, it is added, which takes one inventory slot. Other pocket items aren’t offered yet, because the game hasn’t been seen saving the most of them.": "キャラクターが1つも持っていない場合は追加され、インベントリ枠を1つ使います。ほかのポケットアイテムは、ゲームが最大数を保存したことがまだ確認されていないため、まだ扱いません。"
 }

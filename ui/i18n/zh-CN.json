@@ -2263,5 +2263,16 @@
 "This save’s original is back in place. Send the save back to the PS5 to undo its edits.": "此存档的原档已恢复。将存档传回 PS5 即可撤销它的修改。",
 "{0}, read-only: use the World tab": "{0}，只读：请使用“世界”标签页",
 "{0}, read-only: the game updates this as you play": "{0}，只读：游戏会在你游玩时更新此值",
-"fixes for cash stats, edit ordering and GarlicSaves outages.": "现金统计、修改顺序和 GarlicSaves 故障方面的修复。"
+"fixes for cash stats, edit ordering and GarlicSaves outages.": "现金统计、修改顺序和 GarlicSaves 故障方面的修复。",
+"Consumables": "消耗品",
+"Fills Lucia’s and Jason’s consumables to the most a character can carry.": "把 Lucia 和 Jason 的消耗品补满到角色能携带的最大数量。",
+"The save keeps no limit for them, so the most is the highest amount the game has been seen to save, on three different consoles.": "存档中没有保存它们的上限，因此最大数量是在三台不同主机上已知游戏保存过的最高数量。",
+"If a character has none of one, it is added, which takes one inventory slot.": "如果角色一个都没有，就会添加，这会占用一个物品栏位。",
+"Other pocket items aren’t offered yet, because the game hasn’t been seen saving the most of them.": "其他口袋物品暂不提供，因为还没有看到游戏保存它们的最大数量。",
+"Max all consumables": "全部消耗品补满",
+"Maxed out": "已达上限",
+"Carries the most of each already.": "每样都已携带最大数量。",
+"This character’s inventory doesn’t look the way Save Garage expects, so its consumables are left as they are.": "此角色的物品栏与 Save Garage 预期的不一致，因此其消耗品保持不变。",
+"Fills Lucia’s and Jason’s consumables to the most a character can carry. The save keeps no limit for them, so the most is the highest amount the game has been seen to save, on three different consoles.": "把 Lucia 和 Jason 的消耗品补满到角色能携带的最大数量。存档中没有保存它们的上限，因此最大数量是在三台不同主机上已知游戏保存过的最高数量。",
+"If a character has none of one, it is added, which takes one inventory slot. Other pocket items aren’t offered yet, because the game hasn’t been seen saving the most of them.": "如果角色一个都没有，就会添加，这会占用一个物品栏位。其他口袋物品暂不提供，因为还没有看到游戏保存它们的最大数量。"
 }

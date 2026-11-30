@@ -969,6 +969,18 @@ def slot_guns(slot):
     return cached(('guns', slot['file']), build)
 
 
+def slot_consumables(slot):
+    """Each character's consumables and the most it carries (consumables.py), or None with the reason when the save
+    can't show them, for the Ammo tab."""
+    def build():
+        import consumables
+        try:
+            return consumables.read(slot_bytes(slot)), None
+        except Exception as e:                  # a save this can't read leaves the rest of the Ammo tab working
+            return None, repr(e)[:200]
+    return cached(('consumables', slot['file']), build)
+
+
 def slot_items(slot):
     """What each character has of the item catalogue (items.py), for the Wardrobe and gear section."""
     def build():
@@ -1003,8 +1015,10 @@ def item_catalog():
 
 def slot_detail(slot):
     guns, err = slot_guns(slot)
+    cons, cerr = slot_consumables(slot)
+    errors = {k: v for k, v in (('guns', err), ('consumables', cerr)) if v}
     return {'file': slot['file'], 'featured': slot_featured(slot), 'ammo': slot.get('ammo') or [], 'weapons': slot_weapons(slot),
-            'guns': guns, 'errors': {'guns': err} if err else {}, 'applied': slot.get('applied'), 'modified': slot['modified']}
+            'guns': guns, 'consumables': cons, 'errors': errors, 'applied': slot.get('applied'), 'modified': slot['modified']}
 
 
 def slot_stats(slot):
@@ -1041,7 +1055,7 @@ def summarize(plog):
         elif w == 'ammo':
             out.append({'kind': 'ammo', 'label': '%s (%s)' % (x.get('label') or x['type'] + ' ammo', 'Lucia' if x['inv'] == 0 else 'Jason'),
                         'from': x['from'], 'to': x['to']})
-        elif w in ('world', 'raw', 'completion', 'guns', 'items', 'garage'):
+        elif w in ('world', 'raw', 'completion', 'guns', 'items', 'consumables', 'garage'):
             label = str(x.get('label') or _completion_label(x))
             same = next((c for c in out if c.get('kind') == 'stat' and c['label'] == label), None)
             if same and w == 'completion':
@@ -1423,6 +1437,10 @@ def patch_edits(body):
         if not isinstance(body['items'], dict):
             raise ValueError('items must be an object')
         edits['items'] = body['items']
+    if body.get('consumables'):                 # the Ammo tab's consumables, to the most a character carries (consumables.py)
+        if not isinstance(body['consumables'], dict):
+            raise ValueError('consumables must be an object')
+        edits['consumables'] = body['consumables']
     if body.get('garage'):                      # the Garage section's cars and properties (garage.py)
         if not isinstance(body['garage'], dict):
             raise ValueError('garage must be an object')
@@ -1457,7 +1475,7 @@ def job_patch_many(items):
 
 
 def job_patch(slot_file, edits):
-    """edits: what savedit.apply takes (money, ammo, stats, guns, items, garage, completion, world, raw), always applied
+    """edits: what savedit.apply takes (money, ammo, stats, guns, items, consumables, garage, completion, world, raw), always applied
     to the original slot. An Autosave whose memory.dat would pass savedit.AUTOSAVE_MAX is refused (save_autosave_too_big),
     whatever the edits are."""
     sess = Path(STATE['session'])

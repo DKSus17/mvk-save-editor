@@ -12,7 +12,7 @@
 > The website, [savegarage.dev](https://savegarage.dev), links only to those releases and shows
 > [how to check a download](https://savegarage.dev/safety#verify).
 
-Save Garage edits your **GTA VI story-mode save on PS5**: money, ammo and guns, stats, levels, the 100% checklist and
+Save Garage edits your **GTA VI story-mode save on PS5**: money, ammo, consumables and guns, stats, levels, the 100% checklist and
 more. It needs no jailbreak and installs nothing on the console. Your PS5 sends the save to your computer through its
 own Data Transfer feature, you edit it in your browser, and the PS5 takes it back the same way.
 
@@ -28,6 +28,7 @@ download](https://savegarage.dev/safety) and the [changelog](https://savegarage.
 |---|---|---|
 | **Money** | Bank account, Family Savings and cash for Lucia and Jason. Family Savings goes up to about $2,000,000. The bank goes up to what its own money boxes hold at your point in the story, because shops spend from those: $2,000,000 once BuckMe gives the Black account. An experimental option goes past them with up to 100 extra $85,000 stacks ($8,500,000 more), but the game may not let you spend that money. Cash goes up to $20,000. | Tested on PS5; the $85,000 stacks are experimental, and a player couldn't spend them (issue #8) |
 | **Ammo** | Every ammo type each character is carrying, named the way the game names it, with one click to refill to a full load (for example 300 assault rifle rounds), the most the game keeps; where the full load isn't known yet (grenades, sticky bombs, RPG and speargun ammo), up to 9,999. Also lists the weapons each character carries, and adds guns a character doesn't have yet: 15 for Lucia plus the grenade and sticky bomb, and 16 for Jason, each with the kit and default parts the game gives a gun you buy. | Ammo tested on PS5: the game keeps up to a full load and cuts larger amounts back to it. Adding guns tested on PS5: they show up in the loadout, as bought guns do |
+| **Consumables** | On the Ammo tab: fills Lucia's and Jason's Adrenaline, Zombix, Cigarettes and Macizo Cigars to the most a character carries (3, 5, 40 and 3), one at a time with **Max** or all at once with **Max all consumables**. A character who has none of one gets them too, which takes one inventory slot. | Not tested yet |
 | **Wardrobe and gear** | Adds clothing in every colour, makeup, piercings, hair, tattoos, phone cases and mods, weapons, edition items and weapon parts to Lucia's or Jason's inventory, from a catalogue of every item seen in a save, by category with a search. Nothing a character already has is added again, and nothing is worn or fitted: do that in the game. One click adds everything for a character. Most items were only seen in saves another tool had edited, so the game may drop some; the list says which are from a game-written save. The page counts what the picks add, because the Autosave can only grow so far (2,080,000 bytes). | Not tested yet |
 | **Garage** | Parks cars in free spots of the garages the save owns, picked from the game's vehicles, each in a spot you can choose; adds the three edition cars (the GTA+ Elegy, the Ultimate Edition Dominator Buggy and the '55 Stanier); and gives garages and properties, with the $0 "Vice City Real Estate" record the game writes for a purchase. Up to 40 vehicles, as the game allows. Safehouses, impound lots and garages that are never on sale are behind an Experimental switch. Nothing is bought and no money is spent. | Not tested yet; the properties behind the switch are experimental |
 | **Stats** | 90 stats named the way the game's own stats screens name them: 100% completion, time played, health, stamina and focus overpowers and buffs, distance, money earned, wanted stars, kills, shots fired, vehicles stolen, fish caught and more. Each one has a sensible maximum: the game's own total where there is one (130 stunt jumps, 80 challenges, 8 vaults), otherwise a cap far above a long playthrough. Times stop at 596 hours per character, because the game's clock wraps past about 1,193 hours for both together. | Tested on PS5, except distances and the story and styles percentages; a PS5 showed 9,999 hours as 454 |
@@ -272,6 +273,11 @@ backups or GarlicSaves sign-in.
   added to it too, as the game does, which can raise STANDARD ISSUE WEAPONS and the 100% figure. Nothing a character
   has is changed, each gun takes a few inventory slots (300 are always left free), and an inventory that already
   breaks one of the game's rules is left alone. Tested on a PS5: the guns show up in the loadout, as guns you buy do.
+- **Consumables go up to the most the game has been seen to save.** The save keeps no limit for them, so Save Garage
+  writes the highest amounts the game wrote itself, never more: 3 Adrenaline, 5 Zombix, 40 cigarettes (two packs) and
+  3 Macizo Cigars, the same for both characters in our own game saves, from the earliest on, and in two finished saves
+  from other consoles. Other pocket items, such as the vape, aren't offered until a game save shows the most of them,
+  and food and drinks are kept at the safehouse, not carried. Thanks to Cy9oz for asking (issue #44).
 - **Cheats: 61 of the game's 62.** Since 1.36.0 the Completion tab unlocks GTA VI's story cheats the way the game
   does when you meet a cheat's condition: it marks each one in the save's unlock list and completes its tracker
   (EizoVoid's mapping, tested by its author on a PS5; not tested on ours yet). The 62nd, Super Jump, has no known

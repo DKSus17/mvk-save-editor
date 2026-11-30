@@ -2260,5 +2260,16 @@
 "This save’s original is back in place. Send the save back to the PS5 to undo its edits.": "O original deste save está de volta no lugar. Envie o save de volta para o PS5 para desfazer as alterações dele.",
 "{0}, read-only: use the World tab": "{0}, somente leitura: use a aba Mundo",
 "{0}, read-only: the game updates this as you play": "{0}, somente leitura: o jogo atualiza isso enquanto você joga",
-"fixes for cash stats, edit ordering and GarlicSaves outages.": "correções nas estatísticas de dinheiro vivo, na ordem das alterações e nas quedas do GarlicSaves."
+"fixes for cash stats, edit ordering and GarlicSaves outages.": "correções nas estatísticas de dinheiro vivo, na ordem das alterações e nas quedas do GarlicSaves.",
+"Consumables": "Consumíveis",
+"Fills Lucia’s and Jason’s consumables to the most a character can carry.": "Enche os consumíveis de Lucia e de Jason até o máximo que um personagem pode carregar.",
+"The save keeps no limit for them, so the most is the highest amount the game has been seen to save, on three different consoles.": "O save não guarda nenhum limite para eles, então o máximo é a maior quantidade que já se viu o jogo salvar, em três consoles diferentes.",
+"If a character has none of one, it is added, which takes one inventory slot.": "Se um personagem não tiver nenhum, ele é adicionado, o que ocupa um espaço do inventário.",
+"Other pocket items aren’t offered yet, because the game hasn’t been seen saving the most of them.": "Os outros itens de bolso ainda não são oferecidos, porque ainda não se viu o jogo salvar o máximo deles.",
+"Max all consumables": "Todos os consumíveis no máximo",
+"Maxed out": "Já no máximo",
+"Carries the most of each already.": "Já carrega o máximo de cada um.",
+"This character’s inventory doesn’t look the way Save Garage expects, so its consumables are left as they are.": "O inventário deste personagem não está como o Save Garage espera, então os consumíveis dele ficam como estão.",
+"Fills Lucia’s and Jason’s consumables to the most a character can carry. The save keeps no limit for them, so the most is the highest amount the game has been seen to save, on three different consoles.": "Enche os consumíveis de Lucia e de Jason até o máximo que um personagem pode carregar. O save não guarda nenhum limite para eles, então o máximo é a maior quantidade que já se viu o jogo salvar, em três consoles diferentes.",
+"If a character has none of one, it is added, which takes one inventory slot. Other pocket items aren’t offered yet, because the game hasn’t been seen saving the most of them.": "Se um personagem não tiver nenhum, ele é adicionado, o que ocupa um espaço do inventário. Os outros itens de bolso ainda não são oferecidos, porque ainda não se viu o jogo salvar o máximo deles."
 }

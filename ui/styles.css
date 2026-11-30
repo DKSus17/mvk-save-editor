@@ -563,6 +563,21 @@ input.ip { width: 11.5rem; font-weight: 600; direction: ltr; }
 .weapons.guns li:has(input:focus-visible) { outline: 2px solid var(--sg-focus); outline-offset: 2px; }
 .field.gunfield { align-items: start; }
 .field.gunfield .inputs { flex-direction: column; align-items: stretch; gap: var(--sg-space-3); }
+/* the Ammo tab's consumables (issue #44): a card each, how many of the most, then Max (Undo once picked) */
+.cons-acts { margin-bottom: var(--sg-space-4); }
+.field.consfield { align-items: start; }
+.field.consfield .inputs { display: block; }
+.cons { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: var(--sg-space-2); list-style: none; padding: 0; margin: 0; width: 100%; }
+.cons li { display: grid; grid-template-rows: auto auto auto 1fr; gap: .15rem; align-content: start; justify-items: start; min-width: 0; padding: .55rem .7rem .7rem;
+  border-radius: var(--sg-radius-sm); background: var(--sg-surface-1); border: 1px solid var(--sg-line-1); transition: border-color var(--sg-dur-fast), background-color var(--sg-dur-fast); }
+.cons li.on { border-color: rgb(253 93 98 / .7); background: rgb(253 93 98 / .1); }
+.cons .nm { font-weight: 600; font-size: var(--sg-text-label); line-height: 1.25; overflow-wrap: anywhere; }
+/* .fig's numerals, without its left-to-right in Arabic: "{0} of {1}" holds a word, so it follows the page's direction */
+.cons .n { font-family: var(--sg-font-display); font-stretch: var(--sg-num-stretch); font-weight: 720; font-variant-numeric: tabular-nums lining-nums;
+  font-size: 1.25rem; line-height: 1.15; }
+.cons li.on .n, .cons li.on .was { color: var(--sg-text-accent); }
+.cons .btn, .cons .cons-done { align-self: end; margin-top: .3rem; }
+.cons .cons-done { display: inline-flex; align-items: center; min-height: var(--sg-control-h-sm); color: var(--sg-text-3); font-size: var(--sg-text-small); }
 
 /* Wardrobe and gear: whose inventory, the categories down the start side, a page of items with their tags */
 .wd-who .save { min-width: 0; padding-block: .45rem .5rem; display: inline-flex; align-items: center; gap: .6rem; }

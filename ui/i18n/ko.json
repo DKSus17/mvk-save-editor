@@ -2260,5 +2260,16 @@
 "This save’s original is back in place. Send the save back to the PS5 to undo its edits.": "이 세이브를 원본으로 되돌려 놓았어요. 수정을 취소하려면 세이브를 PS5로 다시 보내세요.",
 "{0}, read-only: use the World tab": "{0}, 읽기 전용: ‘월드’ 탭을 사용하세요",
 "{0}, read-only: the game updates this as you play": "{0}, 읽기 전용: 플레이하는 동안 게임이 바꾸는 값",
-"fixes for cash stats, edit ordering and GarlicSaves outages.": "현금 통계, 수정 사항 순서, GarlicSaves 장애에 관한 수정."
+"fixes for cash stats, edit ordering and GarlicSaves outages.": "현금 통계, 수정 사항 순서, GarlicSaves 장애에 관한 수정.",
+"Consumables": "소모품",
+"Fills Lucia’s and Jason’s consumables to the most a character can carry.": "Lucia와 Jason의 소모품을 캐릭터가 지닐 수 있는 최대치까지 채워요.",
+"The save keeps no limit for them, so the most is the highest amount the game has been seen to save, on three different consoles.": "세이브에는 소모품의 한도가 저장되지 않아서, 최대치는 서로 다른 콘솔 세 대에서 게임이 저장한 것으로 확인된 가장 많은 양이에요.",
+"If a character has none of one, it is added, which takes one inventory slot.": "캐릭터에게 하나도 없으면 새로 추가되고, 인벤토리 칸을 하나 써요.",
+"Other pocket items aren’t offered yet, because the game hasn’t been seen saving the most of them.": "다른 주머니 아이템은 게임이 최대치를 저장하는 것이 아직 확인되지 않아서 아직 제공하지 않아요.",
+"Max all consumables": "모든 소모품 최대로",
+"Maxed out": "최대치 도달",
+"Carries the most of each already.": "이미 모두 최대치를 지니고 있어요.",
+"This character’s inventory doesn’t look the way Save Garage expects, so its consumables are left as they are.": "이 캐릭터의 인벤토리가 Save Garage가 예상한 모습과 달라서 소모품을 그대로 둬요.",
+"Fills Lucia’s and Jason’s consumables to the most a character can carry. The save keeps no limit for them, so the most is the highest amount the game has been seen to save, on three different consoles.": "Lucia와 Jason의 소모품을 캐릭터가 지닐 수 있는 최대치까지 채워요. 세이브에는 소모품의 한도가 저장되지 않아서, 최대치는 서로 다른 콘솔 세 대에서 게임이 저장한 것으로 확인된 가장 많은 양이에요.",
+"If a character has none of one, it is added, which takes one inventory slot. Other pocket items aren’t offered yet, because the game hasn’t been seen saving the most of them.": "캐릭터에게 하나도 없으면 새로 추가되고, 인벤토리 칸을 하나 써요. 다른 주머니 아이템은 게임이 최대치를 저장하는 것이 아직 확인되지 않아서 아직 제공하지 않아요."
 }

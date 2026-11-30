@@ -213,6 +213,20 @@ def log(msg):
         del JOB['log'][:-200]
 
 
+TRACE_PART = 2000           # the most the job log keeps of one part of a traceback: a frame, or the exception's text
+
+
+def log_traceback(e):
+    """The whole traceback of the exception that ended a job, as one entry of the job log, which the page shows under
+    "Show details" for bug reports: every frame, scrubbed as every entry is. Only a part longer than TRACE_PART is cut
+    (an exception's text can quote a whole value)."""
+    parts = [scrub(p) for p in traceback.format_exception(type(e), e, e.__traceback__)]
+    text = ''.join(p if len(p) <= TRACE_PART else p[:TRACE_PART] + '…\n' for p in parts).rstrip()
+    with LOCK:
+        JOB['log'].append({'t': round(time.time(), 1), 'm': text})
+        del JOB['log'][:-200]
+
+
 def relay():
     if RELAY['r'] is None:
         RELAY['r'] = garlic.OracleRelay(G, log, wait=KEY_WAIT)
@@ -282,7 +296,7 @@ def start_job(kind, fn):
         except garlic.GarlicRefused as e:       # its text is the HTTP status and the wait, never GarlicSaves' words
             failed(GARLIC_REFUSED.get(e.reason, 'internal'), e)
         except Exception as e:
-            log(traceback.format_exc()[-600:])
+            log_traceback(e)
             with LOCK:
                 JOB.update(status='error', error={'code': 'internal', 'detail': scrub(repr(e))[:300]}, needPower=False, accounts=None)
         finally:

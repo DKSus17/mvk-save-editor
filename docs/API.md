@@ -428,7 +428,9 @@ the upload doesn't need edits. It ends with `resign_failed` when GarlicSaves can
 doesn't check out; nothing is sent then.
 
 The details (`job.log`, `job.error.detail`) show the data folder as `<data>`, the home folder as `~` and a PS5's ID in a
-path as `<console>`, since they get pasted into bug reports.
+path as `<console>`, since they get pasted into bug reports. A job that ends with `internal` (an error Save Garage didn't
+expect) has the error's whole traceback as the last entry of its `log`, one entry of several lines: every frame, and
+the error's text up to 2,000 characters.
 
 The job's `log` has a line for each derivation, saying why it gave no keys when it didn't: `Key service: answered in
 4.2 s (1 request)`, `answered too late, after 31.0 s (2 requests)`, `rate limited by GarlicSaves (retry after 60 s)` (or

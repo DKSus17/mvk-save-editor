@@ -2252,5 +2252,6 @@
 "GarlicSaves’ servers are down or overloaded right now. Nothing is wrong with your PS5 or Save Garage. Wait a few minutes, then try again.": "지금 GarlicSaves 서버가 다운됐거나 과부하 상태예요. PS5나 Save Garage에는 아무 문제가 없어요. 몇 분 기다린 다음 다시 시도하세요.",
 "This save’s original is back in place. Send the save back to the PS5 to undo its edits.": "이 세이브를 원본으로 되돌려 놓았어요. 수정을 취소하려면 세이브를 PS5로 다시 보내세요.",
 "{0}, read-only: use the World tab": "{0}, 읽기 전용: ‘월드’ 탭을 사용하세요",
-"{0}, read-only: the game updates this as you play": "{0}, 읽기 전용: 플레이하는 동안 게임이 바꾸는 값"
+"{0}, read-only: the game updates this as you play": "{0}, 읽기 전용: 플레이하는 동안 게임이 바꾸는 값",
+"fixes for cash stats, edit ordering and GarlicSaves outages.": "현금 통계, 수정 사항 순서, GarlicSaves 장애에 관한 수정."
 }

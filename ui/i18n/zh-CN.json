@@ -2255,5 +2255,6 @@
 "GarlicSaves’ servers are down or overloaded right now. Nothing is wrong with your PS5 or Save Garage. Wait a few minutes, then try again.": "GarlicSaves 的服务器目前宕机或负载过高。你的 PS5 和 Save Garage 都没有问题。请等几分钟，然后重试。",
 "This save’s original is back in place. Send the save back to the PS5 to undo its edits.": "此存档的原档已恢复。将存档传回 PS5 即可撤销它的修改。",
 "{0}, read-only: use the World tab": "{0}，只读：请使用“世界”标签页",
-"{0}, read-only: the game updates this as you play": "{0}，只读：游戏会在你游玩时更新此值"
+"{0}, read-only: the game updates this as you play": "{0}，只读：游戏会在你游玩时更新此值",
+"fixes for cash stats, edit ordering and GarlicSaves outages.": "现金统计、修改顺序和 GarlicSaves 故障方面的修复。"
 }

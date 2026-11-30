@@ -2252,5 +2252,6 @@
 "GarlicSaves’ servers are down or overloaded right now. Nothing is wrong with your PS5 or Save Garage. Wait a few minutes, then try again.": "خوادم GarlicSaves متوقفة أو مثقلة بالطلبات الآن. لا توجد أي مشكلة في جهاز PS5 لديك أو في Save Garage. انتظر بضع دقائق، ثم حاول مرة أخرى.",
 "This save’s original is back in place. Send the save back to the PS5 to undo its edits.": "عادت النسخة الأصلية من ملف الحفظ هذا إلى مكانها. أرجِع ملف الحفظ إلى جهاز PS5 للتراجع عن تعديلاته.",
 "{0}, read-only: use the World tab": "{0}، للقراءة فقط: استخدم تبويب «العالم»",
-"{0}, read-only: the game updates this as you play": "{0}، للقراءة فقط: تحدّثه اللعبة أثناء اللعب"
+"{0}, read-only: the game updates this as you play": "{0}، للقراءة فقط: تحدّثه اللعبة أثناء اللعب",
+"fixes for cash stats, edit ordering and GarlicSaves outages.": "إصلاحات في إحصائيات النقد وترتيب التعديلات وأعطال GarlicSaves."
 }

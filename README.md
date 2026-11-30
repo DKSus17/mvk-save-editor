@@ -399,6 +399,8 @@ Contributors:
   [#18](https://github.com/NotHGM/save-garage/pull/18), [#23](https://github.com/NotHGM/save-garage/pull/23),
   [#35](https://github.com/NotHGM/save-garage/pull/35), [#31](https://github.com/NotHGM/save-garage/issues/31)).
 - **ImNotTom**: the PS5 Pro findings behind the send-back fix ([#10](https://github.com/NotHGM/save-garage/pull/10)).
+- **NexusRisen**: fixes for cash stats, edit ordering and GarlicSaves outages
+  ([#38](https://github.com/NotHGM/save-garage/pull/38)).
 - **ShujiJaeger**: the strength, cardio and focus levels and the capacity bars
   ([HelloMoon-1/save-garage#4](https://github.com/HelloMoon-1/save-garage/issues/4),
   [#22](https://github.com/NotHGM/save-garage/pull/22)).

@@ -111,6 +111,7 @@
     save_item_limit: 'There isn’t room in the inventory for all of these. Save Garage fills a character’s inventory up to 4,422 slots, the most the game has been seen to save. Pick fewer.',
     save_not_offered: 'That item can’t be added to this character. Reload the page and try again.',
     save_items_layout: 'This character’s inventory doesn’t look the way Save Garage expects, so no items are added.',
+    save_consumables_layout: 'This character’s inventory doesn’t look the way Save Garage expects, so its consumables are left as they are.',
     save_gun_not_owned: 'A part or kit is for a gun this character doesn’t have. Pick the gun under Weapons too.',
     save_no_base_kit: 'A part is for a gun with no standard kit to fit it on. Pick the gun’s standard kit too.',
     save_guid_overflow: 'This save has no room left for new item IDs, so nothing is added.',
@@ -1393,13 +1394,14 @@
   // ---- drafts: what the user wants each save to look like, always relative to the original save
   function seedDraft(s) {
     if (S.drafts[s.file]) return;
-    const d = {money: {}, ammo: {}, stats: {}, world: {}, raw: {}, completion: {}, guns: {}, items: {}, stacksOn: {}, repairOn: {}};
+    const d = {money: {}, ammo: {}, stats: {}, world: {}, raw: {}, completion: {}, guns: {}, items: {}, consumables: {}, stacksOn: {}, repairOn: {}};
     const a = s.applied || {};
     for (const p of a.items?.add || []) d.items[wdKey(p.owner, p.item, p.gun)] = p;
     if (a.garage) gaMerge(d, a.garage);
     if (a.world) d.world = JSON.parse(JSON.stringify(a.world));
     if (a.completion) d.completion = JSON.parse(JSON.stringify(a.completion));
     if (a.guns) d.guns = JSON.parse(JSON.stringify(a.guns));
+    for (const [who, ids] of Object.entries(a.consumables || {})) if (Array.isArray(ids) && ids.length) d.consumables[who] = [...ids];
     for (const c of a.raw || []) d.raw[rawKey(c.section, c.path)] = c;
     for (const c of a.money || []) {
       d.money[`${c.inv}:${c.idx}`] = c;
@@ -1412,14 +1414,15 @@
   }
 
   const rawKey = (sec, path) => sec + ':' + JSON.stringify(path);
-  const draftOf = file => S.drafts[file] || (S.drafts[file] = {money: {}, ammo: {}, stats: {}, world: {}, raw: {}, completion: {}, guns: {}, items: {}, stacksOn: {}, repairOn: {}});
+  const draftOf = file => S.drafts[file] || (S.drafts[file] = {money: {}, ammo: {}, stats: {}, world: {}, raw: {}, completion: {}, guns: {}, items: {}, consumables: {}, stacksOn: {}, repairOn: {}});
   // the bank's experimental extra stacks, ticked for this bank field ("inv:idx"); its changes then carry stacks: true
   const stacksOn = (file, key) => !!draftOf(file).stacksOn?.[key];
   // the BuckMe limit fix for this bank field: its change carries repair: true, and stays a change at the same amount
   const repairOn = (file, key) => !!draftOf(file).repairOn?.[key];
   const draftList = d => ({money: Object.values(d.money), ammo: Object.values(d.ammo), stats: Object.values(d.stats), world: {...(d.world || {})},
                            raw: Object.values(d.raw || {}), completion: JSON.parse(JSON.stringify(d.completion || {})), guns: JSON.parse(JSON.stringify(d.guns || {})),
-                           ...(wdCount(d.items) ? {items: {add: Object.values(d.items)}} : {}), ...(gaCount(d.garage) ? {garage: gaEdit(d.garage)} : {})});
+                           ...(wdCount(d.items) ? {items: {add: Object.values(d.items)}} : {}), ...(gaCount(d.garage) ? {garage: gaEdit(d.garage)} : {}),
+                           ...(consCount(d.consumables) ? {consumables: JSON.parse(JSON.stringify(d.consumables))} : {})});
   // the Completion parts the 100% checklist counts, one change each
   const COMP_PARTS = ['compendium', 'discovery', 'challenges', 'gyms', 'activities', 'robberies', 'fencing', 'activities2', 'hoops', 'vehicles', 'collectibles'];
   const partCount = c => COMP_PARTS.filter(k => c && c[k]).length;
@@ -1443,13 +1446,15 @@
   // guns to add: {lucia: [weapon ids], jason: [...]}, each gun one change
   const gunCount = g => Object.values(g || {}).reduce((n, v) => n + (v || []).length, 0);
   const editCount = (d, file) => Object.keys(d.money).length + Object.keys(d.ammo).length + Object.keys(d.stats).length + worldCount(d.world)
-                         + Object.keys(d.raw || {}).length + compCount(d.completion, file) + gunCount(d.guns) + wdCount(d.items) + gaCount(d.garage);
+                         + Object.keys(d.raw || {}).length + compCount(d.completion, file) + gunCount(d.guns) + wdCount(d.items) + gaCount(d.garage)
+                         + consCount(d.consumables);
   const stable = v => v && typeof v === 'object' && !Array.isArray(v) ? `{${Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',')}}` : JSON.stringify(v);
   const worldKey = w => stable(w || {});
   const gunsKey = g => stable(Object.fromEntries(Object.entries(g || {}).filter(([, v]) => (v || []).length).map(([k, v]) => [k, [...v].sort()])));
   const itemsKey = it => (it?.add || []).map(p => wdKey(p.owner, p.item, p.gun)).sort().join(',');
   const norm = e => JSON.stringify(['money', 'ammo', 'stats'].map(k => (e?.[k] || []).map(c => [c.inv, c.idx, c.group, c.row, c.newValue]).sort())) + worldKey(e?.world)
-    + JSON.stringify((e?.raw || []).map(c => [rawKey(c.section, c.path), c.newValue]).sort()) + worldKey(e?.completion) + gunsKey(e?.guns) + '|' + itemsKey(e?.items) + '|' + gaSig(e?.garage);
+    + JSON.stringify((e?.raw || []).map(c => [rawKey(c.section, c.path), c.newValue]).sort()) + worldKey(e?.completion) + gunsKey(e?.guns) + '|' + itemsKey(e?.items) + '|' + gaSig(e?.garage)
+    + '|' + gunsKey(e?.consumables);        // the consumables' picks have the guns' shape: {who: [ids]}
   const dirty = s => norm(draftList(draftOf(s.file))) !== norm(s.applied);
 
   // a numeric input cell. kind: money|ammo|stat; init = value shown in the field
@@ -1578,7 +1583,72 @@
     return `<div class="section-head"><h2>Ammo</h2>${riskTag('tested')}
         <p>Only ammo a character is carrying is listed. To add a new type, pick some up in the game first. Tested on a PS5: the game keeps up to a full load and cuts larger amounts back to it.</p></div>
       ${d.ammo.length ? block(0, 'Lucia') + block(1, 'Jason') : empty('Neither character is carrying ammo in this save.', 'ammo')}
+      ${consumablesSection(s, d)}
       ${gunsSection(s, d)}`;
+  }
+
+  // ---- consumables (issue #44): Adrenaline, Zombix, Cigarettes and the Macizo Cigar, each to the most a character carries
+  // (consumables.py). Picks are {lucia: [ids], jason: [ids]}, each id one change; the names are the game's, never translated
+  const consCount = c => Object.values(c || {}).reduce((n, v) => n + (Array.isArray(v) ? v.length : 0), 0);
+  const consOpen = x => x.state === 'add' || x.state === 'raise';           // what Max still changes: a row to add, or one to raise
+  // a character's picks that add a row, and whether one more may: each takes an inventory slot, up to the free ones
+  const consAdds = (c, ids) => c.consumables.filter(x => x.state === 'add' && ids.has(x.id)).length;
+  // the rows a character's picks add (once the Ammo tab has read the save), for the size and slot figures of the
+  // Wardrobe and Garage sections: about 60 bytes each in game-written saves; a row raised in place adds none
+  const CONS_ROW_BYTES = 60;
+  const consRows = (file, who) => {
+    const c = S.detail[file]?.consumables?.characters?.find(x => x.key === who);
+    return c && !c.problem ? consAdds(c, new Set(draftOf(file).consumables?.[who] || [])) : 0;
+  };
+  function consumablesSection(s, d) {
+    const C = d.consumables, picks = draftOf(s.file).consumables || {};
+    const open = (C?.characters || []).filter(c => !c.problem).flatMap(c => c.consumables.filter(consOpen).map(x => [c.key, x.id]));
+    const left = open.filter(([who, id]) => !(picks[who] || []).includes(id)).length;
+    const head = `<div class="group consumables" id="consumables"><div class="section-head"><h2>Consumables</h2>${riskTag('caution')}
+        <p>Fills Lucia’s and Jason’s consumables to the most a character can carry. The save keeps no limit for them, so the most is the highest amount the game has been seen to save, on three different consoles.</p>
+        <p>If a character has none of one, it is added, which takes one inventory slot. Other pocket items aren’t offered yet, because the game hasn’t been seen saving the most of them.</p></div>`;
+    if (!C) return head + '<div class="callout">This part of the save can’t be read yet.</div></div>';
+    const acts = `<div class="row cons-acts"><button class="btn small" data-act="cons-all" ${left ? '' : 'disabled'}>Max all consumables</button>
+        <button class="btn small quiet" data-act="cons-none" ${consCount(picks) ? '' : 'disabled'}>Clear</button></div>`;
+    const rows = C.characters.map(c => {
+      const who = `<span id="cons-who-${c.key}">${person(c.key, c.name)}</span>`;
+      if (c.problem) return `<div class="field consfield"><div class="name">${who}<span class="help">${esc(ERR['save_' + c.problem] || ERR.save_layout_changed)}</span></div><div class="inputs"></div></div>`;
+      const mine = new Set(picks[c.key] || []), room = (c.itemsFree ?? 0) - consAdds(c, mine);
+      const cards = c.consumables.map(x => {
+        const on = mine.has(x.id), id = `cons-${c.key}-${x.id}`;
+        const btn = (act, text, cls, off) => `<button class="btn small${cls}" id="${id}-b" data-act="${act}" data-who="${c.key}" data-id="${x.id}" aria-labelledby="${id}-b ${id}-n cons-who-${c.key}" ${off ? 'disabled' : ''}>${text}</button>`;
+        const ctl = on ? btn('cons-undo', 'Undo', ' quiet') : consOpen(x) ? btn('cons-max', 'Max', '', x.state === 'add' && room < 1) : '<span class="cons-done">Maxed out</span>';
+        return `<li class="${on ? 'on' : ''}"><span class="nm" id="${id}-n" data-no-i18n>${esc(x.label)}</span>
+          <span class="n">${nf.format(on ? x.max : x.value)} of ${nf.format(x.max)}</span><span class="was">${on ? `was ${nf.format(x.value)}` : ''}</span>${ctl}</li>`;
+      }).join('');
+      const help = c.consumables.some(consOpen) ? '' : '<span class="help">Carries the most of each already.</span>';
+      return `<div class="field consfield"><div class="name">${who}${help}</div><div class="inputs"><ul class="cons" aria-labelledby="cons-who-${c.key}">${cards}</ul></div></div>`;
+    }).join('');
+    return head + acts + `<div class="fields">${rows}</div></div>`;
+  }
+  // Max on one consumable, its Undo, Max all consumables (every one both characters can take, adds as far as the free
+  // inventory slots go) and Clear
+  function onCons(a, b) {
+    const s = slotOf(S.slot), d = draftOf(s.file), C = S.detail[s.file]?.consumables;
+    d.consumables ||= {};
+    if (a === 'cons-all') {
+      for (const c of C?.characters || []) {
+        if (c.problem) continue;
+        let room = c.itemsFree ?? 0;
+        const ids = c.consumables.filter(x => x.state === 'raise' || (x.state === 'add' && room-- > 0)).map(x => x.id);
+        if (ids.length) d.consumables[c.key] = ids; else delete d.consumables[c.key];
+      }
+    } else if (a === 'cons-none') d.consumables = {};
+    else {
+      const who = b.dataset.who, cur = new Set(d.consumables[who] || []);
+      if (a === 'cons-max') cur.add(b.dataset.id); else cur.delete(b.dataset.id);
+      if (cur.size) d.consumables[who] = [...cur]; else delete d.consumables[who];
+    }
+    S.mainKey = ''; renderMain(); renderPending(); renderCounts();
+    // the keyboard stays where it was: on the consumable's button (Undo after Max, Max after Undo), or on the other action
+    const next = a === 'cons-max' || a === 'cons-undo' ? $(`#cons-${b.dataset.who}-${b.dataset.id}-b`)
+      : $(`[data-act="${a === 'cons-all' ? 'cons-none' : 'cons-all'}"]:not(:disabled)`) || $(`[data-act="${a}"]`);
+    next?.focus({preventScroll: true});
   }
 
   // ---- guns: add the guns a character doesn't have yet, built as the game builds a gun you buy (guns.py)
@@ -1825,7 +1895,7 @@
     const who = S.wd.who, c = wdChar(s.file, who), X = WDX;
     if (!c || c.problem) return '';
     // the whole save's size and Lucia's slots count the Garage's picks too: they go in her inventory, and in the same file
-    const e = wdEstimate(s.file, who), z = editSize(s.file), slots = who === 'lucia' ? luciaSlots(s.file) : c.items + e.rows;
+    const e = wdEstimate(s.file, who), z = editSize(s.file), slots = who === 'lucia' ? luciaSlots(s.file) : c.items + e.rows + consRows(s.file, 'jason');
     const parts = [`<span class="lbl">Picked</span> <b class="fig">${nf.format(wdPicks(s.file, who).length)}</b>`,
       z.add ? `<span class="lbl">Size</span> <b class="wd-val">${esc(`About ${kb(z.add)} KB more, ${mb(z.size)} MB in all`)}</b>` : '',
       `<span class="lbl">Inventory slots</span> <b class="wd-val">${esc(`${nf.format(slots)} of ${nf.format(X.max)}`)}</b>`].filter(Boolean);   // words with numbers: not .fig, which runs left to right as a whole
@@ -2151,7 +2221,7 @@
   function editSize(file) {
     const R = S.items[file], G = S.garage[file], s = slotOf(file);
     const wd = R && WDX && !R.failed ? ['lucia', 'jason'].reduce((a, w) => a + wdEstimate(file, w).bytes, 0) : 0;
-    const add = wd + (G && !G.failed ? gaEstimate(file).bytes : 0);
+    const add = wd + (G && !G.failed ? gaEstimate(file).bytes : 0) + CONS_ROW_BYTES * (consRows(file, 'lucia') + consRows(file, 'jason'));
     const base = R?.size || G?.size || s?.size || 0;
     return {add, size: base + add + (add ? 16 : 0), limit: R?.sizeLimit ?? G?.sizeLimit ?? s?.sizeLimit ?? null};
   }
@@ -2160,7 +2230,7 @@
     const R = S.items[file], G = S.garage[file], c = R && !R.failed ? wdChar(file, 'lucia') : null;
     const base = c && !c.problem ? c.items : G && !G.failed && !G.problem ? G.items : null;
     if (base == null) return null;
-    return base + (c && !c.problem && WDX ? wdEstimate(file, 'lucia').rows : 0) + (G && !G.failed && !G.problem ? gaEstimate(file).rows : 0);
+    return base + (c && !c.problem && WDX ? wdEstimate(file, 'lucia').rows : 0) + (G && !G.failed && !G.problem ? gaEstimate(file).rows : 0) + consRows(file, 'lucia');
   }
 
   // the picks' count, the vehicles, free spots, size and inventory slots, with the limits
@@ -3345,7 +3415,7 @@
 
   function renderCounts() {
     const d = draftOf(S.slot);
-    const n = {money: Object.keys(d.money).length, ammo: Object.keys(d.ammo).length + gunCount(d.guns), stats: 0, all: 0};
+    const n = {money: Object.keys(d.money).length, ammo: Object.keys(d.ammo).length + gunCount(d.guns) + consCount(d.consumables), stats: 0, all: 0};
     const feat = new Set((S.detail[S.slot]?.featured || []).flatMap(f => f.entries.map(e => `${e.group}:${e.row}`)));
     const stunt = S.stuntKeys[S.slot] || new Set();
     n.completion = compCount(d.completion, S.slot); n.world = worldCount(d.world); n.data = Object.keys(d.raw || {}).length; n.wardrobe = wdCount(d.items); n.garage = gaCount(d.garage);
@@ -3797,6 +3867,8 @@
     for (const [who, ids] of Object.entries(e.guns || {})) d.guns[who] = [...new Set([...(d.guns[who] || []), ...ids])];
     d.items ||= {};
     for (const p of e.items?.add || []) d.items[wdKey(p.owner, p.item, p.gun)] = p;
+    d.consumables ||= {};
+    for (const [who, ids] of Object.entries(e.consumables || {})) if (Array.isArray(ids)) d.consumables[who] = [...new Set([...(d.consumables[who] || []), ...ids])];
     if (e.garage) { gaMerge(d, e.garage); if (S.garage[file] && !S.garage[file].failed && !S.garage[file].problem) gaTidy(file); }
   }
 
@@ -3850,7 +3922,12 @@
       .map(([k, v]) => ({label: `Guns added (${k === 'lucia' ? 'Lucia' : 'Jason'})`, value: '', newValue: v.length}));
     const itemList = ['lucia', 'jason'].map(k => [k, Object.values(d.items || {}).filter(p => p.owner === k).length]).filter(([, n]) => n)
       .map(([k, n]) => ({label: k === 'lucia' ? 'Items added (Lucia)' : 'Items added (Jason)', value: '', newValue: n}));
-    const list = [...Object.values(d.money), ...Object.values(d.ammo), ...gunList, ...itemList, ...(gaCount(d.garage) ? gaReview(s.file) : []), ...Object.values(d.stats), ...worldList, ...Object.values(d.raw || {}), ...compList];
+    // a consumable as the engine's log names it, "Adrenaline (Lucia)", from what it carries to the most (once the Ammo tab has read it)
+    const consList = Object.entries(d.consumables || {}).flatMap(([k, ids]) => (Array.isArray(ids) ? ids : []).map(id => {
+      const x = S.detail[s.file]?.consumables?.characters?.find(c => c.key === k)?.consumables?.find(y => y.id === id);
+      return {label: `${x?.label || id} (${whoName(k)})`, value: x ? x.value : '', newValue: x ? x.max : 'max'};
+    }));
+    const list = [...Object.values(d.money), ...Object.values(d.ammo), ...gunList, ...consList, ...itemList, ...(gaCount(d.garage) ? gaReview(s.file) : []), ...Object.values(d.stats), ...worldList, ...Object.values(d.raw || {}), ...compList];
     const html = st.localEdit && !isDirty
       ? `<div class="sum"><span id="pending-title">Edits saved on this computer</span><small><span data-no-i18n>${esc(missionName(s))}.</span> Export the file, or prepare to send it to the PS5.</small></div>`
       : !n && s.modified && !isDirty
@@ -4225,6 +4302,7 @@
       $(`[data-act="${a === 'cheats-add' ? 'cheats-undo' : 'cheats-add'}"]`)?.focus({preventScroll: true});   // the keyboard stays on the pick
       return;
     }
+    if (a.startsWith('cons-')) { onCons(a, b); return; }
     if (a === 'guns-all' || a === 'guns-none') {
       const s = slotOf(S.slot), d = draftOf(s.file), who = b.dataset.who;
       const c = S.detail[s.file]?.guns?.characters?.find(x => x.key === who);
@@ -4365,7 +4443,7 @@
     if (a === 'save') {
       const s = slotOf(S.slot);
       const d = draftList(draftOf(s.file));
-      const none = !d.money.length && !d.ammo.length && !d.stats.length && !Object.keys(d.world).length && !d.raw.length && !compCount(d.completion, s.file) && !gunCount(d.guns) && !d.items?.add?.length && !d.garage;
+      const none = !d.money.length && !d.ammo.length && !d.stats.length && !Object.keys(d.world).length && !d.raw.length && !compCount(d.completion, s.file) && !gunCount(d.guns) && !d.items?.add?.length && !d.garage && !d.consumables;
       if (none && !s.modified) return;
       if (none) {
         if (confirm(T('You removed every edit for this save. Put its original back instead?'))) act('/api/restore', {selectionId: S.state.selectionId}, () => { S.drafts = {}; });

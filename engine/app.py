@@ -213,6 +213,20 @@ def log(msg):
         del JOB['log'][:-200]
 
 
+TRACE_PART = 2000           # the most the job log keeps of one part of a traceback: a frame, or the exception's text
+
+
+def log_traceback(e):
+    """The whole traceback of the exception that ended a job, as one entry of the job log, which the page shows under
+    "Show details" for bug reports: every frame, scrubbed as every entry is. Only a part longer than TRACE_PART is cut
+    (an exception's text can quote a whole value)."""
+    parts = [scrub(p) for p in traceback.format_exception(type(e), e, e.__traceback__)]
+    text = ''.join(p if len(p) <= TRACE_PART else p[:TRACE_PART] + '…\n' for p in parts).rstrip()
+    with LOCK:
+        JOB['log'].append({'t': round(time.time(), 1), 'm': text})
+        del JOB['log'][:-200]
+
+
 def relay():
     if RELAY['r'] is None:
         RELAY['r'] = garlic.OracleRelay(G, log, wait=KEY_WAIT)
@@ -254,6 +268,7 @@ class Fail(Exception):
 
 
 # A decrypt or encrypt job GarlicSaves turned down (garlic.GarlicRefused) ends with these codes; an invalid request is 'internal'.
+# One it couldn't take, a 5xx (garlic.Unavailable), ends with garlic_unavailable.
 GARLIC_REFUSED = {'rate_limited': 'garlic_rate_limited', 'key_disabled': 'garlic_key_disabled'}
 
 
@@ -281,8 +296,10 @@ def start_job(kind, fn):
             failed('not_signed_in', '')
         except garlic.GarlicRefused as e:       # its text is the HTTP status and the wait, never GarlicSaves' words
             failed(GARLIC_REFUSED.get(e.reason, 'internal'), e)
+        except garlic.Unavailable as e:         # a 5xx: GarlicSaves (or Cloudflare in front of it) is down or overloaded
+            failed('garlic_unavailable', e)
         except Exception as e:
-            log(traceback.format_exc()[-600:])
+            log_traceback(e)
             with LOCK:
                 JOB.update(status='error', error={'code': 'internal', 'detail': scrub(repr(e))[:300]}, needPower=False, accounts=None)
         finally:
@@ -328,7 +345,7 @@ def run_tool(args, timeout=120):
 # was cancelled or replaced changes nothing when it ends.
 SIGNIN = {'run': 0, 'status': 'idle', 'code': None, 'link': None, 'until': None, 'error': None, 'http': None, 'stop': None}
 # the jobs that go through GarlicSaves (the key relay, decrypt, encrypt): refused with not_signed_in without a key
-NEEDS_SIGNIN = ('/api/pair', '/api/download', '/api/patch', '/api/upload')
+NEEDS_SIGNIN = ('/api/pair', '/api/download', '/api/patch', '/api/patch-many', '/api/upload')
 
 
 def signin_start():
@@ -707,7 +724,7 @@ def copy_to_user(sess, lib, entry_id, target):
                 log('resign %s: GarlicSaves is limiting requests, trying again in %d s' % (src.name, wait))
                 if pause(wait):
                     raise Fail('cancelled')
-            except garlic.GarlicRefused:
+            except (garlic.GarlicRefused, garlic.Unavailable):
                 raise
             except garlic.GarlicError as e:
                 raise Fail('resign_failed', '%s: %s' % (src.name, e))
@@ -1037,6 +1054,22 @@ def restorable(made, snapshot):
             and not (snapshot / 'reused-from.txt').exists())
 
 
+# What a save's edits were and what they changed (its "changes", which the Send step lists) are kept next to it in the
+# session's mod/ folder when they are saved, so both are there again after a restart; restoring the save removes them.
+SAVED_EDITS = ('.edits.json', '.changes.json')
+
+
+def saved_edits(sess, name):
+    """(applied, changes) kept for the save name in sess/mod: None and [] for one that isn't there or can't be read."""
+    def kept(suffix, kind):
+        try:
+            v = json.loads((sess / 'mod' / (name + suffix)).read_text('utf-8'))
+        except (OSError, ValueError):
+            return None
+        return v if isinstance(v, kind) else None
+    return kept(SAVED_EDITS[0], dict), kept(SAVED_EDITS[1], list) or []
+
+
 def restore_session(selected_session=None):
     """After a restart, pick up the latest download so the power button doesn't have to be pressed again, or the recovery
     made from one that was in use (active-recovery.txt). Reads local files only. That automatic restore skips what
@@ -1106,12 +1139,8 @@ def restore_session(selected_session=None):
             s['modified'] = orig.is_file() and orig.read_bytes() != f.read_bytes()   # the transfer library already holds an edited save
             s['recovered'] = (sess / 'before-recovery' / f.name).is_file()
             s['modified'] |= s['recovered']
-            ed = sess / 'mod' / (f.name + '.edits.json')                  # edits applied before a restart
-            if s['modified'] and ed.is_file():
-                try:
-                    s['applied'] = json.loads(ed.read_text('utf-8'))
-                except ValueError:
-                    pass
+            if s['modified']:                   # edits saved before a restart, and what they changed
+                s['applied'], s['changes'] = saved_edits(sess, f.name)
             slots.append(s)
     if not slots:
         return
@@ -1451,9 +1480,11 @@ def job_patch(slot_file, edits):
     shutil.copytree(slot['dir'], mod)
     (mod / slot['inner']).write_bytes(data)
     encrypt_and_import(sess, slot, mod)
-    (sess / 'mod' / (slot['file'] + '.edits.json')).write_text(json.dumps(edits), 'utf-8')
+    changes = summarize(plog)
+    for suffix, kept in zip(SAVED_EDITS, (edits, changes)):
+        (sess / 'mod' / (slot['file'] + suffix)).write_text(json.dumps(kept), 'utf-8')
     with LOCK:
-        slot['modified'] = True; slot['applied'] = edits; slot['changes'] = summarize(plog)
+        slot['modified'] = True; slot['applied'] = edits; slot['changes'] = changes
         STATE['readyToUpload'] = True
     stage('ready_to_upload')
 
@@ -1809,9 +1840,10 @@ def job_recover(name, selection_id, data):
             if (sess / meta).exists():
                 shutil.copyfile(sess / meta, dest / meta)
         (dest / 'mod').mkdir()
-        for meta in (sess / 'mod').glob('*.edits.json'):
-            if meta.name != name + '.edits.json':
-                shutil.copyfile(meta, dest / 'mod' / meta.name)
+        for suffix in SAVED_EDITS:              # the other saves' edits, and what they changed
+            for meta in (sess / 'mod').glob('*' + suffix):
+                if meta.name != name + suffix:
+                    shutil.copyfile(meta, dest / 'mod' / meta.name)
         folder = dest / 'dec' / name
         before = dest / 'before-recovery' / name
         before.parent.mkdir(exist_ok=True)
@@ -1849,16 +1881,21 @@ def job_recover(name, selection_id, data):
     stage('ready_to_upload')
 
 
-def job_restore():
-    """Put the original saves back into the transfer library (then send as usual to restore)."""
-    sess = Path(STATE['session']); stage('importing')
+def job_restore(slot_file=None):
+    """Put the original saves back into the transfer library (then send as usual to restore). slot_file: only that
+    save's original, and only its edits forgotten; the other saves keep theirs (job.slotFile names it)."""
+    sess = Path(STATE['session']); stage('importing', slotFile=slot_file)
     owner, title, entry = STATE['user']['id'], STATE['title'], STATE['entryId']
     if not backup_ready(sess, owner, title, entry, originals_only=True):
         raise Fail('incomplete_backup')
-    for s in STATE['slots']:
+    targets = [s for s in STATE['slots'] if slot_file is None or s['file'] == slot_file]
+    if not targets:
+        raise Fail('bad_slot')
+    for s in targets:
         if s['modified']:
             run_tool(['poc.dt_local_saves', 'import', str(sess / 'lib'), str(STATE['entryId']), s['file'], str(sess / 'orig' / s['file'])])
-            (sess / 'mod' / (s['file'] + '.edits.json')).unlink(missing_ok=True)
+            for suffix in SAVED_EDITS:
+                (sess / 'mod' / (s['file'] + suffix)).unlink(missing_ok=True)
             before = sess / 'before-recovery' / s['file']
             if before.is_file():
                 shutil.copyfile(before, Path(s['dir']) / s['inner'])
@@ -1871,6 +1908,8 @@ def job_restore():
             with LOCK:
                 s['modified'] = False; s['changes'] = []; s['applied'] = None
     for original in transfer_files(sess / 'orig'):
+        if slot_file is not None and original.name != slot_file:
+            continue                            # one save put back: the other files stay as they are
         live = sess / 'lib/Saves' / owner / title / original.name
         if not live.is_file() or not filecmp.cmp(live, original, shallow=False):
             run_tool(['poc.dt_local_saves', 'import', str(sess / 'lib'), str(entry), original.name, str(original)])
@@ -2813,7 +2852,10 @@ class H(BaseHTTPRequestHandler):
                 p = json.loads((q.get('path') or ['[]'])[0])
                 if not isinstance(p, list) or not all(isinstance(x, (str, int)) for x in p):
                     raise ValueError('bad path')
-                return self._send(200, savebrowse.node(b, int(q['section'][0], 16), p, int((q.get('offset') or ['0'])[0]), 200))
+                offset = int((q.get('offset') or ['0'])[0])
+                if offset < 0:                  # a slice from the end, not a page of members
+                    raise ValueError('bad offset')
+                return self._send(200, savebrowse.node(b, int(q['section'][0], 16), p, offset, 200))
             except Exception as e:
                 return self._send(400, {'error': 'bad_request', 'detail': repr(e)[:300]})
         if path == '/api/world':                        # time of day, health and armour, the characters, levels, capacities and the map
@@ -2982,8 +3024,8 @@ class H(BaseHTTPRequestHandler):
                         (Path(STATE['session']) / 'edited' / sl['inner']).unlink(missing_ok=True)
                         sl.update(modified=False, applied=None, changes=[])
                     return self._send(200, public_state())
-            elif path == '/api/patch' and body.get('selectionId') and body['selectionId'] != STATE.get('selectionId'):
-                raise Fail('selection_changed')
+            elif path in ('/api/patch', '/api/restore') and body.get('selectionId') and body['selectionId'] != STATE.get('selectionId'):
+                raise Fail('selection_changed')         # a page that shows another download (a save's file names repeat)
             if path == '/api/discover':
                 cons = discover()
                 return self._send(200, {'consoles': cons})
@@ -3101,8 +3143,11 @@ class H(BaseHTTPRequestHandler):
                     except money.SaveError as e:
                         results[t] = {'error': str(e) or 'copy_failed'}
                 return self._send(200, {'results': results})
-            if path == '/api/restore':
-                return self._send(200, {'job': start_job('restore', job_restore)})
+            if path == '/api/restore':                 # every save's original, or with {"slot": ...} that save's only
+                slot_file = body.get('slot')
+                if slot_file is not None and not (isinstance(slot_file, str) and slot_by_file(slot_file)):
+                    raise Fail('bad_slot')
+                return self._send(200, {'job': start_job('restore', lambda: job_restore(slot_file))})
             if path == '/api/upload':
                 to = body.get('to') if isinstance(body, dict) else None
                 if to is not None:              # another account on this PS5: the copy itself is the change

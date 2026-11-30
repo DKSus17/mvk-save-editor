@@ -318,6 +318,7 @@ More answers, named after the exact messages the app shows, are in the
 | Decryption service offline | Check your internet connection. GarlicSaves may also be down for a while. |
 | A download stops with "GarlicSaves' key service didn't answer in time" | The GarlicSaves consoles that work out the transfer keys were busy. Before the power prompt, Save Garage tries once more by itself; if that fails too, wait a minute and download again. Nothing is wrong with your PS5. Show details lists how long the key service took and why, for example no worker free or a worker that took too long. |
 | A download or saving edits stops with "GarlicSaves is getting too many requests right now" | GarlicSaves takes only so many requests a minute from each sign-in's key. Before the power prompt, Save Garage waits as long as GarlicSaves asks, about a minute (the page counts down), and tries once more by itself. Otherwise, or if that is limited too, wait a minute and try again. Nothing is wrong with your PS5 or Save Garage. |
+| A download, saving edits or sending to another account stops with "GarlicSaves' servers are down or overloaded right now" | GarlicSaves, or Cloudflare in front of it, answered with a server error (HTTP 5xx). Save Garage asks a few times before it stops. Wait a few minutes and try again. Nothing is wrong with your PS5 or Save Garage. |
 | Pairing, a download, saving edits or sending stops with "GarlicSaves refused your sign-in" | GarlicSaves turned down the key of your sign-in: the sign-in may have been turned off, or it may have expired. Click Sign in again and approve Save Garage on GarlicSaves once more, then try again. |
 | Signing in says the code expired | Click Sign in to GarlicSaves again for a new code, and enter it on GarlicSaves before the time shown runs out. |
 | Version 1.29.1 or older stops with "GarlicSaves isn't accepting key requests from Save Garage's shared key" | GarlicSaves revoked that key. Update to 1.30.0 or newer and sign in to GarlicSaves. |
@@ -398,6 +399,8 @@ Contributors:
   [#18](https://github.com/NotHGM/save-garage/pull/18), [#23](https://github.com/NotHGM/save-garage/pull/23),
   [#35](https://github.com/NotHGM/save-garage/pull/35), [#31](https://github.com/NotHGM/save-garage/issues/31)).
 - **ImNotTom**: the PS5 Pro findings behind the send-back fix ([#10](https://github.com/NotHGM/save-garage/pull/10)).
+- **NexusRisen**: fixes for cash stats, edit ordering and GarlicSaves outages
+  ([#38](https://github.com/NotHGM/save-garage/pull/38)).
 - **ShujiJaeger**: the strength, cardio and focus levels and the capacity bars
   ([HelloMoon-1/save-garage#4](https://github.com/HelloMoon-1/save-garage/issues/4),
   [#22](https://github.com/NotHGM/save-garage/pull/22)).

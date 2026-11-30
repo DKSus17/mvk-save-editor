@@ -2248,5 +2248,10 @@
 "Start the game again. VIctory zips your saves into the Saves folder first, then puts the import in their place.": "ゲームを再起動します。VIctoryはまずセーブデータをSavesフォルダーにzipで保存し、それからインポートしたものに置き換えます。",
 "VIctory’s import replaces all your saves with what the zip holds. Use this only if you have no other saves on VIctory.": "VIctoryのインポートは、すべてのセーブデータをzipの中身に置き換えます。VIctoryにほかのセーブデータがない場合だけ使ってください。",
 "Whiplash has no published way to import a save, so these are the steps by hand. A Whiplash build with F1, then IMPORT SAVE, takes the VIctory zip instead: choose VIctory above.": "Whiplashにはセーブデータをインポートする公開された方法がないため、これは手作業の手順です。F1 → IMPORT SAVEがあるWhiplashのビルドなら、代わりにVIctory用のzipを使えます：上でVIctoryを選んでください。",
-"Save Garage writes this save for another platform, as it is saved here. Your PS5 and this download stay as they are.": "Save Garageは、ここに保存されている状態のこのセーブデータを、ほかのプラットフォーム用に書き出します。PS5とこのダウンロードはそのままです。"
+"Save Garage writes this save for another platform, as it is saved here. Your PS5 and this download stay as they are.": "Save Garageは、ここに保存されている状態のこのセーブデータを、ほかのプラットフォーム用に書き出します。PS5とこのダウンロードはそのままです。",
+"GarlicSaves’ servers are down or overloaded right now. Nothing is wrong with your PS5 or Save Garage. Wait a few minutes, then try again.": "GarlicSavesのサーバーが現在ダウンしているか、混雑しています。PS5にもSave Garageにも問題はありません。数分待ってから、もう一度お試しください。",
+"This save’s original is back in place. Send the save back to the PS5 to undo its edits.": "このセーブデータを元に戻しました。編集を取り消すには、セーブデータをPS5に送り返してください。",
+"{0}, read-only: use the World tab": "{0}、読み取り専用：「ワールド」タブを使ってください",
+"{0}, read-only: the game updates this as you play": "{0}、読み取り専用：プレイ中にゲームが更新する値です",
+"fixes for cash stats, edit ordering and GarlicSaves outages.": "現金の統計、編集の順序、GarlicSavesの障害についての修正。"
 }

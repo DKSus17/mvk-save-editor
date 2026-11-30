@@ -66,6 +66,10 @@ The whole app state, polled about once a second by the UI.
 `update` is the updater's state; see [Updates](#updates) below. `garlic` is the GarlicSaves sign-in; see
 [Signing in to GarlicSaves](#signing-in-to-garlicsaves).
 
+A save's `applied` (the edits saved) and `changes` (what they changed, which the Send step lists) are kept with the
+download when its edits are saved, in `mod/<file>.edits.json` and `mod/<file>.changes.json`, so a download picked up again
+after a restart has both; putting the save's original back (`/api/restore`) removes them.
+
 `size` is the save's size in bytes, and `sizeLimit` the most the Autosave (`sdimg_sce_sdmemory`) may have after an edit:
 2,080,000 bytes. The Autosave goes back to the PS5 in a `chives.dat` with a fixed 2 MiB slot, and a re-pack without
 compression (as GarlicSaves has done for some manual saves, about 0.4% over the save) would not fit much past that, so
@@ -181,7 +185,8 @@ is about 120 KB, most of it the model catalogue and the 39 properties, which are
 ## GET /api/stats?file=…
 
 Every stat in the save as compact columns per typed group (`base`, `qual`, `owner`, `value`), the readable names
-that are known, the rows that change between the downloaded saves (`varies`) and the protected rows.
+that are known, the rows that change between the downloaded saves (`varies`) and the protected rows: the money stats
+the Money tab keeps in step (`protected`, their base indexes, found by name as the money edits find them).
 
 ## GET /api/completion?file=…
 
@@ -290,14 +295,17 @@ and `errors` says why:
 ## GET /api/savedata?file=…[&section=…&path=…&offset=…]
 
 Without `section`: every section of the save (`hash`, `name` where known, `bytes`, `readOnly` reason, `risky`).
-With `section` and a JSON `path`: up to 200 members of that object or list, each with its `key`, `label`, `kind` and
-`raw` value, or `count` for an object or list. `means` names what a value stands for when it is the ID of something
+With `section` and a JSON `path`: up to 200 members of that object or list from `offset` on (0 when left out; a
+negative `offset` is refused with HTTP 400 `bad_request`), each with its `key`, `label`, `kind` and `raw` value, or
+`count` for an object or list. `means` names what a value stands for when it is the ID of something
 known (`{"kind": "Item", "text": "…"}`), and `readOnly` or `min` and `max` mark single fields with their own rule,
 the same limits the World tab keeps to: maximum health is read-only; health is 1 to 250; the criminal profile is -100
 to 0.25; the relationship stays within the story's caps and is read-only while the story has it locked or switched
 off, and those caps and flags are read-only themselves; the skill slots of a character's attributes go up to 99 and
-slot 24 to 100; an armour part's fArmour goes up to its fMaxArmour, and fMaxArmour up to 150. FogOfWar is read-only
-(the World tab reveals the map), and so is ScriptCharacterPhysique (the World tab sets the levels in it).
+slot 24 to 100, and its capacity bars (slots 0 to 3 and their copies 30 to 33, which the World tab sets with their stats
+rows) and running meters (slots 17 and 23) are read-only; an armour part's fArmour goes up to its fMaxArmour, and
+fMaxArmour up to 150. FogOfWar is read-only (the World tab reveals the map), and so is ScriptCharacterPhysique (the
+World tab sets the levels in it).
 
 ## POST endpoints
 
@@ -314,7 +322,7 @@ slot 24 to 100; an armour part's fArmour goes up to its fMaxArmour, and fMaxArmo
 | `/api/patch` | `{"slot": "…", "money": [...], "ammo": [...], "stats": [...], "guns": {...}, "items": {...}, "garage": {...}, "completion": {...}, "world": {...}, "raw": [...]}` | Applies every edit for one save to its original, re-encrypts it and gets it ready to send. `guns` the Ammo tab's guns to add (below), `items` the Wardrobe and gear section's items (below), `garage` the Garage section's cars and properties (below), `completion` holds one choice per part (see the Completion tab, and the cheats below), `world` the World tab's edits (below), `raw` single Save data values. An Autosave edit that would make the save bigger than its `sizeLimit` is refused with `save_autosave_too_big`, whatever it changes |
 | `/api/patch-many` | `{"items": [{"slot": "…", "money": [...], …}, …]}` | Saves several saves' edits in one job, one save after the other (at most 32, each save once). Each item is what `/api/patch` takes. While it runs, `job.slotFile`, `job.slotIndex` and `job.slotCount` say which save it is on. A save whose edits change nothing is passed over; any other refusal stops the job there (its `detail` ends with `(save n of N: file)`), and the saves before it stay saved |
 | `/api/copy-edits` | `{"from": "…", "to": ["…", …], "edits": {"money": [...], …}}` | Matches one save's edits to other saves, without writing anything: `{"results": {"<file>": {"edits": {...}, "count": 3, "skipped": [{part, label, why}]}}}`, or `{"error": "<code>"}` for a save it can't do. Each edit goes to the same thing in the other save: a money edit to the same account or wallet, at most that save's `max` (its extra stacks and the BuckMe limit fix only where it has them); an ammo edit to the same ammo type of the same character, at most its full load; a stat edit to the same stat (its base, qualifier and owner hashes). World and Completion choices are copied as they are, guns only the ones that save offers, and items only the entries that save can still take (one it refuses is named in `skipped` with its code and a `count`). A `garage` edit is copied without any `spot`, since a spot belongs to one save's garages: each car goes to the first free spot of that save's garages, and the properties, edition cars and models that save has already are left out (garage.py would skip them); `experimental` goes along only when a property needs it. Save data (`raw`) edits are never copied. Each save's edits are tried on a copy of it, the Autosave's within its `sizeLimit` (`autosave_too_big` otherwise), and a part it refuses is left out, named in `skipped` with the reason |
-| `/api/restore` | none | Puts the original saves back, ready to send |
+| `/api/restore` | none, or `{"slot": "…", "selectionId": "…"}` | Puts the original saves back, ready to send. With `slot`, only that save's original goes back and only its edits are forgotten (its `applied` and `changes`); the other saves keep theirs, and `job.slotFile` names it. A `slot` that isn't in the open download is refused with `bad_slot`, and a `selectionId` that isn't the open one's with `selection_changed` |
 | `/api/local-open?name=…` | The decrypted file (`application/octet-stream`, up to 32 MiB) | Opens a decrypted save file (`SARC0001`, `memory.dat`) on its own; see [Saves on this computer](#saves-on-this-computer) |
 | `/api/local-reopen` | `{"id": "…"}` | Opens a file saved on its own again |
 | `/api/local-close` | `{"selectionId": "…"}` | Closes the file open on its own, and brings back what was open before |
@@ -339,9 +347,16 @@ the bank's own boxes in extra $85,000 stacks (experimental: the game may not let
 or `false` (HTTP 400 otherwise). A lower bank balance is always written and empties the stacks it no longer needs, so an
 edit without `stacks` brings a bank that is in stacks back within its own boxes. `"repair": true` on a bank change (`true`
 or `false`, bank only) also takes those Family Savings boxes and their money rows out of the bank once they are empty,
-so BuckMe's limit is the game's own again; with the same amount it changes nothing else. Errors come back as HTTP 409
-`{"error": "<code>", "detail": "…"}`. `/api/pair`, `/api/download`, `/api/patch` and `/api/upload` go through
-GarlicSaves and are refused with `not_signed_in` until Save Garage is signed in.
+so BuckMe's limit is the game's own again; with the same amount it changes nothing else. A money edit keeps the
+save's money stats in step: a bank edit the character's `moneyownednowbank` (checking) and `moneyownednow` (cash plus
+checking), a Family Savings edit `moneyownednowsavings`, and a cash edit the character's own `moneyownednowpocket`
+(never the other character's, even when both hold the same amount), moving their `moneyownednow` by as much. The stats
+are found by these names in the save's stats; a save that doesn't name them has them at 262, 274, 275 and 265. An
+`idx` is always the row as the save was downloaded: the ammo edits and the cash edits go in before the bank and Family
+Savings edits, since the BuckMe limit fix takes rows out of the inventory and the rows after them move. Errors
+come back as HTTP 409 `{"error": "<code>", "detail": "…"}`. `/api/pair`, `/api/download`, `/api/patch`,
+`/api/patch-many` and `/api/upload` go through GarlicSaves and are refused with `not_signed_in` until Save Garage is
+signed in.
 
 ### Download reuse
 
@@ -384,7 +399,10 @@ ends the download. A second failure, a `key_disabled` and any failure after the 
 saves at the end of a download, and encrypting edits (`/api/patch`), use the same key: a decrypt or encrypt job
 GarlicSaves turns down ends with `garlic_rate_limited` (429) or `garlic_key_disabled` (401, or 403 from its API),
 without an automatic retry, and a `detail` such as `GarlicSaves is limiting requests (HTTP 429, retry after 60 s)`. A 401
-or 403 also sets `state.garlic.refused`, so the page says the sign-in was refused and offers to sign in again. The other
+or 403 also sets `state.garlic.refused`, so the page says the sign-in was refused and offers to sign in again. One that
+GarlicSaves (or Cloudflare in front of it) answers with an HTTP 5xx, down or overloaded, ends with `garlic_unavailable`
+and a `detail` such as `GarlicSaves is unavailable (HTTP 503)`: a job is sent up to 4 times, and a running job's status
+asked for up to 4 times in a row, 3, 6 and 9 s apart, before it ends; so does a re-sign for another account. The other
 codes are `not_paired`, `not_signed_in`, `garlic_unreachable`, `console_rejected`, `download_failed`, `no_gta_save` and
 `no_story_slot`.
 
@@ -418,10 +436,12 @@ check it carries the new account (stage `resign_check`). The copy becomes a new 
 user's save folder, keeping the PS5's own file headers with only the entry ID and the user in the path changed,
 and is sent like any other save. A copy made earlier in the session from the same files is used again. With `to`
 the upload doesn't need edits. It ends with `resign_failed` when GarlicSaves can't sign the saves or the copy
-doesn't check out; nothing is sent then.
+doesn't check out (`garlic_unavailable` when GarlicSaves answered with an HTTP 5xx); nothing is sent then.
 
 The details (`job.log`, `job.error.detail`) show the data folder as `<data>`, the home folder as `~` and a PS5's ID in a
-path as `<console>`, since they get pasted into bug reports.
+path as `<console>`, since they get pasted into bug reports. A job that ends with `internal` (an error Save Garage didn't
+expect) has the error's whole traceback as the last entry of its `log`, one entry of several lines: every frame, and
+the error's text up to 2,000 characters.
 
 The job's `log` has a line for each derivation, saying why it gave no keys when it didn't: `Key service: answered in
 4.2 s (1 request)`, `answered too late, after 31.0 s (2 requests)`, `rate limited by GarlicSaves (retry after 60 s)` (or

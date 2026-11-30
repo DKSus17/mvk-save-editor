@@ -111,6 +111,18 @@ class BadRequest(GarlicRefused):
     reason, what = 'bad_request', 'called the request invalid'
 
 
+class Unavailable(GarlicError):
+    """HTTP 5xx: GarlicSaves, or Cloudflare in front of it, couldn't take the request (down or overloaded). Not a
+    refusal: nothing is wrong with the request or the key. Its text is the HTTP status only, never the server's words."""
+
+    def __init__(self, status):
+        self.status = status
+        super().__init__('GarlicSaves is unavailable (HTTP %d)' % status)
+
+
+DOWN_TRIES = 4      # answers in a row a job's request (_submit) or status check (_wait) may get with a 5xx before Unavailable
+
+
 def retry_after(value):
     """The seconds a Retry-After header asks for (its number-of-seconds form), or None."""
     v = (value or '').strip()
@@ -366,6 +378,8 @@ class Garlic:
     def _json(self, args, **kw):
         status, headers, body = self._curl(args, **kw)
         self._refusal(status, headers, body)
+        if 500 <= status <= 599:
+            raise Unavailable(status)
         try:
             return json.loads(body)
         except ValueError:                      # only the status and type: a page from a proxy can quote this computer's address
@@ -382,9 +396,17 @@ class Garlic:
             return False
 
     def _wait(self, job_id, timeout=600, on_status=None):
-        t0 = time.time(); last = None
+        t0 = time.time(); last = None; down = 0
         while time.time() - t0 < timeout:
-            j = self._json([self.server + '/api/v1/jobs/' + job_id], timeout=60)
+            try:
+                j = self._json([self.server + '/api/v1/jobs/' + job_id], timeout=60)
+            except Unavailable:                 # the job may still be running: asked again, as _submit asks
+                down += 1
+                if down == DOWN_TRIES:
+                    raise
+                time.sleep(3 * down)
+                continue
+            down = 0
             if j.get('status') != last and on_status:
                 on_status(j.get('status'))
             last = j.get('status')
@@ -402,8 +424,8 @@ class Garlic:
         args += ['-F', 'files=@%s;filename=%s;type=application/octet-stream' % (Path(file_path).as_posix(), filename)]
         last = None
         # Cloudflare sometimes answers 5xx: retry. Not a refusal, which would only be refused again and count against the
-        # key's limit.
-        for attempt in range(4):
+        # key's limit. A 5xx to the last try too ends it with Unavailable.
+        for attempt in range(DOWN_TRIES):
             try:
                 j = self._json(args)
                 if j.get('job_id'):
@@ -417,7 +439,8 @@ class Garlic:
         raise last
 
     def _result(self, job_id, path):
-        """Download a finished job's result to path. An HTTP error raises (a refusal as its GarlicRefused) and leaves no file."""
+        """Download a finished job's result to path. An HTTP error raises (a refusal as its GarlicRefused, a 5xx as
+        Unavailable) and leaves no file."""
         status, headers, _ = self._curl([self.server + '/api/v1/jobs/%s/result' % job_id, '-o', path])
         if 200 <= status < 300:
             self.refused_key = None
@@ -430,6 +453,8 @@ class Garlic:
         except OSError:
             pass
         self._refusal(status, headers, body)
+        if 500 <= status <= 599:
+            raise Unavailable(status)
         raise GarlicError('result: HTTP %d' % status)
 
     def decrypt(self, image_path, out_dir, on_status=None):

@@ -2248,5 +2248,10 @@
 "Start the game again. VIctory zips your saves into the Saves folder first, then puts the import in their place.": "Перезапусти игру. VIctory сначала упакует твои сохранения в zip-архив в папке Saves, затем поставит импорт на их место.",
 "VIctory’s import replaces all your saves with what the zip holds. Use this only if you have no other saves on VIctory.": "Импорт в VIctory заменяет все твои сохранения содержимым zip-архива. Используй это, только если у тебя нет других сохранений в VIctory.",
 "Whiplash has no published way to import a save, so these are the steps by hand. A Whiplash build with F1, then IMPORT SAVE, takes the VIctory zip instead: choose VIctory above.": "У Whiplash нет опубликованного способа импортировать сохранение, поэтому вот шаги вручную. Версия Whiplash с F1, затем IMPORT SAVE, вместо этого принимает zip-архив для VIctory: выбери VIctory выше.",
-"Save Garage writes this save for another platform, as it is saved here. Your PS5 and this download stay as they are.": "Save Garage записывает это сохранение для другой платформы в том виде, в каком оно сохранено здесь. Твоя PS5 и эта загрузка остаются как есть."
+"Save Garage writes this save for another platform, as it is saved here. Your PS5 and this download stay as they are.": "Save Garage записывает это сохранение для другой платформы в том виде, в каком оно сохранено здесь. Твоя PS5 и эта загрузка остаются как есть.",
+"GarlicSaves’ servers are down or overloaded right now. Nothing is wrong with your PS5 or Save Garage. Wait a few minutes, then try again.": "Серверы GarlicSaves сейчас не работают или перегружены. С твоей PS5 и с Save Garage всё в порядке. Подожди несколько минут, затем попробуй снова.",
+"This save’s original is back in place. Send the save back to the PS5 to undo its edits.": "Оригинал этого сохранения возвращён на место. Отправь сохранение обратно на PS5, чтобы отменить его изменения.",
+"{0}, read-only: use the World tab": "{0}, только для чтения: используй вкладку «Мир»",
+"{0}, read-only: the game updates this as you play": "{0}, только для чтения: игра сама обновляет это значение во время игры",
+"fixes for cash stats, edit ordering and GarlicSaves outages.": "исправления статистики наличных, порядка изменений и обработки сбоев GarlicSaves."
 }

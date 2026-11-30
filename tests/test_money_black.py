@@ -13,7 +13,7 @@ import money as M
 
 BOXES = [box for box, _, _ in M.CHECKING_BOXES]
 SLOTS = {box: slot for box, slot, _ in M.CHECKING_BOXES}
-STAT_ROWS = 3300                                    # scan reads cash at fixed rows 552 and 3273
+STAT_ROWS = 3300                                    # any length: the cash stats are found by their owner
 
 
 def save(tier, money):

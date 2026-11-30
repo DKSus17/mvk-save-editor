@@ -43,6 +43,8 @@ and issues.
   [#18](https://github.com/NotHGM/save-garage/pull/18), [#23](https://github.com/NotHGM/save-garage/pull/23),
   [#35](https://github.com/NotHGM/save-garage/pull/35), [#31](https://github.com/NotHGM/save-garage/issues/31)).
 - **ImNotTom**: the PS5 Pro findings behind the send-back fix ([#10](https://github.com/NotHGM/save-garage/pull/10)).
+- **NexusRisen**: fixes for cash stats, edit ordering and GarlicSaves outages
+  ([#38](https://github.com/NotHGM/save-garage/pull/38)).
 - **ShujiJaeger**: the strength, cardio and focus levels and the capacity bars
   ([HelloMoon-1/save-garage#4](https://github.com/HelloMoon-1/save-garage/issues/4),
   [#22](https://github.com/NotHGM/save-garage/pull/22)).
@@ -79,6 +81,13 @@ Modified from the projects above, November 2026:
   computer, and it goes back for its own platform or another (VIctory's import zip, a Whiplash backup or slot folder, the
   Xbox files for PC builds, or into a PS5 download's save). In part adapted from spk-c's ViceHex, with the slot files of
   Noamb15's gta6-ps5-to-victory.
+- 1.37.0: fixes from NexusRisen (pull request #38), rewritten for Save Garage: a cash edit changes only that
+  character's cash stat and moves their cash-plus-bank stat with it (the money stats found by name), ammo and cash edits
+  go in before a bank edit that takes rows out, a GarlicSaves outage ends a job with its own message, saving several
+  saves at once needs the sign-in, the job log keeps an error's whole traceback, a save's list of changes survives a
+  restart, putting one save's original back keeps the other saves' edits, the optional tasks percentage is worked out
+  as the game does, and the Save data browser takes no negative offset and keeps a character's capacity bars and
+  running meters read-only.
 - A new interface design with GTA VI artwork, character cards, skill rings and weapon and vehicle pictures (see
   "Artwork, images, fonts and icons" below).
 

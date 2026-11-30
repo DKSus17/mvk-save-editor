@@ -2248,5 +2248,10 @@
 "Start the game again. VIctory zips your saves into the Saves folder first, then puts the import in their place.": "Riavvia il gioco. VIctory prima mette i tuoi salvataggi in uno zip nella cartella Saves, poi mette l’importazione al loro posto.",
 "VIctory’s import replaces all your saves with what the zip holds. Use this only if you have no other saves on VIctory.": "L’importazione di VIctory sostituisce tutti i tuoi salvataggi con il contenuto dello zip. Usala solo se non hai altri salvataggi su VIctory.",
 "Whiplash has no published way to import a save, so these are the steps by hand. A Whiplash build with F1, then IMPORT SAVE, takes the VIctory zip instead: choose VIctory above.": "Whiplash non ha un modo pubblicato per importare un salvataggio, quindi questi sono i passaggi a mano. Una versione di Whiplash con F1, poi IMPORT SAVE, prende invece lo zip di VIctory: scegli VIctory qui sopra.",
-"Save Garage writes this save for another platform, as it is saved here. Your PS5 and this download stay as they are.": "Save Garage scrive questo salvataggio per un’altra piattaforma, così com’è salvato qui. La tua PS5 e questo download restano come sono."
+"Save Garage writes this save for another platform, as it is saved here. Your PS5 and this download stay as they are.": "Save Garage scrive questo salvataggio per un’altra piattaforma, così com’è salvato qui. La tua PS5 e questo download restano come sono.",
+"GarlicSaves’ servers are down or overloaded right now. Nothing is wrong with your PS5 or Save Garage. Wait a few minutes, then try again.": "I server di GarlicSaves sono fuori servizio o sovraccarichi in questo momento. Non c’è nessun problema con la tua PS5 né con Save Garage. Attendi qualche minuto, poi riprova.",
+"This save’s original is back in place. Send the save back to the PS5 to undo its edits.": "L’originale di questo salvataggio è di nuovo al suo posto. Reinvia il salvataggio alla PS5 per annullarne le modifiche.",
+"{0}, read-only: use the World tab": "{0}, sola lettura: usa la scheda Mondo",
+"{0}, read-only: the game updates this as you play": "{0}, sola lettura: il gioco lo aggiorna mentre giochi",
+"fixes for cash stats, edit ordering and GarlicSaves outages.": "correzioni per le statistiche dei contanti, l’ordine delle modifiche e i disservizi di GarlicSaves."
 }

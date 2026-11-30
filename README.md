@@ -400,12 +400,17 @@ including it. Details in [CREDITS.md](CREDITS.md).
 
 Contributors:
 
-- **HelloMoon-1**: PS5 Pro send-back support, the PS5 menu names in every language, and troubleshooting for players in
-  China ([#10](https://github.com/NotHGM/save-garage/pull/10), [#14](https://github.com/NotHGM/save-garage/pull/14),
-  [#18](https://github.com/NotHGM/save-garage/pull/18), [#23](https://github.com/NotHGM/save-garage/pull/23),
-  [#35](https://github.com/NotHGM/save-garage/pull/35), [#31](https://github.com/NotHGM/save-garage/issues/31)).
+- **HelloMoon-1**: PS5 Pro send-back support, the PS5 menu names in every language, troubleshooting for players in
+  China, safer send-backs, reusing a download, saves on this computer, the transfer diagnostic, the save-padding fix,
+  and the plate and spot-picker ideas ([#10](https://github.com/NotHGM/save-garage/pull/10),
+  [#14](https://github.com/NotHGM/save-garage/pull/14), [#18](https://github.com/NotHGM/save-garage/pull/18),
+  [#23](https://github.com/NotHGM/save-garage/pull/23), [#35](https://github.com/NotHGM/save-garage/pull/35),
+  [#31](https://github.com/NotHGM/save-garage/issues/31), [#32](https://github.com/NotHGM/save-garage/pull/32),
+  [#33](https://github.com/NotHGM/save-garage/pull/33), [#34](https://github.com/NotHGM/save-garage/pull/34),
+  [#40](https://github.com/NotHGM/save-garage/pull/40), [#42](https://github.com/NotHGM/save-garage/pull/42),
+  [#41](https://github.com/NotHGM/save-garage/pull/41)).
 - **ImNotTom**: the PS5 Pro findings behind the send-back fix ([#10](https://github.com/NotHGM/save-garage/pull/10)).
-- **NexusRisen**: fixes for cash stats, edit ordering and GarlicSaves outages
+- **NexusRisen**: fixes for cash stats, edit ordering and GarlicSaves outages, and the plate idea
   ([#38](https://github.com/NotHGM/save-garage/pull/38)).
 - **ShujiJaeger**: the strength, cardio and focus levels and the capacity bars
   ([HelloMoon-1/save-garage#4](https://github.com/HelloMoon-1/save-garage/issues/4),

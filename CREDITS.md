@@ -38,12 +38,17 @@ Save Garage is licensed under the GNU General Public License v3.0 (see [LICENSE]
 The people who helped make Save Garage, as the app's Credits view and the README list them, with their pull requests
 and issues.
 
-- **HelloMoon-1**: PS5 Pro send-back support, the PS5 menu names in every language, and troubleshooting for players in
-  China ([#10](https://github.com/NotHGM/save-garage/pull/10), [#14](https://github.com/NotHGM/save-garage/pull/14),
-  [#18](https://github.com/NotHGM/save-garage/pull/18), [#23](https://github.com/NotHGM/save-garage/pull/23),
-  [#35](https://github.com/NotHGM/save-garage/pull/35), [#31](https://github.com/NotHGM/save-garage/issues/31)).
+- **HelloMoon-1**: PS5 Pro send-back support, the PS5 menu names in every language, troubleshooting for players in
+  China, safer send-backs, reusing a download, saves on this computer, the transfer diagnostic, the save-padding fix,
+  and the plate and spot-picker ideas ([#10](https://github.com/NotHGM/save-garage/pull/10),
+  [#14](https://github.com/NotHGM/save-garage/pull/14), [#18](https://github.com/NotHGM/save-garage/pull/18),
+  [#23](https://github.com/NotHGM/save-garage/pull/23), [#35](https://github.com/NotHGM/save-garage/pull/35),
+  [#31](https://github.com/NotHGM/save-garage/issues/31), [#32](https://github.com/NotHGM/save-garage/pull/32),
+  [#33](https://github.com/NotHGM/save-garage/pull/33), [#34](https://github.com/NotHGM/save-garage/pull/34),
+  [#40](https://github.com/NotHGM/save-garage/pull/40), [#42](https://github.com/NotHGM/save-garage/pull/42),
+  [#41](https://github.com/NotHGM/save-garage/pull/41)).
 - **ImNotTom**: the PS5 Pro findings behind the send-back fix ([#10](https://github.com/NotHGM/save-garage/pull/10)).
-- **NexusRisen**: fixes for cash stats, edit ordering and GarlicSaves outages
+- **NexusRisen**: fixes for cash stats, edit ordering and GarlicSaves outages, and the plate idea
   ([#38](https://github.com/NotHGM/save-garage/pull/38)).
 - **ShujiJaeger**: the strength, cardio and focus levels and the capacity bars
   ([HelloMoon-1/save-garage#4](https://github.com/HelloMoon-1/save-garage/issues/4),
@@ -81,6 +86,12 @@ Modified from the projects above, November 2026:
   computer, and it goes back for its own platform or another (VIctory's import zip, a Whiplash backup or slot folder, the
   Xbox files for PC builds, or into a PS5 download's save). In part adapted from spk-c's ViceHex, with the slot files of
   Noamb15's gta6-ps5-to-victory.
+- 1.37.0, by HelloMoon-1: sending back waits for the last files and ends with a clear message when the PS5 stops early
+  (pull request #32), an earlier download can be used again when the saves on the PS5 look unchanged (pull request #33),
+  and a save on this computer opens without the PS5, to edit, export or put back into a save of a PS5 download
+  (pull request #34).
+- 1.37.0: picking shooting-range courses one by one, as spec8320 asked when reporting that gold is written as 4
+  (issue #37).
 - 1.37.0: fixes from NexusRisen (pull request #38), rewritten for Save Garage: a cash edit changes only that
   character's cash stat and moves their cash-plus-bank stat with it (the money stats found by name), ammo and cash edits
   go in before a bank edit that takes rows out, a GarlicSaves outage ends a job with its own message, saving several
@@ -88,6 +99,22 @@ Modified from the projects above, November 2026:
   restart, putting one save's original back keeps the other saves' edits, the optional tasks percentage is worked out
   as the game does, and the Save data browser takes no negative offset and keeps a character's capacity bars and
   running meters read-only.
+- 1.37.0: the transfer diagnostic, by HelloMoon-1 (pull request #40) from Isaac吃人's investigation of a Japanese PS5:
+  when the PS5 asks for information Save Garage can't supply and then stops before any file arrives, a note under "The
+  PS5 stopped before any file arrived" says so, and Show details names the request.
+- 1.37.0, ideas rebuilt on Save Garage's own Garage, not tested on a PS5 yet: plates (changing the plate of a car parked
+  in your garages, or giving a car you add a plate of its own instead of SGARAGE), built on NexusRisen's
+  pull request #38 and HelloMoon-1's pull request #41, and "Add a car here" on any free spot and the "parked here" link
+  in the model list, from HelloMoon-1's pull request #41.
+- 1.37.0, by HelloMoon-1 (pull request #42) and a follow-up: a save ends with the zero bytes the game writes (a zero
+  byte, then 1 to 16 more up to the 16-byte boundary), so a slot no longer becomes unreadable after Garage additions,
+  and files saved on this computer, PS5 file exports and recoveries are padded the same way.
+- 1.37.0: sending back to a Japan-only PS5 (PS5 Digital Edition 日本語専用), which asks for an account value (registry key
+  0x8c0) before it takes a save: Save Garage reads the value from the PS5 when downloading and gives it back on
+  send-back. From Houtic's report and logs (issue #43); not tested on a Japan-only PS5 yet.
+- 1.37.0: Consumables on the Ammo tab, asked for by Cy9oz (issue #44): each character's Adrenaline, Zombix, Cigarettes
+  and Macizo Cigars go up to the most they can carry (3, 5, 40 and 3), one at a time or with "Max all consumables"; not
+  tested on a PS5 yet.
 - A new interface design with GTA VI artwork, character cards, skill rings and weapon and vehicle pictures (see
   "Artwork, images, fonts and icons" below).
 

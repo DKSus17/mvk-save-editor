@@ -66,6 +66,12 @@
   // GarlicSaves limits the jobs it takes from each sign-in's key: in a download's key requests (key_rate_limited) or in
   // decrypting and encrypting a save (garlic_rate_limited)
   const RATE_LIMITED = 'GarlicSaves is getting too many requests right now, so it is briefly limiting them. Wait a minute and try again. Nothing is wrong with your PS5 or Save Garage.';
+  // saves from other platforms (engine/platforms.py and xboxsave.py): the refusals that say the same thing to a player
+  const PLAT_DAMAGED = 'This save is damaged, or it wasn’t written by the game, so Save Garage won’t open it.';
+  const PLAT_NONE = 'Save Garage found no GTA VI story save in it. Choose a save file, the folder of a save, a zip of saves, or the folder a cloud save download made.';
+  const PLAT_BIG = 'That’s too big. Save Garage opens files, folders and zips of up to 64 MB.';
+  const PLAT_GONE = 'That file isn’t on this computer any more. Choose it again.';
+  const PLAT_FORMAT = 'This save is in another platform’s format than the files around it, so Save Garage leaves it alone.';
   const ERR = {
     garlic_unreachable: 'The decryption service (garlicsaves.com) can’t be reached. Check your internet connection, then try again.',
     not_paired: 'This PS5 isn’t paired yet. Pair it first.',
@@ -129,6 +135,27 @@
     selection_changed: 'What’s open here changed, in another tab or after a restart. Reload the page, then try again.',
     upload_failed: 'Sending failed. Check the PS5 and the network, then try again.',
     download_failed: 'The download failed. Go back to the PS5 home screen and try again.',
+    // saves from other platforms, and the key file the Xbox format needs (docs/API.md, "Saves from other platforms")
+    platform_no_saves: PLAT_NONE, xbox_not_a_save: PLAT_NONE, platform_too_big: PLAT_BIG, xbox_too_big: PLAT_BIG, xbox_bad_upload: PLAT_BIG,
+    xbox_bad_header: PLAT_DAMAGED, xbox_bad_checksum: PLAT_DAMAGED, xbox_truncated: PLAT_DAMAGED, xbox_bad_tag: PLAT_DAMAGED,
+    xbox_bad_padding: PLAT_DAMAGED, xbox_bad_lz4: PLAT_DAMAGED, xbox_bad_header_blob: PLAT_DAMAGED, xbox_size_mismatch: PLAT_DAMAGED, xbox_not_jsav: PLAT_DAMAGED,
+    xbox_bad_jsav: PLAT_DAMAGED, xbox_container_mismatch: PLAT_DAMAGED, platform_bad_manifest: PLAT_DAMAGED,
+    platform_missing_blob: PLAT_DAMAGED, platform_slot_mismatch: PLAT_DAMAGED, platform_header_mismatch: PLAT_DAMAGED,
+    platform_no_such_save: PLAT_GONE, platform_no_upload: PLAT_GONE, platform_no_export: PLAT_GONE, xbox_no_import: PLAT_GONE,
+    platform_not_xbox: PLAT_FORMAT, platform_not_ps5: PLAT_FORMAT,
+    xbox_unknown_version: 'This save is in a form Save Garage doesn’t know yet.', xbox_unknown_flags: 'This save is in a form Save Garage doesn’t know yet.',
+    xbox_not_story: 'This is the game’s profile or settings, not a story save.',
+    xbox_header_blob_only: 'This is the Save Game Header. Choose the Save Game Data file next to it, or the folder that holds both.',
+    platform_bad_zip: 'Save Garage won’t open this zip: it holds a link, an encrypted file or a name that could leave its folder.',
+    platform_jsav_name: 'The name of this decrypted save doesn’t say which save it is. Rename it memory.dat or a SARC name, such as SARC0001, then open it again.',
+    platform_json_only: 'This is save data as text. Open the decrypted save file instead.',
+    platform_not_a_profile: 'That holds no saves of VIctory or Whiplash. Choose the zip that F1, then EXPORT SAVE makes, or the game’s 7952987A folder or a zip of it.',
+    platform_need_profile: 'VIctory’s import replaces all your saves, so it needs the zip of them. Choose your zip, or choose This save only.',
+    platform_bad_slot: 'Choose the slot of a story save.',
+    xbox_keys_missing: 'This needs the key file. Set it up first.',
+    xbox_keys_unknown: 'That file doesn’t hold the values Save Garage checks for, so it wasn’t kept. Choose gta6_save_tool.py from alfizari’s GTA-6-Save-decrypt.',
+    xbox_keys_download: 'The key file couldn’t be downloaded from GitHub. Check your internet connection, then try again, or load the file yourself.',
+    xbox_verify_failed: 'The file Save Garage wrote didn’t give your save back when it was read again, so it wasn’t kept. Try again.',
     // the PS5 asked for IPv6 data, psutil couldn't be loaded and Windows' own adapter list couldn't be read (PR #18)
     adapter_query_failed: 'Windows couldn’t list this computer’s network adapters. Unzip the whole Save Garage download into a new folder and start it from there.',
     tool_failed: 'Save processing failed. Open the details below.',
@@ -173,7 +200,8 @@
     garage: {}, ga: {q: '', cls: '', seen: false, limit: 60, exp: false},
     find: {q: '', varies: true, named: false, game: false, limit: 150}, lastJob: '', localError: null,
     restarting: null, updAuto: null, signinFor: null, lastSignin: null, copyOpen: false, copyBusy: false, copyTo: {}, sideFrom: null, stall: null,
-    reuse: false, pick: null};
+    reuse: false, pick: null,
+    found: null, plat: {}, keysBusy: null, keysError: null, journeyFrom: null};   // saves from other platforms: what a file holds, where a save goes, the key file, a save on its way to a PS5
 
   // ------------------------------------------------------------ api
   async function api(path, body) {
@@ -264,7 +292,10 @@
     const job = st.job || {};
     const jobKey = job.id + ':' + job.status;
     const sig = slotsSig(st);
-    if (prevJob && prevJob !== jobKey && job.kind === 'recover' && job.status === 'done') { returnFile = null; returnTarget = null; }
+    if (prevJob && prevJob !== jobKey && job.kind === 'recover' && job.status === 'done') {
+      S.journeyFrom = otherPlatform(returnFrom) ? returnFrom : null;      // a save from another platform: its last step is Send back
+      returnFile = null; returnTarget = null; returnFrom = null;
+    }
     if (sig !== S.sig) {                         // new download: forget per-save data
       S.copyOpen = false; S.copyTo = {}; S.deleted = false;
       const recovered = st.recoveredFrom && st.recoveredFrom === S.state?.draftSession;   // a recovery made from what was open
@@ -293,6 +324,9 @@
     if (S.lastSignin && S.lastSignin !== 'done' && signin === 'done') signedIn();
     S.lastSignin = signin || null;
     trackStall(job);
+    // edits being saved make any export made before them out of date: its download goes (the destination picked stays).
+    // Cleared while the save runs, not when it ends, so an export made after it is never cleared.
+    if ((job.kind === 'patch' || job.kind === 'restore') && job.status === 'running') for (const P of Object.values(S.plat || {})) { P.result = null; P.error = null; }
     for (const s of st.slots || []) seedDraft(s);
     renderStatus();
     renderFoot();
@@ -333,7 +367,7 @@
     if (job.kind === 'pair' || job.kind === 'download') {   // on to the next step; under Help or Credits, once that is closed
       if (SIDE.includes(S.manualView)) S.sideFrom = null; else S.manualView = null;
     }
-    if (job.kind === 'upload') S.deleted = false;
+    if (job.kind === 'upload') { S.deleted = false; S.journeyFrom = null; }
   }
 
   // an upload that sits at "PS5 connected" and doesn't move on: since when, by this page's clock (from the first poll
@@ -533,6 +567,7 @@
   const slotLabel = name => name === 'memory.dat' ? 'Autosave' : `Manual save ${Number(name.slice(4)) + 1}`;
   let returnFile = null;                     // an edited file on its way to a PS5 (Prepare to send to the PS5), as a File
   let returnTarget = null;                   // the save of the open download it replaces
+  let returnFrom = null;                     // the platform that file came from (state.platform.source), for the steps
 
   // what the picker's last action came to, in the page rather than only in a toast: an error, or what to do next
   const pickNote = () => S.pick ? `<div class="callout ${S.pick.error ? 'danger' : 'info'}"${S.pick.error ? ' role="alert"' : ''}>${esc(S.pick.text)}</div>` : '';
@@ -545,6 +580,7 @@
   // the picker: the downloads on this computer (showRecent fills them in), then a decrypted file or folder from disk
   function openLocal() {
     if (!onThisComputer()) return '';
+    platLoad();
     const st = S.state, busy = running() ? 'disabled' : '';
     return `<section class="panel local-picker" aria-labelledby="lp-h">
         <div class="lp-head"><h2 class="h3" id="lp-h">Open a save on this computer</h2>
@@ -553,17 +589,19 @@
         ${returnFile && !st.hasSession ? returnNote() : ''}
         <div class="local-recent" data-local-recent><p class="loading" role="status">Reading the saves on this computer…</p></div>
         <div class="file-pick"><span class="porthole" aria-hidden="true">${ic('pc')}</span>
-          <div class="fp-text"><strong>Open a decrypted save file</strong>
-            <p class="note">memory.dat, the Autosave, or a SARC file such as SARC0001, of up to 32 MB. To see every save of a backup, choose its dec folder.</p></div>
+          <div class="fp-text"><strong>Open a save file</strong>
+            <p class="note">A decrypted PS5 save, such as memory.dat or SARC0001, or a save from an Xbox, VIctory or Whiplash: a file, a folder or a zip, of up to ${nf.format(Math.round(platMax() / 1048576))} MB.</p></div>
           <div class="row fp-acts"><label class="btn small file-btn">${ic('upload')}<span>Choose a file</span><input type="file" data-local-open ${busy}></label>
             <label class="btn small file-btn">${ic('upload')}<span>Choose a folder</span><input type="file" webkitdirectory data-local-folder ${busy}></label></div>
-          <div class="fp-slots" data-folder-slots aria-live="polite"></div></div>
+          <p class="vh" role="status" data-plat-live></p></div>
+        <div class="fp-found" data-found>${foundBox()}</div>
         <div data-pick-msg>${pickNote()}</div>
+        ${platGuides()}
       </section>`;
   }
   // an edited file waiting for a download of its PS5 to go back in (Prepare to send to the PS5, with no download open)
   const returnNote = () => `<div class="callout info return-note"><span>Your edited file is ready to send. Open a download of the PS5 it goes to, then choose the save it replaces.</span>
-      <button class="link" type="button" data-act="return-cancel">Cancel</button></div>`;
+      <button class="link" type="button" data-act="return-cancel">Cancel</button></div>${otherPlatform(returnFrom) ? journey('pick', returnFrom) : ''}`;
 
   // the picker's list: the latest download, then earlier ones, the copies recovered into them and the saves edited on this
   // computer, each a card with its date in the page's language
@@ -599,7 +637,8 @@
     };
     const recovered = r => card({act: 'choose-backup', id: r.id, icon: 'restore', title: 'Recovered copy', date: '@' + r.created, tags: tags(r.date, r.id),
       sub: `<span class="dl-sub">Download date: ${when(r.date)}</span>`, data: ` data-latest="${r.date === latest}" data-sent="${sent.has(r.date)}"`});
-    const edited = f => card({act: 'saved-edit', id: f.id, icon: 'pc', title: slotLabel(f.name), date: '@' + f.modified});
+    const edited = f => card({act: 'saved-edit', id: f.id, icon: 'pc', title: slotLabel(f.name), date: '@' + f.modified,
+      tags: otherPlatform(f.platform) ? [platTag(f.platform)] : []});
     const more = (key, summary, list, open) => `<details class="dl-more" data-keep="${key}" ${S.keep[key] ?? open ? 'open' : ''}><summary>${summary}${n(list.length)}</summary>
         <ul class="dl-list">${list.join('')}</ul></details>`;
     const recs = history.recoveries || [];
@@ -616,26 +655,375 @@
     pickSay(null);
     try {
       const st = await api(path, body);
-      returnFile = null; returnTarget = null;
+      returnFile = null; returnTarget = null; returnFrom = null; S.found = null;
       S.manualView = 'edit'; S.mainKey = '';
       onState(st);
       main.focus({preventScroll: true});
     } catch (e) { pickError(e); }
   }
-  function importLocalFile(file) {
-    if (!saveFilename(file.name) || !file.size || file.size > 32 * 1024 * 1024) { pickSay(ERR.invalid_recovery_file, true); return; }
-    openLocalSave('/api/local-open?' + new URLSearchParams({name: file.name}), file);
+  // ---- saves from other platforms (engine/platforms.py; docs/API.md, "Saves from other platforms"). EXPERIMENTAL: none
+  // of it is tested on an Xbox, VIctory or Whiplash yet, nor a save from one of them on a PS5. Open a save file takes a
+  // decrypted PS5 save and what a player has from the others: an Xbox save or the folder a cloud save download made, a
+  // VIctory save or the zip F1 > EXPORT SAVE makes, a Whiplash save or a backup of its 7952987A folder. A folder goes up
+  // as one zip made here. /api/platform/inspect says what it holds and where it is from, /api/platform/open opens one
+  // save in the editor as a file on this computer, and /api/platform/export and /download write it for its own platform
+  // or another. The Xbox format needs the key file (/api/xbox/keys), which Save Garage never ships: the player downloads
+  // it, only when they ask, or loads their own copy. A save goes to a PS5 through a save of a download (pull request
+  // #34's recovery); a save of the PS5 download goes to the other platforms the same way as a file. An Xbox save comes
+  // from the player's own cloud storage, downloaded with a read-only tool Save Garage links to and never runs, and
+  // nothing goes back onto an Xbox: Xbox cloud storage refuses uploads from other apps.
+  const PLAT = {ps5: 'PS5', xbox: 'Xbox Series', victory: 'VIctory', whiplash: 'Whiplash'};
+  const XBOX_FORMAT = ['xbox', 'victory', 'whiplash'];
+  const XBOX_TOOL = 'https://github.com/ardax12/xbox-cloud-save-downloader';
+  const KEYS_REPO = 'https://github.com/alfizari/GTA-6-Save-decrypt';
+  const STORY_SLOTS = [...Array.from({length: 15}, (_, i) => 'SARC' + String(i).padStart(4, '0')), 'SARC0015'];
+  const otherPlatform = p => !!p && p !== 'ps5';
+  // a platform's name as a tag the translation leaves alone: a console, or a computer for the PC builds
+  const platTag = p => `<span class="plat-tag" data-no-i18n>${ic(p === 'victory' || p === 'whiplash' ? 'pc' : 'console')}${esc(PLAT[p] || p)}</span>`;
+  // a story slot as the game numbers it: SARC0015 is the Autosave on every platform
+  const slotText = slot => slot === 'SARC0015' ? 'Autosave' : /^SARC[0-9]{4}$/.test(slot || '') ? slotLabel(slot) : '';
+  // what went wrong, in the page's words; a slot gone from the open download reads as what's open having changed
+  const platErr = code => ERR[code] || (code === 'no_slot' ? ERR.selection_changed : 'Something went wrong. Try again.');
+  function kindText(kind, platform) {
+    return {jsav: 'A decrypted PS5 save', slayer: 'A PS5 save container', 'xbox-zip': 'Xbox save files', backup: 'A backup of the game’s 7952987A folder',
+      'ps5-zip': 'A PS5 save folder', download: 'A save of a download from your PS5',
+      profile: platform === 'whiplash' ? 'A zip of Whiplash saves' : 'A zip of VIctory saves',
+      asav: platform === 'ps5' ? 'A PS5 save container' : platform === 'xbox' ? 'An Xbox save file' : 'A save file of a slot folder'}[kind] || 'Save files';
   }
-  // a folder's saves, to pick one: each as a save chip, with its path where two have the same name
-  function folderSlots(box, files) {
-    if (files.length === 1) { importLocalFile(files[0]); return; }
-    const twice = new Set(files.map(f => f.name).filter((x, i, all) => all.indexOf(x) !== i));
-    box.innerHTML = files.length ? `<p class="note">Choose the save to edit.</p><div class="saves wrap">${files.map((f, i) => `
-        <button class="save" type="button" data-act="folder-slot" data-i="${i}"><span class="k">${slotLabel(f.name)}</span>
-          <span class="t" data-no-i18n>${esc(twice.has(f.name) ? f.webkitRelativePath : f.name)}</span></button>`).join('')}</div>`
-      : `<p class="note">There are no decrypted saves in this folder. Choose the dec folder of a backup.</p>`;
-    box.files = files;
+  const XBOX_ONE_WAY = 'Saves can’t go back onto an Xbox console yet, because Xbox cloud storage refuses uploads from other apps.';
+
+  // what /api/platform/status says: whether the key file is set up, and how big an upload may be
+  let platStatus = null, platAsked = false;
+  function platLoad(again) {
+    if ((platAsked && !again) || !onThisComputer()) return;
+    platAsked = true;
+    api('/api/platform/status').then(s => { platStatus = s; platRedraw(); }).catch(() => { platAsked = false; });
   }
+  const keysReady = () => !!platStatus?.keys;
+  const platMax = () => platStatus?.maxUpload || 64 * 1024 * 1024;
+  // the parts that change with these, drawn again where they are, without a full redraw; the focus stays where it was
+  function swap(el, html) {
+    if (el.dataset.html === html) return;
+    const had = el.contains(document.activeElement) ? focusKey(document.activeElement) : null;
+    el.innerHTML = html; el.dataset.html = html;
+    if (had) { try { el.querySelector(had)?.focus({preventScroll: true}); } catch { /* not a selector */ } }
+  }
+  function platRedraw() {
+    for (const el of $$('[data-found]')) swap(el, foundBox());
+    for (const el of $$('[data-keys]')) swap(el, keysBody());
+    for (const el of $$('[data-keys-pill]')) swap(el, keysPill());
+    for (const el of $$('[data-plat-out]')) swap(el, destBody(el.dataset.platOut));
+  }
+  // a short line for screen readers while a file is read or a save opens (the box itself is drawn again around it)
+  function platSay(text) { for (const el of $$('[data-plat-live]')) el.textContent = text ? T(text) : ''; }
+  // after a step: the part that came of it gets the focus, so it is read out and the keyboard carries on from there
+  function platFocus(sel) { requestAnimationFrame(() => $(sel)?.focus({preventScroll: false})); }
+
+  // what a file holds: its platform, what it is, and its saves to choose from; where it is from when the file can't say
+  function foundBox() {
+    const f = S.found;
+    if (!f) return '';
+    if (f.busy) return `<p class="loading">${f.busy === 'open' ? 'Opening the save…' : 'Reading the file…'}</p>`;
+    const saves = f.saves || [], ok = saves.filter(x => x.supported), from = f.from || f.platform || 'ps5';
+    if (f.error && !saves.length) return `<div class="callout danger" role="alert" tabindex="-1">${esc(platErr(f.error))}</div>`;
+    const locked = ok.some(x => x.encrypted) && !keysReady();
+    const froms = XBOX_FORMAT.filter(p => (f.platforms || []).includes(p));
+    const chip = x => `<button class="save" type="button" id="pf-save-${x.id}" data-act="plat-open" data-save="${x.id}" ${locked || running() ? 'disabled' : ''}>
+        <span class="k">${slotText(x.slot) || `<span data-no-i18n>${esc(x.name || '')}</span>`}</span><span class="t" data-no-i18n>${esc(x.title ? missionName({subtitle: x.title}) : x.path || x.name || x.slot || '')}</span>
+        ${x.percent != null ? `<span class="pct" data-no-i18n>${esc(nf2.format(x.percent))}%</span>` : ''}</button>`;
+    const why = saves.filter(x => !x.supported);
+    return `<div class="found" tabindex="-1" aria-labelledby="found-h">
+        <div class="found-head" id="found-h">${platTag(from)}<span class="found-kind">${kindText(f.kind, from)}</span>${otherPlatform(from) || froms.length ? riskTag('platform') : ''}</div>
+        ${f.fileName ? `<p class="found-file"><span class="fn" data-no-i18n>${esc(f.fileName)}</span></p>` : ''}
+        ${froms.length > 1 && ok.length ? `<fieldset class="plat-from"><legend>Where is it from?</legend>
+          <div class="plat-picks">${froms.map(p => `<label class="plat-pick"><input type="radio" name="plat-from" id="pf-from-${p}" value="${p}" data-plat-from ${p === from ? 'checked' : ''}>${platTag(p)}</label>`).join('')}</div>
+          <p class="note">The file alone can’t tell. You can still send the edited save to any platform.</p></fieldset>` : ''}
+        ${locked ? `<div class="callout">These saves are encrypted by the game. Set up the key file to open them.</div><div class="keys-in" data-keys>${keysBody()}</div>` : ''}
+        ${ok.length ? `<div class="found-saves"><p class="note">Choose the save to edit.</p><div class="saves wrap">${ok.map(chip).join('')}</div></div>` : ''}
+        ${why.length ? `<ul class="found-why">${why.map(x => `<li><b>${slotText(x.slot) || `<span data-no-i18n>${esc(x.path || x.name || '')}</span>`}</b> <span>${esc(platErr(x.why || 'xbox_not_a_save'))}</span></li>`).join('')}</ul>` : ''}
+      </div>`;
+  }
+
+  // a file chosen, or a folder made into one zip: what it holds, then a save with nothing to choose opens at once
+  async function openAnyFile(blob, name) {
+    if (running()) return;
+    pickSay(null);
+    if (!blob || !blob.size || blob.size > platMax()) { S.found = {error: blob?.size ? 'platform_too_big' : 'platform_no_saves'}; platRedraw(); platFocus('[data-found] [role="alert"]'); return; }
+    S.found = {busy: 'read'}; platRedraw(); platSay('Reading the file…');
+    try {
+      const info = await api('/api/platform/inspect?' + new URLSearchParams({name}), blob);
+      const ok = (info.saves || []).filter(x => x.supported);
+      S.found = Object.assign(info, {from: info.platform});
+      if (!info.supported) info.error = info.why || 'platform_no_saves';
+      else if (ok.some(x => x.encrypted) && !keysReady()) platLoad(true);
+      else if (ok.length === 1 && XBOX_FORMAT.filter(p => (info.platforms || []).includes(p)).length < 2) { platSay(''); platOpen(ok[0].id); return; }
+    } catch (e) { S.found = {error: e.code || 'request_failed'}; }
+    platSay(''); platRedraw();
+    platFocus(S.found?.saves?.length ? '[data-found] .found' : '[data-found] [role="alert"]');
+  }
+  // a folder: only the files a save is made of go up (a slot's blobs and manifest, everything of a saves or storage
+  // folder, PS5 save files, an Xbox download's blobs and wgs files), with names a zip can hold on every system
+  const FOLDER_FILE = /^(SARC[0-9]{4}|memory\.dat|chives\.dat|param\.sfo|[0-9]{1,4}|manifest|Save Game Data|Save Game Header|containers\.index|container\.[0-9]+|[0-9A-F]{32})$/i;
+  const zipPart = p => { let s = p.replace(/[\u0000-\u001f\\:<>"|?*]/g, '_').replace(/[ .]+$/, m => '_'.repeat(m.length)); if (/^(CON|PRN|AUX|NUL|COM[0-9¹²³]|LPT[0-9¹²³])(\.|$)/i.test(s)) s = '_' + s; return s || '_'; };
+  // the files of a chosen folder as one zip: {zip, name} (the folder's name), or {error}
+  async function folderZip(files) {
+    const keep = [], seen = new Set();
+    for (const f of files) {
+      const parts = (f.webkitRelativePath || f.name).split('/').filter(Boolean);
+      if (!FOLDER_FILE.test(f.name) && !parts.slice(0, -1).some(p => /^(saves|storage)$/i.test(p) || /~[0-9a-f]{16}$/i.test(p))) continue;
+      const path = parts.map(zipPart).join('/');
+      if (seen.has(path.toLowerCase())) continue;
+      seen.add(path.toLowerCase()); keep.push({path, file: f});
+    }
+    const name = (files[0]?.webkitRelativePath || '').split('/')[0] || 'folder';
+    if (!keep.length) return {error: 'platform_no_saves'};
+    if (keep.reduce((n, x) => n + x.file.size, 0) > platMax()) return {error: 'platform_too_big'};
+    try { return {zip: await zipStored(keep), name}; } catch { return {error: 'platform_no_saves'}; }
+  }
+  async function folderUpload(files) {
+    if (running()) return;
+    pickSay(null);
+    S.found = {busy: 'read'}; platRedraw(); platSay('Reading the file…');
+    const got = await folderZip(files);
+    if (got.error) { S.found = {error: got.error}; platSay(''); platRedraw(); platFocus('[data-found] [role="alert"]'); return; }
+    openAnyFile(got.zip, got.name);
+  }
+  let CRC = null;
+  function crc32(u8) {
+    if (!CRC) { CRC = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; CRC[n] = c >>> 0; } }
+    let c = 0xffffffff;
+    for (let i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  }
+  // a zip of the files as they are (stored, not packed: the saves are packed already), its names in UTF-8, dated 1980
+  async function zipStored(items) {
+    const enc = new TextEncoder(), parts = [], central = [];
+    let off = 0;
+    for (const {path, file} of items) {
+      const name = enc.encode(path), data = new Uint8Array(await file.arrayBuffer()), crc = crc32(data);
+      const h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x800, true); h.setUint16(12, 0x21, true);
+      h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, name.length, true);
+      const c = new DataView(new ArrayBuffer(46));
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x800, true); c.setUint16(14, 0x21, true);
+      c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, name.length, true); c.setUint32(42, off, true);
+      parts.push(h, name, data); central.push(c, name);
+      off += 30 + name.length + data.length;
+    }
+    const size = central.reduce((n, x) => n + x.byteLength, 0), end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true); end.setUint16(8, items.length, true); end.setUint16(10, items.length, true); end.setUint32(12, size, true); end.setUint32(16, off, true);
+    return new Blob([...parts, ...central, end], {type: 'application/zip'});
+  }
+
+  async function platOpen(save) {
+    const f = S.found;
+    if (!f?.id || running()) return;
+    if (dirtySlots(S.state).length && !confirm(T('Open another save? Edits you haven’t saved here are lost.'))) return;
+    S.found = Object.assign({}, f, {busy: 'open'}); platRedraw(); platSay('Opening the save…');
+    try {
+      const body = {id: f.id, save};
+      if (XBOX_FORMAT.filter(p => (f.platforms || []).includes(p)).length > 1 && f.from) body.platform = f.from;
+      const st = await api('/api/platform/open', body);
+      S.found = null; returnFile = null; returnTarget = null; returnFrom = null; platSay('');
+      S.manualView = 'edit'; S.mainKey = '';
+      onState(st);
+      main.focus({preventScroll: true});
+    } catch (e) {
+      S.found = Object.assign({}, f, {busy: null}); platSay('');
+      if (e.code === 'xbox_keys_missing') platLoad(true);
+      pickSay(platErr(e.code), true);
+      platRedraw();
+    }
+  }
+
+  // the key file: what it is and where it comes from, then the two ways to give it (download it, or load a copy)
+  const keysPill = () => keysReady() ? '<span class="pill"><span class="dot ok"></span>Key file ready</span>' : '';
+  function keysBody() {
+    const s = platStatus, busy = S.keysBusy;
+    if (!s) return '<p class="loading">Reading…</p>';
+    const err = S.keysError ? `<div class="callout danger" role="alert" tabindex="-1">${esc(platErr(S.keysError))}</div>` : '';
+    if (s.keys) {
+      return `<div class="keys-ready" tabindex="-1"><span class="pill"><span class="dot ok"></span>Key file ready</span>
+          <button class="btn quiet small" type="button" data-act="keys-forget" ${busy || running() ? 'disabled' : ''}>Forget the key file</button></div>${err}`;
+    }
+    return `<div class="keys-body">
+        <p>Saves from an Xbox, VIctory or Whiplash are encrypted by the game. To open them, and to write saves for those platforms, Save Garage needs the values that unlock them. It doesn’t include them.</p>
+        <p>Save Garage reads them from gta6_save_tool.py, a file that alfizari publishes on GitHub, and checks them against a fingerprint it knows. Nothing in the file is run, and only the values are kept.</p>
+        <p class="note"><a href="${KEYS_REPO}" target="_blank" rel="noopener noreferrer" data-no-i18n>alfizari/GTA-6-Save-decrypt${ic('external', 1)}</a></p>
+        <div class="row"><button class="btn primary small" type="button" data-act="keys-fetch" ${busy ? 'disabled' : ''}${busy === 'fetch' ? ' aria-busy="true"' : ''}>${ic(busy === 'fetch' ? 'spinner' : 'download')}${busy === 'fetch' ? 'Downloading…' : 'Download the key file'}</button>
+          <label class="btn small file-btn">${ic('upload')}<span>Load the file myself</span><input type="file" data-keys-file ${busy ? 'disabled' : ''}></label></div>
+        <p class="note">Download the key file gets that one file from GitHub, at the version Save Garage checks for. Nothing about you or your saves is sent, and nothing is downloaded until you click it.</p>
+        ${err}</div>`;
+  }
+  async function keysAction(how, file) {
+    S.keysBusy = how; S.keysError = null; platRedraw();
+    try {
+      platStatus = await api('/api/xbox/keys', how === 'file' ? file : how === 'fetch' ? {fetch: true} : {forget: true});
+    } catch (e) { S.keysError = e.code || 'request_failed'; }
+    S.keysBusy = null; platRedraw();
+    // what comes next gets the focus: the first save to open, else the key file's line, or what went wrong
+    const next = S.keysError ? '[data-keys] [role="alert"]' : keysReady() && $('[data-found] .save:not(:disabled)') ? '[data-found] .save:not(:disabled)'
+      : keysReady() ? '[data-keys] .keys-ready' : '[data-keys] [data-act="keys-fetch"]';
+    platFocus(next);
+  }
+
+  // the way from another platform to a PS5, as steps: done, the one to do now (at), then the rest (compact: titles only,
+  // where the panel around says what to do). Only an Xbox save has to be downloaded first, from the player's own cloud
+  // storage, with a tool Save Garage links to and never runs
+  function journey(at, from, compact) {
+    const xbox = from === 'xbox';
+    const steps = [
+      xbox && ['get', 'Download your Xbox cloud save', ['On the Xbox, play GTA VI, then go back to the Home screen so your save goes to the cloud.',
+        'Then download it on a computer with a read-only tool, such as the one below. You sign in on Microsoft’s own page, and Save Garage never sees your Microsoft account.'],
+        `<a href="${XBOX_TOOL}" target="_blank" rel="noopener noreferrer" data-no-i18n>ardax12/xbox-cloud-save-downloader${ic('external', 1)}</a>`],
+      ['open', 'Open the save here', [xbox ? 'Choose a folder, then the folder the tool made for GTA VI, and choose the save. Edit it if you like, and save your edits.'
+        : 'Choose its file, folder or zip, and choose the save. Edit it if you like, and save your edits.']],
+      ['pick', 'Choose the PS5 save it replaces', ['Choose Prepare to send to the PS5, then open a download of your PS5 and choose the save it goes into. It keeps that save’s mission title on the PS5.']],
+      ['send', 'Send the download back to the PS5', ['Send it as usual. If the game doesn’t load the save, click Put the originals back on the Send back step to undo it.']]].filter(Boolean);
+    const now = steps.findIndex(x => x[0] === at);
+    return `<ol class="how journey${compact ? ' compact' : ''}">${steps.map(([, title, lines, extra], i) => `<li class="${i < now ? 'done' : i === now ? 'now' : ''}"${i === now ? ' aria-current="step"' : ''}>
+        <strong>${title}</strong>${lines.map(l => `<span class="path">${l}</span>`).join('')}${extra ? `<span class="path">${extra}</span>` : ''}</li>`).join('')}</ol>`;
+  }
+  // under the file picker: the way from an Xbox to a PS5, and the key file
+  const platGuides = () => `<div class="plat-guides">
+      <details class="plat-more" data-keep="xboxGuide" ${S.keep.xboxGuide ? 'open' : ''}><summary><span class="pm-text"><span>From an Xbox to a PS5</span>${riskTag('platform')}</span></summary>
+        <div class="plat-more-body">${journey('get', 'xbox')}<p class="note">Saves can’t go back onto an Xbox console yet, because Xbox cloud storage refuses uploads from other apps. So from an Xbox to a PS5 is one way.</p></div></details>
+      <details class="plat-more" data-keep="keys" ${S.keep.keys ? 'open' : ''}><summary><span class="pm-text"><span>The key file for Xbox, VIctory and Whiplash saves</span><span data-keys-pill>${keysPill()}</span></span></summary>
+        <div class="plat-more-body" data-keys>${keysBody()}</div></details></div>`;
+
+  // where an edited save goes (where: local, the file open on its own; download, a save of the PS5 download): the
+  // platform, then how, its slot and its one action, with the steps on the other side
+  function platState(where) {
+    const st = S.state, sel = where === 'local' ? st.selectionId : S.slot + '|' + S.sig;
+    let P = S.plat[where];
+    if (!P || P.sel !== sel) P = S.plat[where] = {sel, dest: where === 'local' ? st.platform?.source || 'ps5' : null, how: null, bases: {}, slot: null, busy: null, error: null, result: null};
+    // a saved edit since the last export: its download is out of date, so it goes (the destination picked stays).
+    // The save's applied edits change with every save, a file on this computer's too; the slot list's signature doesn't.
+    const mark = S.sig + '|' + JSON.stringify(slotOf(S.slot)?.applied || null);
+    if (P.mark !== mark) { P.mark = mark; P.result = null; P.error = null; }
+    return P;
+  }
+  const platSlot = (P, s, p) => P.slot || p?.slot || (s.inner === 'memory.dat' ? 'SARC0015' : s.inner);
+  // the player's saves a save goes back into, for the platform it goes to: the zip or folder chosen for it, else the one
+  // the save came in when it goes back where it came from
+  const platBase = (P, p) => P.bases[P.dest] || (p?.base && p.source === P.dest ? {source: true, fileName: p.fileName, saves: p.base.saves} : null);
+  const destPick = (where, d, cur) => `<label class="plat-pick"><input type="radio" name="plat-dest-${where}" id="pd-${where}-${d}" value="${d}" data-plat-dest="${where}" ${d === cur ? 'checked' : ''}>${platTag(d)}</label>`;
+  const BY_HAND = 'You copy it into the game’s data folder yourself, with the game closed.';
+  const HOWS = {victory: [['profile', 'With your other saves', 'Your other saves and your VIctory profile stay as they are.'],
+                          ['alone', 'This save only', 'VIctory replaces all your saves with it.'],
+                          ['folder', 'Only its slot folder', BY_HAND]],
+                whiplash: [['backup', 'Your backup, with this save in it', 'Everything else in the backup stays as it is.'],
+                           ['folder', 'Only its slot folder', BY_HAND]]};
+  const platHow = P => (HOWS[P.dest] || []).some(([k]) => k === P.how) ? P.how : (HOWS[P.dest] || [[null]])[0][0];
+  function destBody(where) {
+    const st = S.state, s = slotOf(S.slot);
+    if (!st || !s) return '';
+    const P = platState(where), local = where === 'local', p = local ? st.platform : null, src = local ? p?.source || 'ps5' : 'ps5', dest = P.dest;
+    if (!dest) return '<p class="note">Choose where you’ll play it.</p>';
+    if (dest === 'ps5') {
+      return `${otherPlatform(src) ? `<p class="plat-risk">${riskTag('caution')}<span>No save from an Xbox, VIctory or Whiplash has been loaded on a PS5 yet.</span></p>${journey('pick', src)}`
+          : '<p class="detail">Save your edits, then export the file, or send it to the PS5 in a save of one of its downloads.</p>'}
+        <div class="row"><button class="btn${dirty(s) ? '' : ' primary'}" type="button" data-act="local-return">${ic('send', 1)}Prepare to send to the PS5</button>
+          <button class="btn" type="button" data-act="local-export">${ic('download')}Export the file</button></div>`;
+    }
+    const how = dest === 'xbox' ? 'blobs' : platHow(P), withBase = how === 'profile' || how === 'backup';
+    const base = platBase(P, p);
+    const slot = platSlot(P, s, p);
+    const titles = Object.fromEntries((base?.saves || []).filter(x => x.slot).map(x => [x.slot, x.title || '']));
+    const busy = !!P.busy, off = busy || running() ? 'disabled' : '';
+    const slotPick = `<label class="plat-slot"><span>Save slot</span><select id="ps-${where}" data-plat-slot="${where}" ${off}>${STORY_SLOTS.map(x => `<option value="${x}" ${x === slot ? 'selected' : ''}>${esc(T(slotText(x)) + (x in titles ? ' · ' + (missionName({subtitle: titles[x]}) || x) : ''))}</option>`).join('')}</select></label>`;
+    const unsaved = dirty(s) ? '<p class="note">Save your edits first: the download takes the save as it was last saved.</p>' : '';
+    const keys = keysReady() ? '' : `<div class="keys-in"><p class="keys-why">Writing a save for this platform needs the key file.</p><div data-keys>${keysBody()}</div></div>`;
+    const ready = keysReady() && !(withBase && !base);
+    const go = label => `<button class="btn${ready && !dirty(s) ? ' primary' : ''}" type="button" data-act="plat-export" data-where="${where}" ${off || !ready ? 'disabled' : ''}${busy ? ' aria-busy="true"' : ''}>${ic(P.busy === 'export' ? 'spinner' : 'download')}${P.busy === 'export' ? 'Writing the save…' : label}</button>`;
+    const err = P.error ? `<div class="callout danger" role="alert" tabindex="-1">${esc(platErr(P.error))}</div>` : '';
+    const done = P.result && P.result.target === dest && P.result.mode === how ? platDone(P.result) : '';
+    if (dest === 'xbox') {
+      return `<div class="callout"><div>${XBOX_ONE_WAY}</div><div>This download is the Save Game Data and Save Game Header files an Xbox keeps for a save, for PC builds that read them.</div></div>
+        ${slotPick}${unsaved}${keys}<div class="row">${go('Download the Xbox files')}</div>${err}${done}`;
+    }
+    const hows = `<fieldset class="plat-how"><legend>What to download</legend>${HOWS[dest].map(([k, title, help]) => `
+        <label class="opt-row"><input type="radio" name="plat-how-${where}" id="ph-${where}-${k}" value="${k}" data-plat-how="${where}" ${k === how ? 'checked' : ''} ${off}><span class="opt-text"><span>${title}</span><small>${help}</small></span></label>`).join('')}</fieldset>`;
+    const basePick = withBase ? `<div class="plat-base">${base ? `<p class="plat-base-file" tabindex="-1"><span>Your saves:</span> <span class="fn" data-no-i18n>${esc(base.fileName)}</span></p>`
+        : `<div class="callout">${dest === 'victory' ? 'Choose the zip of your saves first: in VIctory, press F1, then EXPORT SAVE, and choose the zip it puts in the Saves folder.'
+          : 'Choose your backup first: the game’s 7952987A folder, or a zip of it.'}</div>`}
+        ${P.busy === 'base' || P.busy === 'folder' ? '<p class="loading">Reading the file…</p>' : ''}
+        <div class="row"><label class="btn small file-btn">${ic('upload')}<span>Choose your zip</span><input type="file" accept=".zip,application/zip" data-plat-base="${where}" ${off}></label>
+          <label class="btn small file-btn">${ic('upload')}<span>Choose the folder</span><input type="file" webkitdirectory data-plat-base-folder="${where}" ${off}></label></div></div>` : '';
+    const steps = how === 'folder' ? ['Download this save’s folder, and close the game.',
+        'Copy the 7952987A folder from the zip into the game’s data folder, the one that holds 7952987A, and let it merge with the folders there.',
+        'Start the game. It reads the newest version of the save.']
+      : dest === 'victory' ? ['Download the import zip, and put it in VIctory’s Saves folder, where F1, then EXPORT SAVE puts its zips.', 'In the game, press F1, then IMPORT SAVE, and choose the zip.',
+        'Start the game again. VIctory zips your saves into the Saves folder first, then puts the import in their place.']
+      : ['Download the backup, and close the game.', 'In the game’s data folder, rename the 7952987A folder, to 7952987A-before for example, so you keep it.',
+        'Put the 7952987A folder from the zip in its place, then start the game.'];
+    return `${hows}${basePick}
+      ${how === 'alone' ? '<div class="callout">VIctory’s import replaces all your saves with what the zip holds. Use this only if you have no other saves on VIctory.</div>' : ''}
+      ${slotPick}<ol class="how plat-steps">${steps.map(x => `<li><strong>${x}</strong></li>`).join('')}</ol>
+      ${dest === 'whiplash' ? '<p class="note">Whiplash has no published way to import a save, so these are the steps by hand. A Whiplash build with F1, then IMPORT SAVE, takes the VIctory zip instead: choose VIctory above.</p>' : ''}
+      ${unsaved}${keys}<div class="row">${go(how === 'folder' ? 'Download the folder' : dest === 'victory' ? 'Download the import zip' : 'Download the backup')}</div>${err}${done}`;
+  }
+  // what a download holds, with a link to get it again (a browser may hold back a download a page starts by itself)
+  function platDone(r) {
+    const s = r.summary || {}, n = (s.others || []).length;
+    const keeps = r.target === 'victory' && r.mode === 'profile' ? (n === 1 ? 'It keeps your other save and your VIctory profile as they were.' : n ? `It keeps your other ${nf.format(n)} saves and your VIctory profile as they were.` : '')
+      : r.mode === 'alone' ? 'It holds this save only.' : r.mode === 'backup' ? 'Everything else in the backup stays as it is.' : r.mode === 'folder' ? 'It holds this save’s folder only.' : '';
+    const url = '/api/platform/download?' + new URLSearchParams({id: r.id});
+    return `<div class="callout info plat-done" role="status" tabindex="-1"><div><span>Your download:</span> <span class="fn" data-no-i18n>${esc(r.name)}</span></div>
+        ${keeps ? `<div>${keeps}</div>` : ''}${s.unchanged ? '<div>The save is as the game wrote it, byte for byte.</div>' : ''}
+        <div><a class="link" href="${esc(url)}" download="${esc(r.name)}">Download it again</a></div></div>`;
+  }
+  async function platExport(where) {
+    const st = S.state, s = slotOf(S.slot);
+    if (!s || running()) return;
+    const P = platState(where), local = where === 'local', p = local ? st.platform : null;
+    if (P.busy || !P.dest || P.dest === 'ps5') return;
+    if (dirty(s) && !confirm(T('Edits you haven’t saved yet are left out. Go on?'))) return;
+    const body = {target: P.dest, slot: platSlot(P, s, p)};
+    if (local) body.selectionId = st.selectionId; else body.file = s.file;
+    if (P.dest !== 'xbox') { const base = platBase(P, p); body.mode = platHow(P); body.base = base ? base.id || 'source' : 'none'; }
+    P.busy = 'export'; P.error = null; P.result = null; platRedraw();
+    try {
+      const out = await api('/api/platform/export', body);
+      P.result = out;
+      const link = document.createElement('a');
+      link.href = '/api/platform/download?' + new URLSearchParams({id: out.id}); link.download = out.name;
+      document.body.appendChild(link); link.click(); link.remove();
+    } catch (e) { P.error = e.code || 'request_failed'; if (e.code === 'xbox_keys_missing') platLoad(true); }
+    P.busy = null; platRedraw();
+    platFocus(`[data-plat-out="${where}"] ${P.error ? '[role="alert"]' : '.plat-done'}`);
+  }
+  // the zip (or folder) of the player's saves or backup a save goes back into, chosen at export time
+  async function platBaseFile(where, file, name) {
+    const P = platState(where), dest = P.dest;
+    if (!file || (P.busy && P.busy !== 'folder')) return;
+    P.error = null; P.busy = 'base'; platRedraw();
+    try {
+      const info = await api('/api/platform/inspect?' + new URLSearchParams({name: name || file.name}), file);
+      if (!['profile', 'backup'].includes(info.kind)) P.error = 'platform_not_a_profile';
+      else P.bases[dest] = {id: info.id, fileName: info.fileName, saves: info.saves};
+    } catch (e) { P.error = e.code || 'request_failed'; }
+    P.busy = null; platRedraw();
+    platFocus(`[data-plat-out="${where}"] ${P.error ? '[role="alert"]' : '.plat-base-file'}`);
+  }
+  async function platBaseFolder(where, files) {
+    const P = platState(where);
+    if (P.busy) return;
+    P.error = null; P.busy = 'folder'; platRedraw();
+    const got = await folderZip(files);
+    if (got.error) { P.busy = null; P.error = got.error; platRedraw(); platFocus(`[data-plat-out="${where}"] [role="alert"]`); return; }
+    platBaseFile(where, got.zip, got.name);
+  }
+  // a save of the PS5 download, to play on an Xbox, VIctory or Whiplash
+  const downloadOut = () => `<details class="other-save plat-from-ps5" data-keep="platOut" ${S.keep.platOut ? 'open' : ''}><summary>${ic('chevron-down')}Use this save on an Xbox, VIctory or Whiplash</summary>
+      <section class="panel local-file plat-panel" aria-labelledby="po-h"><div class="lf-head"><h2 class="h3" id="po-h">Use this save on another platform</h2>${riskTag('platform')}</div>
+        <p class="detail">Save Garage writes this save for another platform, as it is saved here. Your PS5 and this download stay as they are.</p>
+        <fieldset class="plat-dest"><legend>Where you’ll play it</legend><div class="plat-picks">${XBOX_FORMAT.map(d => destPick('download', d, platState('download').dest)).join('')}</div></fieldset>
+        <div class="plat-out" data-plat-out="download">${destBody('download')}</div></section></details>`;
+  // the select options are translated as they are drawn (the page's translation leaves options alone): drawn again
+  // when the language changes
+  new MutationObserver(() => { if (S.state) for (const el of $$('[data-plat-out]')) { el.dataset.html = ''; swap(el, destBody(el.dataset.platOut)); } })
+    .observe(document.documentElement, {attributes: true, attributeFilter: ['lang']});
 
   // the file from this computer into the save chosen in the open download, after saying what that does (pull request #34)
   function recoverIntoSlot(file, slot, selectionId) {
@@ -674,6 +1062,7 @@
       }
       // the file waits from now: a poll that comes back before the close's own answer finds it already
       returnFile = action === 'local-return' ? file : null;
+      returnFrom = action === 'local-return' ? st.platform?.source || null : null;
       S.returnSession = null; returnTarget = null;
       let next;
       try { next = await api('/api/local-close', {selectionId: st.selectionId}); } catch (e) { returnFile = null; throw e; }
@@ -682,18 +1071,26 @@
     } catch (e) { pickError(e); }
   }
   // the Edit step for a file open on its own: what it is and what can be done with it
-  const localPanel = s => `<section class="panel local-file" aria-labelledby="lf-h"><h2 class="h3" id="lf-h">A save file on this computer</h2>
-      <p class="detail">You’re editing a decrypted copy, without the PS5. Save your edits, then export the file, or send it to the PS5 in a save of one of its downloads.</p>
-      <div class="row"><button class="btn${dirty(s) ? '' : ' primary'}" data-act="local-return">${ic('send', 1)}Prepare to send to the PS5</button>
-        <button class="btn" data-act="local-export">${ic('download')}Export the file</button>
-        <button class="btn quiet" data-act="local-close">Close the file</button></div>
+  // (with saves from other platforms: where it is from, then where it goes, PS5 first, each with its steps)
+  const localPanel = s => {
+    const p = S.state.platform, src = p?.source || 'ps5', at = p && p.kind !== 'download' && p.kind !== 'jsav';
+    return `<section class="panel local-file" aria-labelledby="lf-h">
+      <div class="lf-head"><h2 class="h3" id="lf-h">A save file on this computer</h2>${platTag(src)}${otherPlatform(src) ? riskTag('platform') : ''}</div>
+      ${at ? `<p class="detail lf-from"><span>${kindText(p.kind, src)}</span>${p.fileName ? ` <span class="fn" data-no-i18n>${esc(p.fileName)}</span>` : ''}</p>` : ''}
+      <p class="detail">${otherPlatform(src) ? 'You’re editing a copy on this computer. Save your edits, then choose where you’ll play it.' : 'You’re editing a decrypted copy, without the PS5.'}</p>
+      <fieldset class="plat-dest"><legend>Where you’ll play it</legend><div class="plat-picks">${['ps5', ...XBOX_FORMAT].map(d => destPick('local', d, platState('local').dest)).join('')}</div></fieldset>
+      <div class="plat-out" data-plat-out="local">${destBody('local')}</div>
+      <div class="row"><button class="btn quiet" data-act="local-close">Close the file</button></div>
       <div data-pick-msg>${pickNote()}</div></section>`;
+  };
   // the open download's Edit step while an edited file waits to go into one of its saves
   function returnPanel(s) {
     const target = slotOf(returnTarget), cross = !!target && (returnFile.name === 'memory.dat') !== (target.inner === 'memory.dat');
     const first = !editCount(draftOf(s.file), s.file) && !s.modified;      // else the bar's Save or Go to send back is the one
-    return `<section class="panel return-file" aria-labelledby="rf-h"><h2 class="h3" id="rf-h">Send your edited file to the PS5</h2>
+    const from = otherPlatform(returnFrom) ? returnFrom : null;
+    return `<section class="panel return-file" aria-labelledby="rf-h"><div class="lf-head"><h2 class="h3" id="rf-h">Send your edited file to the PS5</h2>${from ? `${platTag(from)}${riskTag('caution')}` : ''}</div>
       <p class="detail">Choose the save it replaces above. Your file takes that save’s place and keeps its mission title on the PS5. The other saves of this download go back as they are.</p>
+      ${from ? `<p class="detail">No save from an Xbox, VIctory or Whiplash has been loaded on a PS5 yet.</p>${journey('pick', from, true)}` : ''}
       <dl class="from-to"><div><dt>Your file</dt><dd><span>${slotLabel(returnFile.name)}</span> <span data-no-i18n>(${esc(returnFile.name)})</span></dd></div>
         <div><dt>Replaces</dt><dd>${target ? `<span>${slotLabel(target.inner)}</span>: <span data-no-i18n>${esc(missionName(target))}</span>` : '<span>Choose a save above.</span>'}</dd></div></dl>
       ${cross ? '<div class="callout">This moves progress between the Autosave and a manual save. Continue in the game loads the Autosave.</div>' : ''}
@@ -893,8 +1290,8 @@
       ${snapshotNote(st)}
       ${st.localEdit ? localPanel(s) : `
       ${returnFile ? returnPanel(s) : ''}
-      ${s.recovered && !returnFile ? '<div class="callout info recovered">This save holds your file from this computer now, and it goes to the PS5 with the rest of this download. It keeps its own mission title on the PS5.</div>' : ''}
-      ${onThisComputer() ? `<details class="other-save" data-keep="otherSave" ${S.keep.otherSave ? 'open' : ''}><summary>${ic('chevron-down')}Open another save</summary>${openLocal()}</details>` : ''}`}
+      ${s.recovered && !returnFile ? `<div class="callout info recovered">This save holds your file from this computer now, and it goes to the PS5 with the rest of this download. It keeps its own mission title on the PS5.</div>${S.journeyFrom && st.recoveredSlot === s.file ? `<div class="plat-journey">${journey('send', S.journeyFrom, true)}</div>` : ''}` : ''}
+      ${onThisComputer() ? `<details class="other-save" data-keep="otherSave" ${S.keep.otherSave ? 'open' : ''}><summary>${ic('chevron-down')}Open another save</summary>${openLocal()}</details>${downloadOut()}` : ''}`}
       ${(st.skipped || []).length ? `<div class="callout skipped"><div>Save Garage couldn’t read these saves, so they can’t be edited this time. They stay on the PS5 as they are, and you can edit the other saves as usual. Downloading again later may help.<ul class="skipped-list">${st.skipped.map(x => `
         <li><span>${label(x)}</span>: <span data-no-i18n>${esc(skippedName(x))}</span></li>`).join('')}</ul></div></div>` : ''}
       <div class="sections" role="tablist" aria-label="What to edit">${SECTIONS.map(([id, name, icon]) => `
@@ -988,6 +1385,7 @@
   const riskTag = r => ({tested: `<span class="risk tested">${sign('tested')}Tested on PS5</span>`, caution: `<span class="risk caution">${sign('caution')}Not tested yet</span>`,
                          danger: `<span class="risk danger">${sign('danger')}Can break your save</span>`, untested: `<span class="risk caution">${sign('caution')}Not tested on a PS5 yet</span>`,
                          experimental: `<span class="risk caution">${sign('caution')}Experimental, not tested on a PS5 yet</span>`,
+                         platform: `<span class="risk caution">${sign('caution')}Experimental, not tested yet</span>`,   // saves from other platforms
                          stacks: `<span class="risk caution">${sign('caution')}May not be spendable</span>`})[r] || '';
   // a road sign: tested (green square), caution (yellow diamond), danger (red octagon)
   function sign(kind) { return `<svg aria-hidden="true"><use href="#i-sign-${kind}"/></svg>`; }
@@ -3038,14 +3436,19 @@
   // each description is one text, so it translates whole.
   const CREDIT_ART = ['place-leonida-keys-1600.webp', 'place-mount-kalaga-1600.webp', 'texture-sunset-palms-1600.webp', 'extra-vice-city-sign-1600.webp',
     'texture-night-city-1600.webp', 'place-port-gellhorn-1600.webp', 'lucia-portrait-1200.webp', 'jason-portrait-1200.webp'];
-  // [project, its GitHub repository, its author, what Save Garage uses from it]; all three are GPL-3.0, as Save Garage is
+  // [project, its GitHub repository, its author, what Save Garage uses from it, its licence]: GPL-3.0, as Save Garage is,
+  // or MIT (gta6-ps5-to-victory, whose notice is in engine/xboxsave.py)
   const MADE = [
     ['gta6-save-editor', 'https://github.com/CoreyLyu76/gta6-save-editor', 'CoreyLyu76',
-      'Save Garage started from it: the local service, the money editor and the GarlicSaves client.'],
+      'Save Garage started from it: the local service, the money editor and the GarlicSaves client.', 'GNU GPL v3'],
     ['GarlicTransfer', 'https://github.com/earthonion/GarlicTransfer', 'earthonion',
-      'Save Garage uses its PS5 Data Transfer code and signs in to GarlicSaves the way it does.'],
+      'Save Garage uses its PS5 Data Transfer code and signs in to GarlicSaves the way it does.', 'GNU GPL v3'],
     ['GTA-VI-61-CheatCodes-Unlocker', 'https://github.com/Eizovoid/GTA-VI-61-CheatCodes-Unlocker', 'EizoVoid',
-      'Save Garage unlocks the 61 story cheats with its list of where the save keeps each one.']];
+      'Save Garage unlocks the 61 story cheats with its list of where the save keeps each one.', 'GNU GPL v3'],
+    ['gta6-ps5-to-victory', 'https://github.com/Noamb15/gta6-ps5-to-victory', 'Noamb15',
+      'Save Garage reads and writes the game’s save container with code ported from it, for saves from an Xbox, VIctory and Whiplash.', 'MIT'],
+    ['ViceHex', 'https://github.com/spk-c/ViceHex', 'spk-c',
+      'Save Garage adapts how it checks a zip of VIctory saves and puts one save back into it.', 'GNU GPL v3']];
   // [name, where to find them when it isn't GitHub, what they did]
   const PEOPLE = [
     ['HelloMoon-1', '', 'PS5 Pro send-back support, the PS5 menu names in every language, and troubleshooting for players in China.'],
@@ -3056,9 +3459,9 @@
   function viewCredits() {
     const pics = (kind, rows) => `<ul class="credit-list">${(rows || []).map(([name, file, page, by, pd]) => `<li><img src="art/${kind}/${esc(file)}" alt="" width="${kind === 'weapons' ? '192" height="96' : '320" height="180'}" loading="lazy" decoding="async">
       <a href="${esc(page)}" target="_blank" rel="noopener noreferrer" data-no-i18n>${esc(name)}</a><span class="by"><span data-no-i18n>${esc(by)}</span>${pd ? ', <em>public domain</em>' : ''}</span></li>`).join('')}</ul>`;
-    const made = MADE.map(([name, repo, by, what]) => `<li>
+    const made = MADE.map(([name, repo, by, what, licence]) => `<li>
             <h3><a href="${esc(repo)}" target="_blank" rel="noopener noreferrer"><span data-no-i18n>${esc(name)}</span>${ic('external', 1)}</a></h3>
-            <p class="made-by">${ic('user')} <span data-no-i18n>${esc(by)}</span> · <span data-no-i18n>GNU GPL v3</span></p>
+            <p class="made-by">${ic('user')} <span data-no-i18n>${esc(by)}</span> · <span data-no-i18n>${esc(licence)}</span></p>
             <p>${what}</p></li>`).join('');
     // the colon after each name comes from the stylesheet (.people .what::before), in the reader's own punctuation
     const people = PEOPLE.map(([name, where, what]) => `<li><b data-no-i18n>${esc(name)}</b>${where ? ` <span>${where}</span>` : ''}<span class="what">${what}</span></li>`).join('');
@@ -3642,8 +4045,11 @@
       return;
     }
     if (a === 'backup-slot') { openLocalSave('/api/open-backup-slot', {backup: b.dataset.id, name: b.dataset.name}); return; }
-    if (a === 'folder-slot') { const f = b.closest('[data-folder-slots]')?.files?.[+b.dataset.i]; if (f) importLocalFile(f); return; }
-    if (a === 'return-cancel') { returnFile = null; returnTarget = null; pickSay(null); S.mainKey = ''; renderMain(); renderPending(); return; }
+    // saves from other platforms: open one save of what a file holds, the key file, and a save written for a platform
+    if (a === 'plat-open') { platOpen(Number(b.dataset.save)); return; }
+    if (a === 'keys-fetch' || a === 'keys-forget') { keysAction(a === 'keys-fetch' ? 'fetch' : 'forget'); return; }
+    if (a === 'plat-export') { platExport(b.dataset.where); return; }
+    if (a === 'return-cancel') { returnFile = null; returnTarget = null; returnFrom = null; pickSay(null); S.mainKey = ''; renderMain(); renderPending(); return; }
     if (a === 'attach-local' && returnFile) {
       if (mustSignIn(S.state)) { goSignIn('edit'); return; }
       const target = slotOf(returnTarget);
@@ -4009,16 +4415,28 @@
 
   document.addEventListener('change', e => {
     const el = e.target;
-    if (el.hasAttribute('data-local-folder')) {      // a backup's folder: the saves in it, to pick one
-      const files = Array.from(el.files).filter(f => saveFilename(f.name));
+    if (el.hasAttribute('data-local-folder')) {      // a folder: its save files go up as one zip, to see what it holds
+      const files = Array.from(el.files);
       el.value = '';
-      pickSay(null);
-      folderSlots(el.closest('.local-picker').querySelector('[data-folder-slots]'), files);
+      if (files.length) folderUpload(files);
       return;
     }
-    if (el.hasAttribute('data-local-open')) {
+    if (el.hasAttribute('data-local-open')) {        // a file of any platform, or a zip
       const file = el.files[0]; el.value = '';
-      if (file) importLocalFile(file);
+      if (file) openAnyFile(file, file.name);
+      return;
+    }
+    // saves from other platforms: the key file, where a file comes from, and where an edited save goes
+    if (el.hasAttribute('data-keys-file')) { const file = el.files[0]; el.value = ''; if (file) keysAction('file', file); return; }
+    if (el.hasAttribute('data-plat-from') && S.found) { S.found.from = el.value; platRedraw(); return; }
+    if (el.dataset.platBase !== undefined) { const file = el.files[0]; el.value = ''; if (file) platBaseFile(el.dataset.platBase, file); return; }
+    if (el.dataset.platBaseFolder !== undefined) { const files = Array.from(el.files); el.value = ''; if (files.length) platBaseFolder(el.dataset.platBaseFolder, files); return; }
+    if (el.dataset.platDest !== undefined || el.dataset.platHow !== undefined || el.dataset.platSlot !== undefined) {
+      const where = el.dataset.platDest ?? el.dataset.platHow ?? el.dataset.platSlot, P = platState(where);
+      if (el.dataset.platDest !== undefined) { P.dest = el.value; P.error = null; }
+      else if (el.dataset.platHow !== undefined) { P.how = el.value; P.error = null; }
+      else P.slot = el.value;
+      platRedraw();
       return;
     }
     if (el.dataset && el.dataset.copyTo !== undefined) { S.copyTo[el.dataset.copyTo] = el.checked; }

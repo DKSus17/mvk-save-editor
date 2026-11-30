@@ -2678,6 +2678,8 @@ class H(BaseHTTPRequestHandler):
                                   headers={'Content-Disposition': content_disposition(info['name'])})
             if method == 'POST' and path == '/api/xbox/keys':
                 if self.headers.get_content_type() == 'application/octet-stream':
+                    if n > xboxsave.MAX_KEY_FILE:         # far bigger than the key file: say it's the wrong file, not "too big"
+                        raise Fail('xbox_keys_unknown', 'file too big for the key file')
                     xbox_install_keys(self._octets(n, limit=xboxsave.MAX_KEY_FILE))
                 else:
                     body = json.loads(self.rfile.read(n) or b'{}') if 0 < n <= 4096 else {}

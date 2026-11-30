@@ -28,6 +28,8 @@ download](https://savegarage.dev/safety) and the [changelog](https://savegarage.
 |---|---|---|
 | **Money** | Bank account, Family Savings and cash for Lucia and Jason. Family Savings goes up to about $2,000,000. The bank goes up to what its own money boxes hold at your point in the story, because shops spend from those: $2,000,000 once BuckMe gives the Black account. An experimental option goes past them with up to 100 extra $85,000 stacks ($8,500,000 more), but the game may not let you spend that money. Cash goes up to $20,000. | Tested on PS5; the $85,000 stacks are experimental, and a player couldn't spend them (issue #8) |
 | **Ammo** | Every ammo type each character is carrying, named the way the game names it, with one click to refill to a full load (for example 300 assault rifle rounds), the most the game keeps; where the full load isn't known yet (grenades, sticky bombs, RPG and speargun ammo), up to 9,999. Also lists the weapons each character carries, and adds guns a character doesn't have yet: 15 for Lucia plus the grenade and sticky bomb, and 16 for Jason, each with the kit and default parts the game gives a gun you buy. | Ammo tested on PS5: the game keeps up to a full load and cuts larger amounts back to it. Adding guns tested on PS5: they show up in the loadout, as bought guns do |
+| **Wardrobe and gear** | Adds clothing in every colour, makeup, piercings, hair, tattoos, phone cases and mods, weapons, edition items and weapon parts to Lucia's or Jason's inventory, from a catalogue of every item seen in a save, by category with a search. Nothing a character already has is added again, and nothing is worn or fitted: do that in the game. One click adds everything for a character. Most items were only seen in saves another tool had edited, so the game may drop some; the list says which are from a game-written save. The page counts what the picks add, because the Autosave can only grow so far (2,080,000 bytes). | Not tested yet |
+| **Garage** | Parks cars in free spots of the garages the save owns, picked from the game's vehicles, each in a spot you can choose; adds the three edition cars (the GTA+ Elegy, the Ultimate Edition Dominator Buggy and the '55 Stanier); and gives garages and properties, with the $0 "Vice City Real Estate" record the game writes for a purchase. Up to 40 vehicles, as the game allows. Safehouses, impound lots and garages that are never on sale are behind an Experimental switch. Nothing is bought and no money is spent. | Not tested yet; the properties behind the switch are experimental |
 | **Stats** | 90 stats named the way the game's own stats screens name them: 100% completion, time played, health, stamina and focus overpowers and buffs, distance, money earned, wanted stars, kills, shots fired, vehicles stolen, fish caught and more. Each one has a sensible maximum: the game's own total where there is one (130 stunt jumps, 80 challenges, 8 vaults), otherwise a cap far above a long playthrough. Times stop at 596 hours per character, because the game's clock wraps past about 1,193 hours for both together. | Tested on PS5, except distances and the story and styles percentages; a PS5 showed 9,999 hours as 454 |
 | **Trophy counters** | Stunts, challenges, discoverables, collectibles, collectible cards and vaults robbed. | Tested on PS5 |
 | **Completion** | Marks every stunt done (jumps, base jumps, under-the-bridge flights and knife flights), discovers every animal and seen weapon in the compendium and every kind of shop and place on the map, completes challenges by category, adds all 8 gym memberships, completes the meditation spots, marks every robbery location and vault fully hit, records the fencing still missing, completes races, ranges, video games, pool, mini golf, drone trials and Bret's decks, scores all 100 basketball hoops, fills the vehicle compendium to 200 base models and marks every collectible card, luxury watch and identified magazine found (book swaps, magazine styles and cocaine flamingos as experimental options), each with the counters the 100% checklist reads, then works out the 100% figure the way the game does. Shows the game's whole 100% checklist, what each line can be set to, and the new 100% figure before you save. Also unlocks all 61 of the game's story cheats, with an option to use them before the story ends, and lists each one with what it does, its button sequence and whether this save has it. | A save with every option loads and plays on PS5; gym memberships, map discoveries, meditation and fencing confirmed in game, the rest not checked yet; unlocking the cheats isn't tested on our PS5 yet (EizoVoid tested the same edit on a PS5) |
@@ -42,6 +44,33 @@ your original save, and the original is backed up on your computer before anythi
 
 <p align="center"><img src="assets/screens/editor-money.png" alt="The Money tab: the BuckMe card, cash for Lucia and Jason, and the bank up to what its own money boxes hold" width="49%">&nbsp;<img src="assets/screens/editor-guns.png" alt="The Ammo tab: picking guns Lucia doesn't have yet, with a picture of each" width="49%"></p>
 <p align="center"><img src="assets/screens/editor-completion.png" alt="The Completion tab: the game's 100% checklist, from 67.51% to 89.81% after picking everything" width="49%">&nbsp;<img src="assets/screens/editor-world.png" alt="The World tab: Lucia's special meter, skills, and her strength, cardio and focus levels as rings with Lower and Raise" width="49%"></p>
+
+## Other platforms (experimental)
+
+Save Garage also opens GTA VI story saves from an **Xbox Series**, **VIctory** and **Whiplash**, edits them in every
+section above, and writes them back for their own platform or converts them for another. None of it has been tested on
+those platforms yet, nor a save from one of them on a PS5, so the app marks it "Experimental, not tested yet".
+
+- **Open a save file** (on the Connect, Download and Edit steps, under "Open a save on this computer") takes a decrypted
+  PS5 save, an Xbox cloud save download (its folder), an Xbox "Save Game Data" file, a VIctory save or the zip that
+  F1, then EXPORT SAVE makes, or a Whiplash save or a backup of the game's `7952987A` folder: a file, a folder or a zip.
+  It says which platform the save is from, and asks when the file alone can't tell.
+- **The key file.** These saves are encrypted by the game, and Save Garage doesn't include the values that unlock them.
+  It reads them from `gta6_save_tool.py` in alfizari's [GTA-6-Save-decrypt](https://github.com/alfizari/GTA-6-Save-decrypt)
+  and checks them against a fingerprint; nothing in the file is run, and only the values are kept. Click **Download the
+  key file** (that one file, from GitHub, only when you click) or **Load the file myself**.
+- **Back to each platform:** for VIctory, an import zip that keeps your other saves and your profile (put it in
+  VIctory's Saves folder, then F1, then IMPORT SAVE); for Whiplash, your backup with the save in it, to put in place of
+  the `7952987A` folder with the game closed (Whiplash has no published import; a build with F1, then IMPORT SAVE, takes
+  the VIctory zip); or just the slot's folder, for either. For an Xbox, the edited Save Game Data and Save Game Header
+  files, for PC builds. **Saves can't go back onto an Xbox console yet**: Xbox cloud storage refuses uploads from other
+  apps.
+- **From an Xbox to a PS5:** on the Xbox, play and go back to the Home screen so the save reaches the cloud; download
+  your own cloud save on a computer with a read-only tool such as
+  [xbox-cloud-save-downloader](https://github.com/ardax12/xbox-cloud-save-downloader) (you sign in on Microsoft's own
+  page; Save Garage never sees your Microsoft account and doesn't include or run the tool); open its folder here; then
+  click Prepare to send to the PS5, open a download of your PS5, choose the save it replaces and send it back as usual.
+  The same goes for a save from VIctory or Whiplash. Put the originals back undoes it.
 
 ## Before you start
 
@@ -105,6 +134,8 @@ on a Mac, `~/.local/share/SaveGarage` with the Linux build, and the `data` folde
 
 From version 1.30.0, Save Garage also asks GitHub whether a new version is out (see [Updates](#updates)). That request
 carries nothing about you, your PS5 or your saves.
+If you click Download the key file (for saves from other platforms), it downloads that one file from GitHub; that request
+carries nothing about you or your saves either.
 
 ## Signing in to GarlicSaves
 
@@ -354,8 +385,11 @@ Save Garage started from
 [gta6-save-editor](https://github.com/CoreyLyu76/gta6-save-editor) by CoreyLyu76 and includes PS5 Data Transfer code
 and the GarlicSaves sign-in flow from [GarlicTransfer](https://github.com/earthonion/GarlicTransfer) by earthonion, and
 the cheat mapping from [GTA-VI-61-CheatCodes-Unlocker](https://github.com/Eizovoid/GTA-VI-61-CheatCodes-Unlocker) by
-EizoVoid, all GPL-3.0. Details in
-[CREDITS.md](CREDITS.md).
+EizoVoid, all GPL-3.0. The experimental saves from other platforms use code ported from
+[gta6-ps5-to-victory](https://github.com/Noamb15/gta6-ps5-to-victory) by Noamb15 (MIT) and parts adapted from
+[ViceHex](https://github.com/spk-c/ViceHex) by spk-c (GPL-3.0), and the app links to
+[xbox-cloud-save-downloader](https://github.com/ardax12/xbox-cloud-save-downloader) by ardax12 (MIT) without
+including it. Details in [CREDITS.md](CREDITS.md).
 
 Contributors:
 

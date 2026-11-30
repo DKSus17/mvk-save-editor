@@ -23,7 +23,15 @@ Save Garage is licensed under the GNU General Public License v3.0 (see [LICENSE]
   (`src/asav.rs` and `src/victory.rs` at commit a930de4): the header and its checksum, the integrity trailer, the LZ4
   block decoder, the conversion between the PS5 and Xbox versions of a save and the Xbox "Save Game Header". The MIT
   licence's notice is at the top of `engine/xboxsave.py`. The rest of the module (the checks and error codes, the LZ4
-  packer, SHA-256 from a given state, the key-file reading and the API) is Save Garage's own.
+  packer, SHA-256 from a given state, the key-file reading and the API) is Save Garage's own. The experimental saves from
+  VIctory and Whiplash (`engine/platforms.py`) write a slot's files ("0", the "Save Game Header" as "1", and the
+  "manifest") the way its `src/victory.rs` does.
+- **ViceHex** by spk-c, GPL-3.0 (https://github.com/spk-c/ViceHex), itself a modified version of Save Garage.
+  `engine/platforms.py` adapts parts of its `engine/victory_save.py` (commit deb0b26): the checks on every entry of a
+  VIctory profile zip (names that could leave the folder, device names, duplicates, encrypted or unknown packing, a file
+  where a folder is), skipping the game settings containers and what a title-folder backup holds besides saves and
+  storage, and replacing one story slot with every other entry kept and checked again. The file's header says which
+  parts.
 
 ## Contributors
 
@@ -66,6 +74,11 @@ Modified from the projects above, November 2026:
 - Xbox Series X|S saves, experimental and not tested on an Xbox yet (engine and API): reading, editing and writing the
   game's save container, and converting a save between the PS5 and Xbox versions, ported in part from Noamb15's
   gta6-ps5-to-victory.
+- 1.37.0: saves from other platforms, experimental and not tested there yet: Open a save file takes a save from an Xbox
+  Series (a cloud save download), VIctory or Whiplash as well as a PS5 one, the editor works on it as on any file on this
+  computer, and it goes back for its own platform or another (VIctory's import zip, a Whiplash backup or slot folder, the
+  Xbox files for PC builds, or into a PS5 download's save). In part adapted from spk-c's ViceHex, with the slot files of
+  Noamb15's gta6-ps5-to-victory.
 - A new interface design with GTA VI artwork, character cards, skill rings and weapon and vehicle pictures (see
   "Artwork, images, fonts and icons" below).
 
@@ -80,6 +93,14 @@ Modified from the projects above, November 2026:
   Xbox "Save Game Header" was first documented by **LilBigJP** (ztrx-ps5-save-import,
   https://github.com/LilBigJP/ztrx-ps5-save-import, GPL-3.0), as gta6-ps5-to-victory credits them. No code of theirs is
   in Save Garage.
+- How VIctory (Marvisak/VIctory, GPL-3.0) and VIctory-NVIDIA (trustno1-coder/VIctory-NVIDIA, GPL-3.0) keep a title's
+  saves (the folders, the versions and the manifests) and share them (F1 > EXPORT SAVE and IMPORT SAVE) was read from
+  their source as documentation, to write saves those builds take. No code of theirs is in Save Garage.
+- The layout of an Xbox cloud save download (the `reconstructed/` and `wgs/` folders) follows
+  **xbox-cloud-save-downloader** by ardax12, MIT (https://github.com/ardax12/xbox-cloud-save-downloader), read as
+  documentation. Save Garage only links to it, in the steps from an Xbox to a PS5: it doesn't include, run or automate it,
+  and never handles Microsoft sign-ins. A player who uses it signs in on Microsoft's own page and downloads their own
+  cloud save, read-only.
 
 ## Services and assets
 

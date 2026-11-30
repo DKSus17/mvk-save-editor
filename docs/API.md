@@ -794,25 +794,158 @@ it), `xbox_no_container` (GarlicSaves sent no `chives.dat` with the slot), `xbox
 
 ### With the local files of pull request #34
 
-Pull request #34 opens a decrypted save offline (`POST /api/local-open?name=…` with the raw JSAV, then the usual
-patch and preview calls with its `selectionId`, and `GET /api/local-file?selectionId=…` for the edited file). An Xbox
-save goes through the same editor:
+The page no longer calls these endpoints itself: Open a save file goes through `/api/platform/` (below), which opens
+an Xbox save, and a save from VIctory or Whiplash, in the same local-file editor as a decrypted PS5 save and writes it
+back for each platform. `/api/xbox/` stays for tools and tests. An edited save goes to a PS5 slot through
+`/api/recover-slot`, as every local file does; the PS5 slot keeps its own mission title.
 
-1. **Open a save file:** the page sends the chosen file to `POST /api/xbox/inspect` first. `jsav` goes to
-   `/api/local-open` as now; `asav` or `slayer` with `supported: true` goes on as an Xbox save; anything else shows
-   `why`. Without the key values, the page asks for the key file (`POST /api/xbox/keys`) and says where it is published.
-2. **Import:** `POST /api/xbox/import` with the file. Then `GET /api/xbox/jsav?id=…` and `POST /api/local-open?name=<name>`
-   with those bytes. The editor works as for any local file; the page keeps the import's `id` with the `selectionId`.
-3. **Back to Xbox:** `GET /api/local-file?selectionId=…`, then `POST /api/xbox/export?id=…` with those bytes, and the
-   page saves the zip.
-4. **To a PS5 slot instead:** the edited JSAV goes to `/api/recover-slot` as any local file does (GarlicSaves packs it
-   for the signed-in account). `ps5.subtitle` and `ps5.listParam` are what the PS5 load menu should show for it; the
-   pull request now keeps the destination slot's own title, so using them is a choice for the merge.
-5. **PS5 to Xbox:** with a PS5 download open, `POST /api/xbox/export?slot=…` for any slot.
+## Saves from other platforms (experimental, not tested there yet)
 
-When both are merged, steps 2 and 3 can happen on the server instead: `import` with `?open=1` calls `open_decrypted(name,
-jsav, title)` and keeps the import's `id` in the state, and `export?id=…` without a body reads the edited file from
-`local_result()` when that import is the one open.
+engine/platforms.py finds the story saves in what a player has from an Xbox Series, VIctory or Whiplash, opens one in the
+editor as a file on this computer (the local files of pull request #34, `localEdit`), and writes the edited save back
+the way each platform takes it. VIctory and Whiplash are PC ports of the Xbox Series build and keep its save format;
+Save Garage reads and writes only the saves themselves and never touches a game's folders: every result is a new file
+the player puts in place. None of it has been tried on an Xbox, VIctory or Whiplash yet, nor a save from one of them on
+a PS5: every answer says `"experimental": true` and `"tested": false`, and the page shows "Experimental, not tested yet".
+Story saves only (`SARC0000` to `SARC0015`).
+
+**An edited save can't go back onto a retail Xbox Series console.** Xbox cloud storage refuses uploads from other apps
+(HTTP 403 for every token a community tool can get; the write path needs the publisher's developer account), there is
+no USB copy or save export on the console, and Dev Mode doesn't run retail games. What does work is one way: a player
+downloads their own cloud save, read-only, with a tool such as
+[xbox-cloud-save-downloader](https://github.com/ardax12/xbox-cloud-save-downloader) (MIT), which signs in on
+Microsoft's own page. Save Garage links to it and never bundles, runs or automates it, never signs in to Microsoft and
+never handles Microsoft credentials. The downloaded save then opens here and goes to a PS5 (below), to VIctory or
+Whiplash, or comes back out as Xbox files for PC builds.
+
+### What goes in
+
+`POST /api/platform/inspect?name=<file or folder name>` takes one upload as `application/octet-stream`, 1 byte to
+64 MiB (`maxUpload`): a single file, or a zip. The page makes a folder the player chooses into one zip first (stored,
+UTF-8 names), with only the files a save is made of: a slot's blobs and manifest, everything under `saves/` and
+`storage/`, PS5 save files, and an Xbox download's blobs and `wgs/` files. What it recognises (`kind`):
+
+| `kind` | What | `platform` |
+|---|---|---|
+| `jsav` | a decrypted PS5 save (`memory.dat`, `SARC0001`, with an optional extension) | `ps5` |
+| `asav` | one save container: PS5 (version 1), or the Xbox format (version 2: an Xbox "Save Game Data" blob, or a VIctory or Whiplash slot's file `0`) | `ps5` for version 1; else `xbox` for a file named Save Game Data, `victory` for a slot's `0`, or what the name says (`xbox` when it says nothing) |
+| `slayer` | a GarlicSaves `chives.dat` holding a PS5 container | `ps5` |
+| `xbox-zip` | an Xbox cloud save download: `SARCnnnn/Save Game Data` (with its `Save Game Header`), as Save Garage writes it and as the downloaders' `reconstructed/` folder has it, or their `wgs/` folder (`containers.index` version 14, `container.N`, blobs named by GUID) | `xbox` |
+| `profile` | a VIctory profile zip: F1 > EXPORT SAVE's zip of `saves/` and `storage/`, or a "backup before import" zip; `saves/` or `storage/` may have folders around them, or the zip may start at the player's, the title's or a container's folder, as VIctory's import takes them | `victory` |
+| `backup` | a title-folder backup: the game's `7952987A/` folder with `saves/` and `storage/` | `whiplash` |
+| `ps5-zip` | a PS5 save folder zipped (`sdimg_SAVEDATASARCnnnn/SARCnnnn`, `sdimg_sce_sdmemory/memory.dat`, with `chives.dat` and `param.sfo`) | `ps5` |
+| `files` | a zip of loose save files of the kinds above | from their versions |
+
+The answer is kept (the newest 12 uploads, in the data folder's `platform/uploads/`) for open and export:
+
+```jsonc
+{
+  "id": "<24 hex digits>", "fileName": "GTA VI saves export.zip", "created": 1795000000, "size": 2531840,
+  "kind": "profile", "platform": "victory",          // where it most likely comes from
+  "platforms": ["victory", "whiplash", "xbox"],       // where it could come from: the page lets the player say
+  "profile": {"player": true, "settings": false, "storage": true, "containers": 4, "wrapper": "", "skipped": 0},   // profile and backup only
+  "supported": true, "why": null,                     // why: a refusal code when no save can be opened
+  "experimental": true, "tested": false,
+  "saves": [{"id": 0, "slot": "SARC0001", "name": "SARC0001", "title": "Hidden Charges", "time": 1795000000,
+             "percent": 61.38, "autosave": false, "version": 2, "encrypted": true, "supported": true, "why": null,
+             "folder": "SARC0001~…", "path": "…"}]    // folder: in a profile; path: in a zip of files
+}
+```
+
+`inspect` needs no key values. An encrypted save (`encrypted: true`) opens only once the key file is set up
+(`/api/xbox/keys`, in "Xbox saves" above); the page offers the opt-in download and loading the file by hand.
+
+`POST /api/platform/open` with `{"id", "save": <the save's id>, "platform"?}` decodes that save, checks it, and opens it
+as a file on this computer (the state's `localEdit` is true, `slots` holds just it), then answers the state.
+`platform` is where the player says it comes from, one of the upload's `platforms`: the file alone can't tell an Xbox,
+VIctory or Whiplash save apart. Refused with `busy` while a task runs or another file is open on its own.
+
+While it is open, `state.platform` says where it came from:
+
+```jsonc
+{
+  "source": "victory", "platforms": ["victory", "whiplash", "xbox"], "kind": "profile",
+  "slot": "SARC0001", "name": "SARC0001", "title": "Hidden Charges", "fileName": "GTA VI saves export.zip",
+  "container": true,          // the game's own container is kept, so an unchanged save goes back 1 to 1
+  "base": {"kind": "profile", "profile": {…}, "saves": [{"slot", "name", "title", "percent", "supported"}]},   // or null
+  "experimental": true, "tested": false
+}
+```
+
+It is kept with the file (its `platform/` folder in the data folder's `decrypted-edits/<id>/`), so a save edited this
+way opens again from the list with its platform (`GET /api/local-library` gives each file's `platform`, or null). A
+save of a PS5 download opened on its own (`/api/open-backup-slot`) has `state.platform` too, `kind` `download`, with
+the game's container from the slot's `chives.dat`, so it can go to another platform 1 to 1.
+
+### What comes out
+
+`POST /api/platform/export` with:
+
+- `target`: `xbox`, `victory`, `whiplash` or `ps5-file`;
+- either `selectionId` (the file open on its own, as saved: unsaved edits are left out) or `file` (a save of the open PS5
+  download, edited or not, e.g. `sdimg_SAVEDATASARC0001`);
+- `slot`: the story slot it takes there (default: its own);
+- `mode`: `xbox` `blobs`; `victory` `profile` (into the player's profile zip, with every other save kept), `alone`
+  (this save only: VIctory's import then replaces all their saves) or `folder` (the slot's folder only); `whiplash`
+  `backup` (the same title-folder backup with only this slot changed) or `folder`;
+- `base`: the profile or backup to write into, `source` (the one the save came from: the default), an upload's `id`
+  (a profile or backup zip the player gave at export time), or `none`.
+
+| Target, mode | The download | How it goes in |
+|---|---|---|
+| `xbox` | `SARC0003-xbox.zip`: `SARC0003/Save Game Data` (the container, version 2) and `SARC0003/Save Game Header` | For PC builds that read the Xbox files. It can't go back onto a retail Xbox |
+| `victory` `profile` | `Save Garage - SARC0003 for VIctory.zip`: the player's `saves/` with only that slot changed, the Player profile kept, without the settings containers and `storage/` (VIctory's own export leaves them out, and its import keeps the player's) | Put it in VIctory's Saves folder, where F1 > EXPORT SAVE puts its zips, then F1 > IMPORT SAVE, and restart the game: VIctory zips the old saves first ("backup before import …"), then replaces `saves/` whole |
+| `victory` `alone` | the same zip with this one save | The same; every other save the player has on VIctory goes |
+| `victory` or `whiplash` `folder` | `Save Garage - SARC0003 folder.zip`: `7952987A/saves/…/SARC0003~<hash>/v<N>/` with a version above any the player has (1000 when the profile isn't known) | With the game closed, copy `7952987A` into the game's data folder and let it merge; the game reads the newest version |
+| `whiplash` `backup` | `Save Garage - SARC0003 for Whiplash.zip`: the same title-folder backup, settings and `storage/` too, with only that slot changed | With the game closed, rename the old `7952987A` folder (to `7952987A-before`), put this one in its place. Whiplash has no published import; a build with F1 > IMPORT SAVE takes the VIctory zip |
+| `ps5-file` | the decrypted file (`SARC0003`, or `memory.dat` for the Autosave) | Into a PS5 download's save through `/api/recover-slot` (below) |
+
+Each zip has a `README - Save Garage.txt` saying the same, and that it is experimental. Every container is written for
+its slot: an unchanged save in its own slot keeps the game's encrypted bytes (only the version, the header checksum and
+the integrity trailer differ between PS5 and Xbox, "1 to 1"); an edited one is packed under the header it came with,
+else the destination slot's header from the player's profile, else a header made for it (its title, now, and the 100%
+figure the checklist reads; the PS5's list value, which follows the mission, can't be worked out and is 0). Every zip
+written is read back like an upload: the slot must decode to exactly the save, and every other entry must be unchanged.
+
+The answer is kept (the newest 12, in `platform/exports/`):
+
+```jsonc
+{"id": "<24 hex digits>", "name": "Save Garage - SARC0003 for VIctory.zip", "size": 2502144, "target": "victory",
+ "mode": "profile", "slot": "SARC0003", "from": "SARC0003", "source": "xbox", "created": 1795000000,
+ "summary": {"how": "replaced", "version": 4, "others": ["SARC0001", "SARC0015"], "player": true, "withProfile": true,
+             "title": "Hidden Charges", "header": "container", "unchanged": false},
+ "experimental": true, "tested": false}
+```
+
+`GET /api/platform/download?id=…` answers the file (`application/zip`, or `application/octet-stream` for `ps5-file`)
+with `Content-Disposition: attachment` and the name in both forms (ASCII and RFC 5987).
+
+`GET /api/platform/status` answers what `GET /api/xbox/status` does (whether the key file is set up, where it is
+published, the imports), plus `maxUpload`, `platforms` (`ps5`, `xbox`, `victory`, `whiplash`) and `targets`.
+
+All of them answer this computer only (HTTP 403 for any other client, whatever `SAVEGARAGE_ALLOW` says), need no PS5
+and no GarlicSaves sign-in, and send nothing anywhere: the one download is the key file, and only when the player asks.
+
+### To a PS5
+
+A save from another platform reaches a PS5 the way any file on this computer does (pull request #34): with it open,
+"Prepare to send to the PS5" closes it and keeps the edited file, the player opens a download of their PS5 and chooses
+the save it replaces, and `POST /api/recover-slot` puts it in that save (GarlicSaves encrypts it for the signed-in
+account; the save keeps its own mission title on the PS5). Then the download goes back with Send back as usual, and
+"Put the originals back" undoes it. The Autosave keeps its 2,080,000-byte limit. The page shows these steps, from the
+Xbox cloud download to Send back, wherever the player is on the way.
+
+### Errors
+
+HTTP 409 `{"error": "<code>", "detail": "…"}`: `platform_no_saves` (nothing Save Garage recognises), `platform_too_big`,
+`platform_bad_zip` (a link, an encrypted entry, a name that could leave its folder, a device name, a duplicate),
+`platform_bad_manifest`, `platform_missing_blob`, `platform_slot_mismatch` and `platform_header_mismatch` (a damaged
+slot folder), `platform_not_xbox` and `platform_not_ps5` (a save of the other format among its files),
+`platform_jsav_name` (a decrypted save whose name doesn't say which save it is), `platform_json_only` (save data as text),
+`platform_not_a_profile` (a base that isn't a profile or backup), `platform_need_profile` (a VIctory profile import or a
+Whiplash backup without the player's zip), `platform_bad_slot`, `platform_no_upload`, `platform_no_such_save`,
+`platform_no_export`, `selection_changed`, `no_slot`, `busy`, `bad_request`, and the `xbox_*` codes of "Xbox saves" above
+(`xbox_keys_missing` when an encrypted save needs the key file).
 
 ## Signing in to GarlicSaves
 
@@ -871,7 +1004,8 @@ while a file is open on its own every other client is refused.
   `POST /api/open-backup-slot` with `{"backup", "name"}` opens one of them on its own.
 - `POST /api/local-open?name=SARC0001` (or `memory.dat`) with the decrypted file as `application/octet-stream`, up to
   32 MiB, opens a file on its own. `GET /api/local-library` lists the files saved that way
-  (`{"files": [{"id", "name", "modified"}]}`), and `POST /api/local-reopen` with `{"id"}` opens one again.
+  (`{"files": [{"id", "name", "modified", "platform"}]}`, `platform` being where a save opened from another platform
+  came from, or null), and `POST /api/local-reopen` with `{"id"}` opens one again, with its platform.
 
 While a file is open on its own, `localEdit` is true and `slots` holds just it. `/api/patch` (with the state's
 `selectionId`) saves the edited file on this computer, without GarlicSaves (stage `local_saved`), and `/api/restore` drops

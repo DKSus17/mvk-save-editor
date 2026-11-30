@@ -1297,3 +1297,141 @@ div.help { display: grid; gap: var(--sg-space-6); align-items: start; }   /* the
 @media (prefers-reduced-motion: reduce) {
   .dl-more > summary::before, .other-save > summary .icon { transition: none; }
 }
+
+/* ================================================================ saves from other platforms (experimental): Xbox Series,
+   VIctory and Whiplash. A platform is a quiet tag with its icon; what a chosen file holds sits under the picker as a
+   card; "where is it from" and "where you'll play it" are radio chips (a ring that fills, plus the coral outline, so the
+   choice never rests on colour alone); the ways to write a save back are radio rows; the key file and the way from an
+   Xbox to a PS5 are disclosure rows under the picker; the steps reuse the numbered portholes */
+.plat-tag {
+  display: inline-flex; align-items: center; gap: .4rem; min-height: 1.75rem; padding: 0 .7rem; border-radius: var(--sg-radius-pill);
+  border: 1px solid var(--sg-line-2); background: var(--sg-surface-2); color: var(--sg-text-1); font-size: var(--sg-text-label); font-weight: 600;
+  white-space: nowrap; unicode-bidi: isolate;
+}
+.plat-tag .icon { width: 1rem; height: 1rem; color: var(--sg-text-2); }
+.fp-found:empty { display: none; }
+.fp-found > .callout, .fp-found > .loading { margin: 0; }
+.found {
+  display: grid; gap: var(--sg-space-3); padding: var(--sg-space-4); border-radius: var(--sg-radius-md); border: 1px solid var(--sg-line-2);
+  background: var(--sg-surface-2); min-width: 0;
+}
+.found > * { margin: 0; min-width: 0; }
+.found:focus-visible, .keys-ready:focus-visible, .plat-done:focus-visible, .plat-base-file:focus-visible { outline: 2px solid var(--sg-focus); outline-offset: 3px; }
+.found-head { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .75rem; }
+.found-kind { font-weight: 600; color: var(--sg-text-1); }
+.found-file, .lf-from, .plat-base-file { color: var(--sg-text-2); font-size: var(--sg-text-small); }
+.fn { color: var(--sg-text-1); overflow-wrap: anywhere; }
+.found-saves { display: grid; gap: var(--sg-space-2); }
+.found-saves .saves { gap: var(--sg-space-2); }
+.save .pct { font-size: var(--sg-text-label); color: var(--sg-text-2); font-variant-numeric: tabular-nums; }
+.found-why { margin: 0; padding-inline-start: 1.1rem; display: grid; gap: .3rem; color: var(--sg-text-2); font-size: var(--sg-text-small); }
+.found-why b { color: var(--sg-text-1); font-weight: 600; }
+/* radio chips: where a save is from, and where it goes */
+.plat-from, .plat-dest, .plat-how { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; gap: var(--sg-space-2); }
+.plat-from > legend, .plat-dest > legend, .plat-how > legend { float: left; width: 100%; padding: 0; margin: 0 0 var(--sg-space-2); font-size: var(--sg-text-small); font-weight: 600; color: var(--sg-text-1); }
+.plat-from > legend + *, .plat-dest > legend + *, .plat-how > legend + * { clear: both; }
+.plat-picks { display: flex; flex-wrap: wrap; gap: var(--sg-space-2); }
+.plat-pick {
+  position: relative; display: inline-flex; align-items: center; gap: .55rem; min-height: var(--sg-control-h); padding-block: 0; padding-inline: .8rem 1rem;
+  border-radius: var(--sg-radius-pill); border: 1px solid var(--sg-line-control); color: var(--sg-text-2); cursor: pointer;
+  transition: border-color var(--sg-dur-fast) var(--sg-ease-out), background-color var(--sg-dur-fast) var(--sg-ease-out);
+}
+.plat-pick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.plat-pick::before {
+  content: ""; flex: none; width: 1rem; height: 1rem; border-radius: 50%; border: 2px solid var(--sg-text-3); background: transparent;
+  transition: border-color var(--sg-dur-fast) var(--sg-ease-out), background-color var(--sg-dur-fast) var(--sg-ease-out);
+}
+.plat-pick .plat-tag { min-height: 0; padding: 0; border: 0; background: none; color: inherit; font-size: var(--sg-text-small); }
+.plat-pick:has(input:checked) { border-color: var(--sg-coral); background: rgb(253 93 98 / .1); color: var(--sg-text-1); }
+.plat-pick:has(input:checked)::before { border-color: var(--sg-coral); background: radial-gradient(circle, var(--sg-coral) 0 3px, transparent 3.5px); }
+.plat-pick:has(input:focus-visible) { outline: 2px solid var(--sg-focus); outline-offset: 3px; }
+.plat-pick:has(input:disabled) { opacity: .42; cursor: not-allowed; }
+@media (hover: hover) and (pointer: fine) { .plat-pick:hover:not(:has(input:checked)) { border-color: rgb(255 255 255 / .62); color: var(--sg-text-1); } }
+/* how a save is written back: radio rows, the title with a line of help under it */
+.opt-row {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: .1rem .7rem; padding: .6rem .7rem; border-radius: var(--sg-radius-sm);
+  border: 1px solid transparent; cursor: pointer; transition: background-color var(--sg-dur-fast), border-color var(--sg-dur-fast);
+}
+.opt-row input { width: 1.1rem; height: 1.1rem; margin: .2rem 0 0; accent-color: var(--sg-coral); cursor: pointer; }
+.opt-text { display: grid; gap: .1rem; }
+.opt-text > span { font-weight: 600; color: var(--sg-text-1); }
+.opt-text small { font-size: var(--sg-text-small); color: var(--sg-text-2); }
+.opt-row:has(input:checked) { border-color: rgb(253 93 98 / .5); background: rgb(253 93 98 / .07); }
+.opt-row:has(input:disabled) { opacity: .42; cursor: not-allowed; }
+@media (hover: hover) and (pointer: fine) { .opt-row:hover:not(:has(input:checked)) { background: var(--sg-surface-2); } }
+/* the key file */
+.keys-in { display: grid; gap: var(--sg-space-3); }
+.keys-body { display: grid; gap: var(--sg-space-3); max-width: var(--sg-measure); }
+.keys-body > * { margin: 0; }
+.keys-body > p:not(.note) { color: var(--sg-text-2); font-size: var(--sg-text-small); }
+.keys-ready { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sg-space-2) var(--sg-space-3); border-radius: var(--sg-radius-sm); }
+.keys-why { font-weight: 600; }
+/* under the picker: the way from an Xbox to a PS5, and the key file */
+.plat-guides { display: grid; gap: var(--sg-space-1); border-top: 1px solid var(--sg-line-1); padding-top: var(--sg-space-3); }
+.plat-more > summary {
+  display: flex; align-items: center; gap: .6rem; min-height: var(--sg-control-h); padding-block: .3rem; cursor: pointer; list-style: none;
+  border-radius: var(--sg-radius-sm); font-weight: 600; color: var(--sg-text-2);
+}
+.pm-text { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .75rem; }
+.plat-more > summary::-webkit-details-marker { display: none; }
+.plat-more > summary::before {
+  content: ""; flex: none; width: .5rem; height: .5rem; margin-inline: .15rem .2rem; border-inline-end: 2px solid var(--sg-text-accent); border-bottom: 2px solid var(--sg-text-accent);
+  transform: rotate(-45deg); transition: transform var(--sg-dur-base) var(--sg-ease-out);
+}
+[dir="rtl"] .plat-more > summary::before { transform: rotate(45deg); }
+.plat-more[open] > summary::before { transform: rotate(45deg); }
+.plat-more > summary .pill { min-height: 1.75rem; }
+@media (hover: hover) and (pointer: fine) { .plat-more > summary:hover { color: var(--sg-text-1); } }
+.plat-more-body { display: grid; gap: var(--sg-space-4); padding: var(--sg-space-2) 0 var(--sg-space-4); padding-inline-start: 1.35rem; }
+.plat-more-body > * { margin: 0; }
+/* the way from another platform to a PS5: done steps carry a check, the one to do now is lit */
+.journey li.done::before { content: "✓" / ""; color: var(--sg-sign-green-text); border-color: rgb(53 194 109 / .55); }
+.journey li.now::before { border-color: var(--sg-coral); box-shadow: 0 0 0 1px rgb(253 93 98 / .3), 0 0 14px -3px rgb(250 40 137 / .7); color: var(--sg-text-1); }
+.journey li.done strong { color: var(--sg-text-2); }
+.journey li.done .path, .journey.compact .path { display: none; }   /* a step done keeps its title only, so the one to do now stands out */
+.journey.compact { gap: var(--sg-space-2); }
+.journey .path + .path { margin-top: .3rem; }
+.journey a .icon { width: 1rem; height: 1rem; margin-inline-start: .25rem; }
+.plat-journey { margin: calc(-1 * var(--sg-space-2)) 0 var(--sg-space-5); }
+/* the Edit step for a save file: where it is from, then where it goes */
+.lf-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
+.lf-head > h2 { margin-inline-end: auto; }
+.plat-out { display: grid; gap: var(--sg-space-4); min-width: 0; }
+.plat-out > * { margin: 0; min-width: 0; }
+.plat-out .callout > div + div { margin-top: .35rem; }
+.plat-risk { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; color: var(--sg-text-2); font-size: var(--sg-text-small); }
+.plat-base { display: grid; gap: var(--sg-space-3); }
+.plat-base > * { margin: 0; }
+.plat-base-file { border-radius: var(--sg-radius-sm); }
+.plat-slot { display: grid; gap: .3rem; max-width: 26rem; font-size: var(--sg-text-small); font-weight: 600; color: var(--sg-text-1); }
+.plat-slot select {
+  appearance: none; -webkit-appearance: none; width: 100%; min-height: var(--sg-control-h); padding: 0 2.4rem 0 .9rem; border-radius: var(--sg-radius-md);
+  border: 1px solid var(--sg-input-border); background-color: var(--sg-input-bg); color: var(--sg-text-1); font: 600 var(--sg-text-body)/1.2 var(--sg-font-text);
+  text-overflow: ellipsis; cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, var(--sg-text-2) 50%), linear-gradient(135deg, var(--sg-text-2) 50%, transparent 50%);
+  background-position: calc(100% - 18px) 52%, calc(100% - 12px) 52%; background-size: 6px 6px; background-repeat: no-repeat;
+  transition: border-color var(--sg-dur-fast) var(--sg-ease-out), box-shadow var(--sg-dur-base) var(--sg-ease-out);
+}
+.plat-slot select option { background: var(--sg-surface-2); color: var(--sg-text-1); }
+@media (hover: hover) and (pointer: fine) { .plat-slot select:hover:not(:disabled) { border-color: var(--sg-input-border-hover); } }
+.plat-slot select:focus-visible { outline: none; border-color: var(--sg-input-border-focus); box-shadow: 0 0 0 3px rgb(255 104 155 / .3); }
+.plat-slot select:disabled { opacity: .42; cursor: not-allowed; }
+[dir="rtl"] .plat-slot select { padding: 0 .9rem 0 2.4rem; background-position: 12px 52%, 18px 52%; }
+.plat-steps { gap: var(--sg-space-3); }
+.plat-done .link { font-size: inherit; }
+/* a save of the PS5 download for another platform: under "Open another save", the same panel as a file's */
+.other-save + .other-save { margin-top: calc(-1 * var(--sg-space-5)); }
+.other-save > .plat-panel { margin: var(--sg-space-2) 0 0; }
+@media (max-width: 600px) {
+  .found { padding: var(--sg-space-3); }
+  .plat-more-body { padding-inline-start: 0; }
+  .plat-picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .plat-pick { padding-inline: .7rem .8rem; gap: .5rem; min-width: 0; }
+  .plat-pick .plat-tag .icon { display: none; }    /* the ring and the name are enough on a phone */
+  .plat-pick .plat-tag { white-space: normal; overflow-wrap: anywhere; }
+  .lf-head > h2 { flex-basis: 100%; }
+  .plat-slot { max-width: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .plat-pick, .plat-pick::before, .opt-row, .plat-more > summary::before { transition: none; }
+}

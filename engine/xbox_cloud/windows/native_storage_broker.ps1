@@ -1,6 +1,6 @@
 # Own-user protected IPC. Native credentials stay inside the Xbox package process.
 # Signs and sends only: GETs of this account's Title Hub history, and requests under GTA VI's Connected Storage for this
-# account. Exits when Save Garage closes the pipe, or after a minute if nothing connects.
+# account. Exits when MVK Save Editor closes the pipe, or after a minute if nothing connects.
 param([Parameter(Mandatory=$true)][ValidatePattern('^[^"\r\n]+$')][string]$Metadata,
       [Parameter(Mandatory=$true)][ValidatePattern('^XboxSaveTransfer-[0-9a-f]{32}$')][string]$PipeName,
       [Parameter(Mandatory=$true)][ValidatePattern('^[^"\r\n]+$')][string]$ReadyFile)
@@ -113,9 +113,9 @@ try {
     $state.gamertag = [string]$user.Gamertag
     $state.server_profile_verified = $true
     Save-State
-    # Never wait forever: if Save Garage stopped before connecting, stop too.
+    # Never wait forever: if MVK Save Editor stopped before connecting, stop too.
     $connecting = $pipe.WaitForConnectionAsync()
-    if (-not $connecting.Wait(60000)) { throw 'Save Garage did not connect to the broker' }
+    if (-not $connecting.Wait(60000)) { throw 'MVK Save Editor did not connect to the broker' }
     $reader = [IO.StreamReader]::new($pipe, [Text.UTF8Encoding]::new($false), $false, 65536, $true)
     $writer = [IO.StreamWriter]::new($pipe, [Text.UTF8Encoding]::new($false), 65536, $true)
     $writer.AutoFlush = $true
@@ -151,7 +151,7 @@ try {
     $state.errorType = $deep.GetType().FullName
     $state.hresult = ('0x{0:X8}' -f ($deep.HResult -band 0xffffffffL))
     $state.errorLine = $_.InvocationInfo.ScriptLineNumber
-    # Only this script's own reasons are copied (they name no account), so Save Garage can say what to do.
+    # Only this script's own reasons are copied (they name no account), so MVK Save Editor can say what to do.
     $knownReasons = @('No Xbox app account is signed in', 'Native server profile verification failed', 'Selected Xbox app account mismatch',
                       'Native profile identity mismatch', 'Native authentication timed out')
     if ($knownReasons -contains [string]$deep.Message) { $state.reason = [string]$deep.Message }
@@ -160,5 +160,5 @@ try {
     if ($null -ne $client) { $client.Dispose() }
     if ($null -ne $manager) { try { $manager.Dispose() } catch {} }
     $state.complete = $true
-    try { Save-State } catch {}   # Save Garage may already have removed the session folder
+    try { Save-State } catch {}   # MVK Save Editor may already have removed the session folder
 }

@@ -13,7 +13,7 @@ USAGE = """usage: savegarage [--open] [--no-browser] [--port N] [--host ADDRESS]
 
   --open            open the editor in your browser (packaged builds always do)
   --no-browser      never open a browser
-  --port N          web UI port (default 7283)
+  --port N          web UI port (default 7685)
   --host ADDRESS    address to serve the UI on (default 127.0.0.1, this computer only).
                     Use your computer's LAN address to open the editor from another device.
   --allow NETWORKS  comma-separated networks allowed to use the UI, e.g. 192.168.1.0/24.

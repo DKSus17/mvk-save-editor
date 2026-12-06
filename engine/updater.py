@@ -127,10 +127,10 @@ def data_dir(root, desktop, platform=None):
     if not desktop:
         return Path(root) / 'data'
     if platform == 'macos':
-        return Path.home() / 'Library' / 'Application Support' / 'SaveGarage'
+        return Path.home() / 'Library' / 'Application Support' / 'MVKSaveEditor'
     if platform == 'windows':
-        return Path(os.environ.get('LOCALAPPDATA', str(Path.home()))) / 'SaveGarage'
-    return Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local' / 'share') / 'SaveGarage'
+        return Path(os.environ.get('LOCALAPPDATA', str(Path.home()))) / 'MVKSaveEditor'
+    return Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local' / 'share') / 'MVKSaveEditor'
 
 
 def in_git(path):

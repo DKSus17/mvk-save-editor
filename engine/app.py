@@ -7,7 +7,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs, quote, unquote
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import money, garlic, savedit, updater, slotreuse, savetimes
+import money, garlic, savedit, updater, slotreuse, savetimes, mvkupdate
 import winfirewall
 import models3d
 
@@ -4873,6 +4873,8 @@ class H(BaseHTTPRequestHandler):
             return self._send(200, {'pending': pending_decrypt_public()})
         if path == '/api/firewall':                    # Windows only: the inbound rules pairing needs, the network profile, third-party firewalls (read only)
             return self._send(200, winfirewall.status(PY))
+        if path == '/api/mvk-update':                  # MVK Save Editor's own update check (engine/mvkupdate.py)
+            return self._send(200, mvkupdate.check(VERSION, parse_qs(url.query).get('force') == ['1']))
         if path == '/api/update/notes':                # the latest release's notes, as plain text, for the update prompt
             return self._send(200, UPDATER.notes())
         if path == '/api/state':
@@ -5227,6 +5229,8 @@ class H(BaseHTTPRequestHandler):
             if path == '/api/local-delete':
                 delete_local_item(body.get('kind'), body.get('id'))
                 return self._send(200, {'ok': True, 'state': public_state()})
+            if path == '/api/mvk-update/install':       # download the latest installer and run it (the app closes itself)
+                return self._send(200, mvkupdate.install(VERSION, lambda: (time.sleep(1.5), kill_proc(), cleanup_session_pairings(), os._exit(0))))
             if path == '/api/firewall/allow':          # Windows only, on the player's click: add the two rules elevated (UAC prompt)
                 if not winfirewall.supported():
                     raise Fail('not_supported')

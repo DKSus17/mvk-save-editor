@@ -75,7 +75,7 @@ Name: "{autodesktop}\MVK Save Editor"; Filename: "{app}\MVKSaveEditor.exe"; Task
 
 [Run]
 Filename: "{tmp}\MicrosoftEdgeWebview2Setup.exe"; Parameters: "/silent /install"; StatusMsg: "{cm:WebView2}"; Flags: waituntilterminated; Check: NeedsWebView2
-Filename: "{app}\MVKSaveEditor.exe"; Description: "{cm:LaunchProgram,MVK Save Editor}"; Flags: nowait postinstall skipifsilent runasoriginaluser
+Filename: "{app}\MVKSaveEditor.exe"; Description: "{cm:LaunchProgram,MVK Save Editor}"; Flags: nowait postinstall runasoriginaluser
 
 [Code]
 const

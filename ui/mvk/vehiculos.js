@@ -180,7 +180,8 @@ const especiales = {
       <div class="dest-r">${exp()}<span class="note">${L('Las variantes destacadas requieren Experimental.', 'Standout variants need Experimental.')}</span><label class="switch"><input type="checkbox" data-in="exp" ${expOn ? 'checked' : ''}><span></span></label></div></div>`;
     if (!spots.some(s => s.id === u.spot)) u.spot = spots[0]?.id;
     const inCls = x => !u.cls || cat().get(x.model)?.class === u.cls;
-    const catRow = tab => catPills((tab === 'stand' ? g.standouts.filter(s => s.image) : g.editionCars).map(x => cat().get(x.model) || {}), u.cls, 'spcls');
+    const spModels = tab => (tab === 'stand' ? g.standouts.filter(s => s.image) : g.editionCars).map(x => cat().get(x.model) || {});
+    const catRow = tab => `<div class="cat-bar">${catBtn(spModels(tab), u.cls, 'spcls')}</div>`;
     if (u.tab === 'stand') {
       return head + catRow('stand') + `<div class="stand-row">${g.standouts.filter(s => s.image && inCls(s)).slice(0, 60).map(s => { const on = adds.some(a => a.standout === s.preset && a.model === s.model);
         return `<button class="card photo stand ${on ? 'on' : ''}" style="background-image:url('art/standouts/${esc(s.image)}')" data-a="stand" data-model="${s.model}" data-preset="${s.preset}"><b>${esc(s.name)}</b>${on ? pill(L('SE AÑADIRÁ', 'TO ADD')) : ''}</button>`; }).join('')}</div>` + target;
@@ -215,7 +216,7 @@ const especiales = {
   bar() { return {extra: [{t: L('Añadir vehículo', 'Add vehicle'), a: 'sp-add'}]}; },
   act: {
     sptab: b => { S.ui.sp.tab = b.dataset.sptab; S.ui.sp.cls = ''; bump(); },
-    spcls: b => { S.ui.sp.cls = b.dataset.spcls; bump(); },
+    spcls: b => { const g = G(), u = S.ui.sp; catOpen(b, (u.tab === 'stand' ? g.standouts.filter(s => s.image) : g.editionCars).map(x => cat().get(x.model) || {}), u.cls, k => { u.cls = k; bump(); }); },
     stand: b => { const u = S.ui.sp; u.pick = {standout: b.dataset.preset, model: b.dataset.model}; addSpecial(); },
     ed: b => { const gd = garageDraft(), m = b.dataset.model; const on = (gd.add || []).some(a => a.edition && a.model === m);
       gd.add = on ? gd.add.filter(a => !(a.edition && a.model === m)) : [...(gd.add || []), {model: m, edition: true}]; tidy(); bump(); },
@@ -255,10 +256,11 @@ const ICONS = {
 const ICON_OF = {Bikes: 'bike', Watercraft: 'boat', Aircraft: 'air', Trucks: 'truck', Industrial: 'truck', 'Transport Vehicles': 'truck', Trailers: 'trailer', Trains: 'train', Military: 'tank', Utility: 'truck'};
 const iconArt = cls => { const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 64" fill="none" stroke="#BD9AFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICONS[ICON_OF[cls] || 'car']}</svg>`; return 'data:image/svg+xml,' + encodeURIComponent(svg); };
 const catArt = m => { const h = m.model.replace(/^0x/, '').toLowerCase().padStart(8, '0'); const f = CI && (CI[h] || CI[m.model]); return f ? 'art/catalog/' + f : carArt(m.model); };
-const catPills = (models, cur, attr) => {
-  const n = {}; for (const m of models) if (m.class) n[m.class] = (n[m.class] || 0) + 1;
-  return pills([['', `${L('Todas', 'All')} ${models.length}`], ...Object.keys(n).sort().map(c => [c, `${c} ${n[c]}`])], cur || '', attr);
-};
+const catCounts = models => { const n = {}; for (const m of models) if (m.class) n[m.class] = (n[m.class] || 0) + 1; return n; };
+// the category dropdown: a button that opens a menu of the classes with their counts
+const catBtn = (models, cur, act) => `<button class="btn cat-btn" data-a="${act}" aria-haspopup="menu">${L('Categoría', 'Category')}: <b>${esc(cur || L('Todas', 'All'))}</b> ▾</button>`;
+const catOpen = (b, models, cur, apply) => { const n = catCounts(models);
+  menu(b, [{t: `${L('Todas', 'All')} · ${models.length}`, k: '', sel: !cur}, ...Object.keys(n).sort().map(c => ({t: `${c} · ${n[c]}`, k: c, sel: c === cur}))], k => apply(k), {head: L('CATEGORÍA', 'CATEGORY')}); };
 
 // ---- Vehículos: the whole catalogue (every model the game has), with pictures where we have them
 const catalogo = {
@@ -276,12 +278,12 @@ const catalogo = {
     return `<h1 class="big">${L('Vehículos', 'Vehicles')}</h1>
       <div class="card dest"><div><div class="eyebrow">${L('PLAZA DE DESTINO', 'TARGET SPOT')}</div><select class="in" data-in="cspot">${spots.map(s => `<option value="${esc(s.id)}" ${s.id === u.spot ? 'selected' : ''}>${esc(s.label)} · ${L('Plaza libre', 'Free spot')} ${s.index + 1}</option>`).join('') || `<option value="">${L('Sin plazas libres', 'No free spots')}</option>`}</select></div>
         <div class="dest-r"><input class="in" data-in="cq" placeholder="${L('Buscar vehículo', 'Search vehicle')}" value="${esc(u.q || '')}" autocomplete="off">
-        </div></div>${catPills(all, u.cls, 'ccls')}
+        ${catBtn(all, u.cls, 'ccls')}</div></div>
       <p class="note">${list.length} / ${all.length} ${L('vehículos. Pulsa uno para añadirlo (o quitarlo de la lista de añadidos).', 'vehicles. Click one to add it (or take it off the to-add list).')}</p>
       <div class="cat-grid">${list.map(card).join('')}</div>`;
   },
   act: {
-    ccls: b => { S.ui.cat.cls = b.dataset.ccls; bump(); },
+    ccls: b => catOpen(b, G().catalogue.filter(m => m.label), S.ui.cat.cls, k => { S.ui.cat.cls = k; bump(); }),
     'cat-add': b => {
       const g = G(), u = S.ui.cat, gd = garageDraft(), model = b.dataset.model, m = cat().get(model);
       const same = a => a.model === model && !a.standout && !a.police;

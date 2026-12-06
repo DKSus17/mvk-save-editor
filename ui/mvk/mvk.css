@@ -418,3 +418,15 @@ button.card:hover:not(.on) { border-color: var(--tx-3); }
 
 .cat-card.noimg { background-size: 90px auto; background-position: 50% 38%; background-repeat: no-repeat; background-color: #1d1b28; }
 .pills { flex-wrap: wrap; row-gap: 8px; }
+
+.legal-r { display: flex; align-items: center; gap: 14px; }
+.upd-btn { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line); background: #1b1924; color: var(--tx-2, var(--tx)); cursor: pointer; }
+.upd-btn:hover:not(:disabled) { border-color: var(--pink); color: var(--tx); }
+.upd-btn.new { background: var(--pink); color: #15141E; border-color: var(--pink); font-weight: 600; }
+.upd-btn:disabled { opacity: .6; cursor: default; }
+
+.cat-btn b { color: var(--pink); font-weight: 600; }
+.cat-bar { padding: 6px 0 2px; }
+.dest-r .cat-btn { white-space: nowrap; }
+
+.menu { max-height: min(60vh, 520px); overflow-y: auto; }

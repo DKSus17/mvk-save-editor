@@ -175,9 +175,21 @@ const updRun = async (force, quiet) => {
   UPD.busy = true; if (!quiet) bump();
   try { const was = UPD.d?.newer; UPD.d = await api('/api/mvk-update' + (force ? '?force=1' : '')); if (UPD.d.newer && !was && quiet) toast(L(`Hay una versión nueva: ${UPD.d.latest}. Ve a Sistema › Configuración para actualizar.`, `A new version is out: ${UPD.d.latest}. Go to System › Settings to update.`)); }
   catch { UPD.d = {error: 'network', current: UPD.d?.current}; }
-  UPD.busy = false; bump();
+  UPD.busy = false; updFoot(); bump();
 };
-const updPoll = () => { clearTimeout(UPD.t); UPD.t = setTimeout(async () => { try { UPD.d = await api('/api/mvk-update'); } catch { UPD.d = {...UPD.d, phase: 'launching'}; } bump(); if (UPD.d?.phase === 'downloading' || UPD.d?.phase === 'launching') updPoll(); }, 700); };
+const updPoll = () => { clearTimeout(UPD.t); UPD.t = setTimeout(async () => { try { UPD.d = await api('/api/mvk-update'); } catch { UPD.d = {...UPD.d, phase: 'launching'}; } bump(); updFoot(); if (UPD.d?.phase === 'downloading' || UPD.d?.phase === 'launching') updPoll(); }, 700); };
+const updInstall = async () => { try { UPD.d = await api('/api/mvk-update/install', {}); } catch { UPD.d = {...UPD.d, error: 'download'}; } updFoot(); bump(); updPoll(); };
+// the button next to “Versión modificada no oficial” in the footer
+function updFoot() {
+  const b = document.getElementById('upd'), d = UPD.d; if (!b) return;
+  const dl = d?.phase === 'downloading' || d?.phase === 'launching';
+  b.className = 'upd-btn' + (d?.newer ? ' new' : '');
+  b.disabled = !!(UPD.busy || dl);
+  b.textContent = dl ? L('Actualizando…', 'Updating…') : d?.newer ? L(`Actualizar a ${d.latest}`, `Update to ${d.latest}`) : L(`${d?.current ? 'v' + d.current + ' · ' : ''}Buscar actualizaciones`, `${d?.current ? 'v' + d.current + ' · ' : ''}Check for updates`);
+}
+document.getElementById('upd')?.addEventListener('click', () => { if (UPD.d?.newer && UPD.d.installable) updInstall(); else if (UPD.d?.newer) window.open(UPD.d.page, '_blank'); else updRun(true).then(() => { if (UPD.d && !UPD.d.newer && !UPD.d.error) toast(L('Estás al día.', 'You are up to date.')); }); });
+document.addEventListener('click', e => { if (e.target.closest?.('[data-lang]')) setTimeout(updFoot, 0); });
+updFoot();
 setTimeout(() => updRun(false, true), 4000);
 function updBox() {
   const d = UPD.d;
@@ -215,7 +227,7 @@ const config = {
   bar() { return {status: hasSave(S.st) ? null : L('Sin partida cargada', 'No save loaded'), btns: [{t: L('Ver transferencias', 'View transfers'), a: 'go:xfer'}]}; },
   act: {'go-signin': () => { S.step = 'signin'; window.dispatchEvent(new CustomEvent('mvk-go', {detail: 'xfer'})); },
     'upd-check': () => updRun(true),
-    'upd-install': async () => { try { UPD.d = await api('/api/mvk-update/install', {}); } catch { UPD.d = {...UPD.d, error: 'download'}; } bump(); updPoll(); }}
+    'upd-install': updInstall}
 };
 
 // ---- Copias de seguridad

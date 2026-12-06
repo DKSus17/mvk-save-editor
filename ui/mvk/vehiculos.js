@@ -179,7 +179,7 @@ const especiales = {
     const target = `<div class="card dest"><div><div class="eyebrow">${L('PLAZA DE DESTINO', 'TARGET SPOT')}</div><select class="in" data-in="spot">${spots.map(s => `<option value="${esc(s.id)}" ${s.id === u.spot ? 'selected' : ''}>${esc(s.label)} · ${L('Plaza libre', 'Free spot')} ${s.index + 1}</option>`).join('') || `<option value="">${L('Sin plazas libres', 'No free spots')}</option>`}</select></div>
       <div class="dest-r">${exp()}<span class="note">${L('Las variantes destacadas requieren Experimental.', 'Standout variants need Experimental.')}</span><label class="switch"><input type="checkbox" data-in="exp" ${expOn ? 'checked' : ''}><span></span></label></div></div>`;
     if (!spots.some(s => s.id === u.spot)) u.spot = spots[0]?.id;
-    const inCls = x => !u.cls || cat().get(x.model)?.class === u.cls;
+    const inCls = x => inCat(cat().get(x.model) || {}, u.cls);
     const spModels = tab => (tab === 'stand' ? g.standouts.filter(s => s.image) : g.editionCars).map(x => cat().get(x.model) || {});
     const catRow = tab => `<div class="cat-bar">${catBtn(spModels(tab), u.cls, 'spcls')}</div>`;
     if (u.tab === 'stand') {
@@ -256,11 +256,18 @@ const ICONS = {
 const ICON_OF = {Bikes: 'bike', Watercraft: 'boat', Aircraft: 'air', Trucks: 'truck', Industrial: 'truck', 'Transport Vehicles': 'truck', Trailers: 'trailer', Trains: 'train', Military: 'tank', Utility: 'truck'};
 const iconArt = cls => { const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 64" fill="none" stroke="#BD9AFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICONS[ICON_OF[cls] || 'car']}</svg>`; return 'data:image/svg+xml,' + encodeURIComponent(svg); };
 const catArt = m => { const h = m.model.replace(/^0x/, '').toLowerCase().padStart(8, '0'); const f = CI && (CI[h] || CI[m.model]); return f ? 'art/catalog/' + f : carArt(m.model); };
-const catCounts = models => { const n = {}; for (const m of models) if (m.class) n[m.class] = (n[m.class] || 0) + 1; return n; };
-// the category dropdown: a button that opens a menu of the classes with their counts
-const catBtn = (models, cur, act) => `<button class="btn cat-btn" data-a="${act}" aria-haspopup="menu">${L('Categoría', 'Category')}: <b>${esc(cur || L('Todas', 'All'))}</b> ▾</button>`;
+// cars first, then bikes, boats and aircraft, work vehicles, and the experimental ones (no record) at the end
+const ORDER = ['Sedans', 'Coupes', 'Sports', 'Supercars', 'Muscle Cars', 'SUVs', 'Pickups', 'Vans', 'Off-Road Vehicles', 'Trucks', 'Emergency', 'Bikes', 'Watercraft', 'Aircraft', 'Military', 'Utility', 'Industrial', 'Transport Vehicles', 'Other land vehicles', 'Trailers', 'Trains', 'Unclassified'];
+const EXP = '__exp';
+const ordIx = c => { const i = ORDER.indexOf(c); return i < 0 ? ORDER.length : i; };
+const catName = c => c === EXP ? L('Experimentales', 'Experimental') : c || L('Todas', 'All');
+const catCounts = models => { const n = {}; for (const m of models) { if (m.class) n[m.class] = (n[m.class] || 0) + 1; if (m.noRecord) n[EXP] = (n[EXP] || 0) + 1; } return n; };
+const inCat = (m, c) => !c || (c === EXP ? !!m.noRecord : m.class === c);
+// the category dropdown: a button that opens a menu of the classes with their counts, experimental last
+const catBtn = (models, cur, act) => `<button class="btn cat-btn" data-a="${act}" aria-haspopup="menu">${L('Categoría', 'Category')}: <b>${esc(catName(cur))}</b> ▾</button>`;
 const catOpen = (b, models, cur, apply) => { const n = catCounts(models);
-  menu(b, [{t: `${L('Todas', 'All')} · ${models.length}`, k: '', sel: !cur}, ...Object.keys(n).sort().map(c => ({t: `${c} · ${n[c]}`, k: c, sel: c === cur}))], k => apply(k), {head: L('CATEGORÍA', 'CATEGORY')}); };
+  const keys = Object.keys(n).filter(k => k !== EXP).sort((x, y) => ordIx(x) - ordIx(y) || x.localeCompare(y)); if (n[EXP]) keys.push(EXP);
+  menu(b, [{t: `${L('Todas', 'All')} · ${models.length}`, k: '', sel: !cur}, ...keys.map(c => ({t: `${catName(c)} · ${n[c]}`, k: c, sel: c === cur}))], k => apply(k), {head: L('CATEGORÍA', 'CATEGORY')}); };
 
 // ---- Vehículos: the whole catalogue (every model the game has), with pictures where we have them
 const catalogo = {
@@ -272,7 +279,8 @@ const catalogo = {
     if (!spots.some(s => s.id === u.spot)) u.spot = spots[0]?.id;
     const all = g.catalogue.filter(m => m.label);
     const q = (u.q || '').toLowerCase();
-    const list = all.filter(m => (!u.cls || m.class === u.cls) && (!q || (m.label + ' ' + m.name + ' ' + m.class).toLowerCase().includes(q))).sort((a, b) => a.label.localeCompare(b.label));
+    const list = all.filter(m => inCat(m, u.cls) && (!q || (m.label + ' ' + m.name + ' ' + m.class).toLowerCase().includes(q)))
+      .sort((a, b) => (+!!a.noRecord - +!!b.noRecord) || ordIx(a.class) - ordIx(b.class) || a.label.localeCompare(b.label));
     const card = m => { const on = adds.some(a => a.model === m.model && !a.standout && !a.police), img = catArt(m) || (CI ? iconArt(m.class) : '');
       return `<button class="card photo cat-card ${on ? 'on' : ''} ${img.startsWith('data:') ? 'noimg' : ''}" style="${img ? `background-image:url('${img}')` : ''}" data-a="cat-add" data-model="${m.model}"><span class="cat-cls">${esc(m.class || '')}</span><b>${esc(m.label)}</b>${on ? pill(L('SE AÑADIRÁ', 'TO ADD')) : m.owned ? pill(L('EN TU GARAJE', 'IN YOUR GARAGE')) : m.noRecord ? pill(L('EXPERIMENTAL', 'EXPERIMENTAL'), 'warn') : ''}</button>`; };
     return `<h1 class="big">${L('Vehículos', 'Vehicles')}</h1>

@@ -70,11 +70,12 @@ for mh, v in garage.MODELS.items():
     for p in pages:
         if f: break
         htmls[p] = page(p); f = pick(imgs(htmls[p]), VI)
-    if not f:
-        t = 'old'
+    if f and 'FrontQuarter' not in f[0]:
+        # the gallery picture is a screenshot: look for a clean render (FrontQuarter) on the vehicle's own pages
         for p in pages:
-            f = pick(imgs(htmls.get(p) or page(p)), OLD)
-            if f: break
+            htmls.setdefault(p, page(p)); r = next((x for x in imgs(htmls[p]) if 'GTAVI' in x[0] and 'FrontQuarter' in x[0] and not BAD.search(x[0])), None)
+            if r: f = r; break
+    if f: t = 'render' if 'FrontQuarter' in f[0] else 'shot'
     if not f: miss.append(v['label']); continue
     try: save(f[1], hx); idx[hx] = hx + '.webp'; tier[hx] = t
     except Exception as e: miss.append(v['label'] + ' ' + str(e)[:40])

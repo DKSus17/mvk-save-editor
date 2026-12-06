@@ -1,0 +1,28 @@
+MVK Save Editor - third-party components
+=========================================
+
+MVK Save Editor is a modified version of Save Garage (Copyright (C) 2026 NotHGM), distributed under the
+GNU General Public License v3 with the additional terms in NOTICE. The complete source code of this version
+is in the "source" folder of the installation (MVKSaveEditor-source.zip).
+
+Bundled components and their licenses (full texts in this folder):
+
+- Python 3.13 runtime ............ PSF License Agreement (https://docs.python.org/3/license.html)
+- pywebview ...................... BSD 3-Clause (pywebview-LICENSE.txt)
+- Microsoft WebView2 SDK (Microsoft.Web.WebView2.Core/WinForms.dll, WebView2Loader.dll, shipped with pywebview)
+                                   BSD-style license, Copyright (C) Microsoft Corporation
+                                   (https://www.nuget.org/packages/Microsoft.Web.WebView2/License)
+- pythonnet ...................... MIT (pythonnet-LICENSE.txt)
+- clr_loader ..................... MIT (clr_loader-LICENSE.txt)
+- bottle ......................... MIT (bottle-LICENSE.txt)
+- proxy_tools .................... MIT, by Jonathan Tushman (http://github.com/jtushman/proxy_tools)
+- typing_extensions .............. PSF License (typing_extensions-LICENSE.txt)
+- cryptography ................... Apache 2.0 or BSD 3-Clause (cryptography-LICENSE*.txt)
+- cffi ........................... MIT (cffi-LICENSE.txt)
+- pycparser ...................... BSD 3-Clause (pycparser-LICENSE.txt)
+- psutil ......................... BSD 3-Clause (psutil-LICENSE.txt)
+- three.js ....................... MIT (three.js-LICENSE.txt)
+- meshoptimizer .................. MIT (meshoptimizer-LICENSE.md)
+
+The installer may run Microsoft's Edge WebView2 Runtime bootstrapper (MicrosoftEdgeWebview2Setup.exe) when the
+runtime is not already installed; the runtime is Microsoft software under Microsoft's own license terms.

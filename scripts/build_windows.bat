@@ -16,4 +16,5 @@ set PY=%ROOT%\.venv\Scripts\python
   --hidden-import tempfile --hidden-import argparse --hidden-import contextlib --hidden-import stat --hidden-import zipfile ^
   --hidden-import runpy --hidden-import urllib.parse ^
   --hidden-import xbox_cloud.controller --hidden-import xbox_cloud.native_bridge --hidden-import xbox_cloud.storage --hidden-import xbox_cloud.transport ^
-  --collect-all cryptography --collect-all psutil
+  --hidden-import desktop_window --hidden-import clr ^
+  --collect-all cryptography --collect-all psutil --collect-all webview --collect-all pythonnet --collect-all clr_loader

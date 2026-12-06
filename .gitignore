@@ -17,3 +17,6 @@ screenshots/
 relay.token
 # local checkouts or downloads of the external hash database
 gta6-hash-database*/
+# installer build inputs made or downloaded by scripts\build_installer.bat
+installer/*.bmp
+installer/*.exe

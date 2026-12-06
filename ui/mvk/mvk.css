@@ -404,3 +404,12 @@ button.card:hover:not(.on) { border-color: var(--tx-3); }
 .fl-scroll table{width:100%;border-collapse:collapse;font-size:13px}
 .fl-scroll th,.fl-scroll td{text-align:left;padding:6px 10px;border-bottom:1px solid rgba(255,255,255,.08)}
 .fl-scroll small{opacity:.6;margin-left:6px}
+
+/* Vehículos: catalogue grid */
+.cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; padding-top: 10px; }
+.cat-card { height: 130px; padding: 12px 14px; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 6px; text-align: left; color: var(--tx); border-radius: 14px; position: relative; }
+.cat-card::before { background: linear-gradient(0deg, rgb(21 20 30 / .92), transparent 75%); }
+.cat-card.noimg { background: linear-gradient(135deg, #24212f, #17151f); }
+.cat-card.on { outline: 2px solid var(--pink); }
+.cat-card b { font-size: 15px; }
+.cat-cls { position: absolute; top: 10px; left: 14px; font: 11px var(--mono); color: var(--tx-3); letter-spacing: .06em; text-transform: uppercase; }

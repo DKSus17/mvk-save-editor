@@ -21,7 +21,7 @@ const IC = {
 const AREAS = [
   ['partida', ['Partida', 'Game'], [['inicio', 'Inicio', 'Home'], ['resumen', 'Resumen', 'Summary']]],
   ['personaje', ['Personaje', 'Character'], [['dinero', 'Dinero', 'Money'], ['personajes', 'Personajes', 'Characters'], ['vestuario', 'Vestuario', 'Wardrobe']]],
-  ['vehiculos', ['Vehículos', 'Vehicles'], [['garaje', 'Garaje', 'Garage'], ['taller', 'Taller 3D', '3D shop'], ['especiales', 'Vehículos especiales', 'Special vehicles']]],
+  ['vehiculos', ['Vehículos', 'Vehicles'], [['garaje', 'Garaje', 'Garage'], ['taller', 'Taller 3D', '3D shop'], ['catalogo', 'Vehículos', 'Vehicles'], ['especiales', 'Vehículos especiales', 'Special vehicles']]],
   ['equipo', ['Equipo', 'Gear'], [['armas', 'Armas y accesorios', 'Weapons and attachments'], ['municion', 'Munición', 'Ammo'], ['inventario', 'Inventario', 'Inventory']]],
   ['mundo', ['Mundo', 'World'], [['coleccionables', 'Coleccionables', 'Collectibles'], ['progreso', 'Progreso y misiones', 'Progress and missions'], ['mundo', 'Mundo y teletransporte', 'World and teleport'], ['estadisticas', 'Estadísticas', 'Stats']]],
   ['sistema', ['Sistema', 'System'], [['datos', 'Datos del guardado', 'Save data'], ['xfer', 'Transferencias PS5', 'PS5 transfers'], ['config', 'Configuración', 'Settings'], ['copias', 'Copias de seguridad', 'Backups'], ['creditos', 'Créditos', 'Credits']]]

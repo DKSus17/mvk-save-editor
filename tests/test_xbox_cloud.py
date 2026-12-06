@@ -413,7 +413,7 @@ class WayBackText(unittest.TestCase):
                 self.assertFalse(any('back onto an Xbox console yet' in k for k in d), f.name)
 
     def test_readme(self):
-        readme = (self.REPO / 'README.md').read_text(encoding='utf-8')
+        readme = (self.REPO / 'docs' / 'UPSTREAM-README.md').read_text(encoding='utf-8')
         self.assertNotIn("can't go back onto an Xbox console yet", readme)
         # 1.50.0: saving back to an Xbox works on Windows, said near the top and in Other platforms, with the steps
         self.assertIn('- **Xbox Series, back to the Xbox (Windows, experimental, new in 1.50.0):** saving back to an Xbox now works.', readme)

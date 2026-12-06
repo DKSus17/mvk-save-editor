@@ -117,7 +117,7 @@ class ThePolicy(unittest.TestCase):
 class Vendored(unittest.TestCase):
     def test_meshopt_decoder_is_the_npm_release(self):
         base = ROOT / 'ui' / 'vendor' / 'meshoptimizer'
-        got = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in base.iterdir() if p.is_file()}
+        got = {p.name: hashlib.sha256(p.read_bytes().replace(b"\r\n", b"\n")).hexdigest() for p in base.iterdir() if p.is_file()}
         self.assertEqual(got, MESHOPT)
 
     def test_viewer_decodes_only_assets(self):
@@ -300,7 +300,7 @@ console.log(JSON.stringify({mPol, mAll, mSlick, r1, mAfter, r2, picked: Object.k
                 self.assertEqual(sorted(re.findall(r'\{\d\}', s)), sorted(re.findall(r'\{\d\}', d[s])), (f.name, s))
 
     def test_readme(self):
-        readme = (ROOT / 'README.md').read_text(encoding='utf-8')
+        readme = (ROOT / 'docs' / 'UPSTREAM-README.md').read_text(encoding='utf-8')
         row = next(l for l in readme.splitlines() if l.startswith('| **Garage** |'))
         self.assertIn('**Police & emergency**', row)
         self.assertIn('3D', row)

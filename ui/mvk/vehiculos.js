@@ -236,4 +236,43 @@ function addSpecial() {
   toast(L('Se añadirá al guardar.', 'It is added when you save.')); bump();
 }
 
-export const screens = {garaje, taller, especiales};
+// ---- Vehículos: the whole catalogue (every model the game has), with pictures where we have them
+const catalogo = {
+  needSave: true,
+  view() {
+    const g = G(); if (g === undefined) return wait(); if (g.failed) return failed(g);
+    const u = S.ui.cat ||= {q: '', cls: ''};
+    const gd = garageDraft(), adds = gd.add || [], spots = freeSpots();
+    if (!spots.some(s => s.id === u.spot)) u.spot = spots[0]?.id;
+    const all = g.catalogue.filter(m => m.label);
+    const classes = [...new Set(all.map(m => m.class).filter(Boolean))].sort();
+    const q = (u.q || '').toLowerCase();
+    const list = all.filter(m => (!u.cls || m.class === u.cls) && (!q || (m.label + ' ' + m.name + ' ' + m.class).toLowerCase().includes(q))).sort((a, b) => a.label.localeCompare(b.label));
+    const card = m => { const on = adds.some(a => a.model === m.model && !a.standout && !a.police), img = carArt(m.model);
+      return `<button class="card photo cat-card ${on ? 'on' : ''} ${img ? '' : 'noimg'}" style="${img ? `background-image:url('${img}')` : ''}" data-a="cat-add" data-model="${m.model}"><span class="cat-cls">${esc(m.class || '')}</span><b>${esc(m.label)}</b>${on ? pill(L('SE AÑADIRÁ', 'TO ADD')) : m.owned ? pill(L('EN TU GARAJE', 'IN YOUR GARAGE')) : m.noRecord ? pill(L('EXPERIMENTAL', 'EXPERIMENTAL'), 'warn') : ''}</button>`; };
+    return `<h1 class="big">${L('Vehículos', 'Vehicles')}</h1>
+      <div class="card dest"><div><div class="eyebrow">${L('PLAZA DE DESTINO', 'TARGET SPOT')}</div><select class="in" data-in="cspot">${spots.map(s => `<option value="${esc(s.id)}" ${s.id === u.spot ? 'selected' : ''}>${esc(s.label)} · ${L('Plaza libre', 'Free spot')} ${s.index + 1}</option>`).join('') || `<option value="">${L('Sin plazas libres', 'No free spots')}</option>`}</select></div>
+        <div class="dest-r"><input class="in" data-in="cq" placeholder="${L('Buscar vehículo', 'Search vehicle')}" value="${esc(u.q || '')}" autocomplete="off">
+        <select class="in" data-in="ccls"><option value="">${L('Todas las clases', 'All classes')}</option>${classes.map(c => `<option ${c === u.cls ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div></div>
+      <p class="note">${list.length} / ${all.length} ${L('vehículos. Pulsa uno para añadirlo (o quitarlo de la lista de añadidos).', 'vehicles. Click one to add it (or take it off the to-add list).')}</p>
+      <div class="cat-grid">${list.map(card).join('')}</div>`;
+  },
+  act: {
+    'cat-add': b => {
+      const g = G(), u = S.ui.cat, gd = garageDraft(), model = b.dataset.model, m = cat().get(model);
+      const same = a => a.model === model && !a.standout && !a.police;
+      if ((gd.add || []).some(same)) { gd.add = gd.add.filter(a => !same(a)); tidy(); bump(); return; }
+      if (m.noRecord && !gd.experimental) { toast(L('Este modelo solo se añade con Experimental (ajustes de Vehículos especiales).', 'This model can only be added with Experimental (Special vehicles).')); return; }
+      if (!u.spot && !m.edition) { toast(L('No hay plazas libres para añadirlo.', 'No free spot to add it to.')); return; }
+      (gd.add ||= []).push(m.edition ? {model, edition: true} : {model, spot: u.spot, record: 'donor'});
+      toast(L('Se añadirá al guardar.', 'It is added when you save.')); bump();
+    }
+  },
+  input(el) {
+    const u = S.ui.cat;
+    if (el.dataset.in === 'cspot') u.spot = el.value;
+    if (el.dataset.in === 'cq') { u.q = el.value; bump(); }
+    if (el.dataset.in === 'ccls') { u.cls = el.value; bump(); }
+  }
+};
+export const screens = {garaje, taller, catalogo, especiales};

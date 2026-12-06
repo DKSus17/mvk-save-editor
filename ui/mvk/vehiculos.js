@@ -81,7 +81,7 @@ function carAction(v, k) {
 function addCarDialog() {
   const g = G(); if (!dataReady(g)) return;
   const spots = freeSpots();
-  const list = g.catalogue.filter(m => !m.noRecord && !m.edition && m.label).sort((a, b) => a.label.localeCompare(b.label));
+  const list = g.catalogue.filter(m => !m.noRecord && !m.edition && m.label && shown(m)).sort((a, b) => a.label.localeCompare(b.label));
   const draw = q => `<div class="eyebrow t">${L('GARAJE', 'GARAGE')}</div><h3>${L('Añadir vehículo', 'Add vehicle')}</h3>
     <label class="fld"><span>${L('PLAZA DE DESTINO', 'TARGET SPOT')}</span><select class="in" id="add-spot">${spots.map(s => `<option value="${esc(s.id)}">${esc(s.label)} · ${L('Plaza', 'Spot')} ${s.index + 1}${s.experimental ? ' · exp.' : ''}</option>`).join('') || `<option value="">${L('Sin plazas libres', 'No free spots')}</option>`}</select></label>
     <input class="in" id="add-q" placeholder="${L('Buscar modelo', 'Search model')}" value="${esc(q)}" autocomplete="off">
@@ -179,8 +179,8 @@ const especiales = {
     const target = `<div class="card dest"><div><div class="eyebrow">${L('PLAZA DE DESTINO', 'TARGET SPOT')}</div><select class="in" data-in="spot">${spots.map(s => `<option value="${esc(s.id)}" ${s.id === u.spot ? 'selected' : ''}>${esc(s.label)} · ${L('Plaza libre', 'Free spot')} ${s.index + 1}</option>`).join('') || `<option value="">${L('Sin plazas libres', 'No free spots')}</option>`}</select></div>
       <div class="dest-r">${exp()}<span class="note">${L('Las variantes destacadas se activan solas al añadirlas.', 'Standout variants turn this on by themselves when added.')}</span><label class="switch"><input type="checkbox" data-in="exp" ${expOn ? 'checked' : ''}><span></span></label></div></div>`;
     if (!spots.some(s => s.id === u.spot)) u.spot = spots[0]?.id;
-    const inCls = x => inCat(cat().get(x.model) || {}, u.cls);
-    const spModels = tab => (tab === 'stand' ? g.standouts.filter(s => s.image) : g.editionCars).map(x => cat().get(x.model) || {});
+    const inCls = x => { const m = cat().get(x.model); return shown(m) && inCat(m || {}, u.cls); };
+    const spModels = tab => (tab === 'stand' ? g.standouts.filter(s => s.image) : g.editionCars).filter(x => shown(cat().get(x.model))).map(x => cat().get(x.model) || {});
     const catRow = tab => `<div class="cat-bar">${catBtn(spModels(tab), u.cls, 'spcls')}</div>`;
     if (u.tab === 'stand') {
       return head + catRow('stand') + `<div class="stand-row">${g.standouts.filter(s => s.image && inCls(s)).slice(0, 60).map(s => { const on = adds.some(a => a.standout === s.preset && a.model === s.model);
@@ -216,7 +216,7 @@ const especiales = {
   bar() { return {extra: [{t: L('Añadir vehículo', 'Add vehicle'), a: 'sp-add'}]}; },
   act: {
     sptab: b => { S.ui.sp.tab = b.dataset.sptab; S.ui.sp.cls = ''; bump(); },
-    spcls: b => { const g = G(), u = S.ui.sp; catOpen(b, (u.tab === 'stand' ? g.standouts.filter(s => s.image) : g.editionCars).map(x => cat().get(x.model) || {}), u.cls, k => { u.cls = k; bump(); }); },
+    spcls: b => { const g = G(), u = S.ui.sp; catOpen(b, (u.tab === 'stand' ? g.standouts.filter(s => s.image) : g.editionCars).filter(x => shown(cat().get(x.model))).map(x => cat().get(x.model) || {}), u.cls, k => { u.cls = k; bump(); }); },
     stand: b => { const u = S.ui.sp; u.pick = {standout: b.dataset.preset, model: b.dataset.model}; addSpecial(); },
     ed: b => { const gd = garageDraft(), m = b.dataset.model; const on = (gd.add || []).some(a => a.edition && a.model === m);
       gd.add = on ? gd.add.filter(a => !(a.edition && a.model === m)) : [...(gd.add || []), {model: m, edition: true}]; tidy(); bump(); },
@@ -255,6 +255,7 @@ const ICONS = {
 };
 const ICON_OF = {Bikes: 'bike', Watercraft: 'boat', Aircraft: 'air', Trucks: 'truck', Industrial: 'truck', 'Transport Vehicles': 'truck', Trailers: 'trailer', Trains: 'train', Military: 'tank', Utility: 'truck'};
 const iconArt = cls => { const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 64" fill="none" stroke="#BD9AFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICONS[ICON_OF[cls] || 'car']}</svg>`; return 'data:image/svg+xml,' + encodeURIComponent(svg); };
+const shown = m => !m || !CI || !!catArt(m);   // the models with no GTA VI picture are hidden everywhere
 const catArt = m => { const h = m.model.replace(/^0x/, '').toLowerCase().padStart(8, '0'); const f = CI && (CI[h] || CI[m.model]); return f ? 'art/catalog/' + f : carArt(m.model); };
 // cars first, then bikes, boats and aircraft, work vehicles, and the experimental ones (no record) at the end
 const ORDER = ['Sedans', 'Coupes', 'Sports', 'Supercars', 'Muscle Cars', 'SUVs', 'Pickups', 'Vans', 'Off-Road Vehicles', 'Trucks', 'Emergency', 'Bikes', 'Watercraft', 'Aircraft', 'Military', 'Utility', 'Industrial', 'Transport Vehicles', 'Other land vehicles', 'Trailers', 'Trains', 'Unclassified'];
@@ -270,20 +271,20 @@ const catOpen = (b, models, cur, apply) => { const n = catCounts(models);
   menu(b, [{t: `${L('Todas', 'All')} · ${models.length}`, k: '', sel: !cur}, ...keys.map(c => ({t: `${catName(c)} · ${n[c]}`, k: c, sel: c === cur}))], k => apply(k), {head: L('CATEGORÍA', 'CATEGORY')}); };
 
 // ---- Vehículos: the whole catalogue (every model the game has), with pictures where we have them
-const catalogo = {
+const mkCat = (key, title, pred) => ({
   needSave: true,
   view() {
     const g = G(); if (g === undefined) return wait(); if (g.failed) return failed(g);
-    const u = S.ui.cat ||= {q: '', cls: ''};
+    const u = S.ui[key] ||= {q: '', cls: ''};
     const gd = garageDraft(), adds = gd.add || [], spots = freeSpots();
     if (!spots.some(s => s.id === u.spot)) u.spot = spots[0]?.id;
-    const all = g.catalogue.filter(m => m.label && (!CI || catArt(m)));   // models with no GTA VI picture (trailers, trains, work vehicles) are left out
+    const all = g.catalogue.filter(m => m.label && shown(m) && pred(m));
     const q = (u.q || '').toLowerCase();
     const list = all.filter(m => inCat(m, u.cls) && (!q || (m.label + ' ' + m.name + ' ' + m.class).toLowerCase().includes(q)))
       .sort((a, b) => (+!!a.noRecord - +!!b.noRecord) || ordIx(a.class) - ordIx(b.class) || a.label.localeCompare(b.label));
     const card = m => { const on = adds.some(a => a.model === m.model && !a.standout && !a.police), img = catArt(m) || (CI ? iconArt(m.class) : '');
       return `<button class="card photo cat-card ${on ? 'on' : ''} ${img.startsWith('data:') ? 'noimg' : ''}" style="${img ? `background-image:url('${img}')` : ''}" data-a="cat-add" data-model="${m.model}"><span class="cat-cls">${esc(m.class || '')}</span><b>${esc(m.label)}</b>${on ? pill(L('SE AÑADIRÁ', 'TO ADD')) : m.owned ? pill(L('EN TU GARAJE', 'IN YOUR GARAGE')) : m.noRecord ? pill(L('EXPERIMENTAL', 'EXPERIMENTAL'), 'warn') : ''}</button>`; };
-    return `<h1 class="big">${L('Vehículos', 'Vehicles')}</h1>
+    return `<h1 class="big">${L(...title)}</h1>
       <div class="card dest"><div><div class="eyebrow">${L('PLAZA DE DESTINO', 'TARGET SPOT')}</div><select class="in" data-in="cspot">${spots.map(s => `<option value="${esc(s.id)}" ${s.id === u.spot ? 'selected' : ''}>${esc(s.label)} · ${L('Plaza libre', 'Free spot')} ${s.index + 1}</option>`).join('') || `<option value="">${L('Sin plazas libres', 'No free spots')}</option>`}</select></div>
         <div class="dest-r"><input class="in" data-in="cq" placeholder="${L('Buscar vehículo', 'Search vehicle')}" value="${esc(u.q || '')}" autocomplete="off">
         ${catBtn(all, u.cls, 'ccls')}</div></div>
@@ -291,9 +292,9 @@ const catalogo = {
       <div class="cat-grid">${list.map(card).join('')}</div>`;
   },
   act: {
-    ccls: b => catOpen(b, G().catalogue.filter(m => m.label), S.ui.cat.cls, k => { S.ui.cat.cls = k; bump(); }),
+    ccls: b => catOpen(b, G().catalogue.filter(m => m.label && shown(m) && pred(m)), S.ui[key].cls, k => { S.ui[key].cls = k; bump(); }),
     'cat-add': b => {
-      const g = G(), u = S.ui.cat, gd = garageDraft(), model = b.dataset.model, m = cat().get(model);
+      const g = G(), u = S.ui[key], gd = garageDraft(), model = b.dataset.model, m = cat().get(model);
       const same = a => a.model === model && !a.standout && !a.police;
       if ((gd.add || []).some(same)) { gd.add = gd.add.filter(a => !same(a)); tidy(); bump(); return; }
       if (m.noRecord) gd.experimental = true;
@@ -303,9 +304,13 @@ const catalogo = {
     }
   },
   input(el) {
-    const u = S.ui.cat;
+    const u = S.ui[key];
     if (el.dataset.in === 'cspot') u.spot = el.value;
     if (el.dataset.in === 'cq') { u.q = el.value; bump(); }
   }
-};
-export const screens = {garaje, taller, catalogo, especiales};
+});
+const catalogo = mkCat('cat', ['Vehículos', 'Vehicles'], () => true);
+// limited (edition cars) and glitched (models that never appear in a garage of a game-written save, so they spawn without a record)
+const limitados = mkCat('lim', ['Limitados / Glitched', 'Limited / Glitched'], m => m.noRecord || m.edition);
+
+export const screens = {garaje, taller, catalogo, especiales, limitados};

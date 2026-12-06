@@ -1,17 +1,17 @@
 name: Something doesn't work
-description: Report a problem with Save Garage (an error, a step that fails, or an edit that doesn't show in the game).
+description: Report a problem with MVK Save Editor (an error, a step that fails, or an edit that doesn't show in the game).
 labels: [bug]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time to report this. Please check the [troubleshooting guide](https://savegarage.dev/guide#troubleshooting) first: it covers every error message the app shows.
+        Thanks for taking the time to report this. Please check the README first. This is an unofficial modified version: do not report its problems to the original MVK Save Editor project.
 
         **Never attach a save file or a backup.** A GTA VI save contains your PlayStation account ID. If a save is needed, we'll ask for it privately.
   - type: input
     id: version
     attributes:
-      label: Save Garage version
+      label: MVK Save Editor version
       description: Shown at the bottom right of the page, for example 1.37.0.
       placeholder: "1.37.0"
     validations:
@@ -26,7 +26,7 @@ body:
   - type: dropdown
     id: runs
     attributes:
-      label: How you run Save Garage
+      label: How you run MVK Save Editor
       options: [In the browser (the zip or tar.gz), Windows desktop app (the installer), Mac desktop app (the .dmg), From source]
     validations:
       required: true
@@ -41,7 +41,7 @@ body:
     id: step
     attributes:
       label: Which step
-      options: [Connect, Sign in, Pair, Download, Open a save on this computer, Edit, Send back, After loading the save in the game, Updating Save Garage, Something else]
+      options: [Connect, Sign in, Pair, Download, Open a save on this computer, Edit, Send back, After loading the save in the game, Updating MVK Save Editor, Something else]
     validations:
       required: true
   - type: textarea

@@ -1,11 +1,11 @@
 name: Idea or request
-description: Suggest something Save Garage could edit, or a way to make it easier to use.
+description: Suggest something MVK Save Editor could edit, or a way to make it easier to use.
 labels: [enhancement]
 body:
   - type: markdown
     attributes:
       value: |
-        Save Garage edits **GTA VI story-mode saves** only. Requests for GTA Online, trophies or PSN data can't be taken on.
+        MVK Save Editor edits **GTA VI story-mode saves** only. Requests for GTA Online, trophies or PSN data can't be taken on.
   - type: textarea
     id: idea
     attributes:

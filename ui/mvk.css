@@ -1,0 +1,30 @@
+/* MVK Save Editor theme: graphite and silver, over Save Garage's design tokens (tokens.css, styles.css).
+   Only values change here; every component keeps its own rules. Loaded after styles.css. */
+:root {
+  --sg-night-950: #0b0c0e; --sg-night-900: #111215; --sg-night-850: #181a1e; --sg-night-800: #20232828;
+  --sg-night-800: #202328; --sg-night-750: #2a2e34; --sg-night-700: #4a4f57;
+  --sg-shell: #eceef1; --sg-haze: #c3c7ce; --sg-smoke: #9ba0a8;
+  --sg-vice-magenta: #dfe3e8; --sg-coral: #c4c9d0; --sg-tangerine: #a9afb8;
+  --sg-sun-gold: #e4e7eb; --sg-flamingo: #d3d7dd; --sg-sunset-ink: #0e0f11;
+  --sg-orchid: #c5b8ee; --sg-lagoon: #7fd6d0;
+  --sg-sunset: linear-gradient(180deg, #e9ecf0 0%, #b9bec6 100%);
+  --sg-sunset-hi: linear-gradient(180deg, #f6f8fa 0%, #cdd1d8 100%);
+  --sg-horizon: linear-gradient(90deg, transparent 0%, #8b9099 20%, #dfe3e8 50%, #8b9099 80%, transparent 100%);
+  --sg-focus: #e4e7eb;
+  --sg-font-display: "Onest SG", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --sg-display-weight: 650; --sg-display-weight-heavy: 700;
+  --sg-display-stretch: 100%; --sg-display-stretch-tight: 100%; --sg-num-stretch: 100%;
+  --sg-leading-display: 1.05;
+  --sg-text-h1: clamp(1.75rem, 1.3rem + 1.6vw, 2.5rem);
+  --sg-text-h2: 1.5rem; --sg-text-h3: 1.2rem; --sg-text-num: 2rem;
+  --sg-radius-md: 8px; --sg-radius-lg: 12px; --sg-radius-xl: 14px;
+  --sg-scrim-mast: none;
+}
+body { background: var(--sg-bg); }
+.mast { background: var(--sg-night-950); min-height: 0; gap: var(--sg-space-3); padding-top: var(--sg-space-3); border-bottom: 1px solid var(--sg-line-2); }
+.mast-art, .mast::before { display: none; }
+.brand-sub { text-shadow: none; }
+#support-pill, .support-link { display: none !important; }
+.mvk-fork { margin: .25rem 0 0; color: var(--sg-text-3); font-size: var(--sg-text-label); }
+#update, #update-pill { display: none !important; }
+.brand-sub { letter-spacing: .02em; }

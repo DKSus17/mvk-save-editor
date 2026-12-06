@@ -1,8 +1,11 @@
 @echo off
-rem Builds build_out\dist\SaveGarage\SaveGarage.exe. Needs: pip install -r requirements.txt pyinstaller
+rem Builds build_out\dist\MVKSaveEditor\MVKSaveEditor.exe with the project's .venv (created and filled on first run).
 cd /d "%~dp0.."
 set ROOT=%CD%
-python -m PyInstaller "%ROOT%\engine\main.py" --name SaveGarage --noconsole --onedir --noconfirm --clean ^
+if not exist .venv\Scripts\python.exe ( py -3.13 -m venv .venv || python -m venv .venv || exit /b 1 )
+.venv\Scripts\python -m pip install -q -r requirements.txt pyinstaller || exit /b 1
+set PY=%ROOT%\.venv\Scripts\python
+"%PY%" -m PyInstaller "%ROOT%\engine\main.py" --name MVKSaveEditor --noconsole --onedir --noconfirm --clean ^
   --icon "%ROOT%\assets\icon.ico" ^
   --distpath "%ROOT%\build_out\dist" --workpath "%ROOT%\build_out\work" --specpath "%ROOT%\build_out" ^
   --paths "%ROOT%\engine" ^

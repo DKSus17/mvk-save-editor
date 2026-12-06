@@ -413,3 +413,8 @@ button.card:hover:not(.on) { border-color: var(--tx-3); }
 .cat-card.on { outline: 2px solid var(--pink); }
 .cat-card b { font-size: 15px; }
 .cat-cls { position: absolute; top: 10px; left: 14px; font: 11px var(--mono); color: var(--tx-3); letter-spacing: .06em; text-transform: uppercase; }
+.cat-card.noimg { background-size: 90px auto; background-position: 50% 38%; background-repeat: no-repeat; background-color: #1d1b28; }
+.pills { flex-wrap: wrap; row-gap: 8px; }
+
+.cat-card.noimg { background-size: 90px auto; background-position: 50% 38%; background-repeat: no-repeat; background-color: #1d1b28; }
+.pills { flex-wrap: wrap; row-gap: 8px; }

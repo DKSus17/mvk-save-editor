@@ -169,6 +169,35 @@ export async function discover() {
 }
 
 // ---- Configuración
+// ---- Updates: MVK's own releases on GitHub (engine/mvkupdate.py)
+const UPD = {d: null, busy: false, t: 0};
+const updRun = async (force, quiet) => {
+  UPD.busy = true; if (!quiet) bump();
+  try { const was = UPD.d?.newer; UPD.d = await api('/api/mvk-update' + (force ? '?force=1' : '')); if (UPD.d.newer && !was && quiet) toast(L(`Hay una versión nueva: ${UPD.d.latest}. Ve a Sistema › Configuración para actualizar.`, `A new version is out: ${UPD.d.latest}. Go to System › Settings to update.`)); }
+  catch { UPD.d = {error: 'network', current: UPD.d?.current}; }
+  UPD.busy = false; bump();
+};
+const updPoll = () => { clearTimeout(UPD.t); UPD.t = setTimeout(async () => { try { UPD.d = await api('/api/mvk-update'); } catch { UPD.d = {...UPD.d, phase: 'launching'}; } bump(); if (UPD.d?.phase === 'downloading' || UPD.d?.phase === 'launching') updPoll(); }, 700); };
+setTimeout(() => updRun(false, true), 4000);
+function updBox() {
+  const d = UPD.d;
+  let body;
+  if (!d) body = `<p class="note">${L('Comprobando…', 'Checking…')}</p>`;
+  else {
+    const cur = `<div class="kv"><span>${L('Versión instalada', 'Installed version')}</span><b class="t mono">${esc(d.current || '')}</b></div>`;
+    const lat = d.latest ? `<div class="kv"><span>${L('Versión publicada en GitHub', 'Version published on GitHub')}</span><b class="${d.newer ? 'c' : 't'} mono">${esc(d.latest)}</b></div>` : '';
+    const dl = d.phase === 'downloading' || d.phase === 'launching';
+    const pct = d.total ? Math.min(100, Math.round(100 * d.done / d.total)) : 0;
+    const msg = dl ? `<p class="note">${d.phase === 'launching' ? L('Abriendo el instalador… MVK se cerrará y volverá a abrirse solo.', 'Opening the installer… MVK closes and starts again by itself.') : L(`Descargando la actualización… ${pct}%`, `Downloading the update… ${pct}%`)}</p>`
+      : d.error === 'download' ? `<p class="note">${L('La descarga ha fallado o llegó dañada. Inténtalo de nuevo.', 'The download failed or arrived damaged. Try again.')}</p>`
+      : d.error === 'network' ? `<p class="note">${L('No se pudo consultar GitHub. Comprueba tu conexión.', 'Could not reach GitHub. Check your connection.')}</p>`
+      : d.error === 'none' ? `<p class="note">${L('Todavía no hay ninguna versión publicada.', 'No version has been published yet.')}</p>`
+      : d.newer ? `<p class="note">${d.installable ? L('Hay una versión nueva. Al actualizar, MVK descarga el instalador, se cierra, se actualiza y se abre otra vez. Tus datos se conservan.', 'A new version is out. Updating downloads the installer, closes MVK, updates it and opens it again. Your data is kept.') : L('Hay una versión nueva, pero no trae instalador: descárgala desde GitHub.', 'A new version is out but has no installer: get it from GitHub.')}</p>`
+      : `<p class="note">${L('Estás al día.', 'You are up to date.')}</p>`;
+    body = `${cur}${lat}${msg}<div class="row-acts">${d.newer && d.installable ? `<button class="btn pri" data-a="upd-install" ${dl ? 'disabled' : ''}>${L('Actualizar', 'Update')}</button>` : ''}<button class="btn" data-a="upd-check" ${UPD.busy || dl ? 'disabled' : ''}>${L('Buscar actualizaciones', 'Check for updates')}</button>${d.newer && !d.installable ? `<a class="btn" href="${esc(d.page)}" target="_blank" rel="noopener">GitHub</a>` : ''}</div>`;
+  }
+  return `<div class="card"><h2 class="hd">${L('Actualizar', 'Update')}</h2>${body}</div>`;
+}
 const config = {
   live: st => JSON.stringify([st.console, st.garlic, S.consoles]),
   view() {
@@ -181,10 +210,12 @@ const config = {
         <div><label class="fld"><span>${L('DIRECCIÓN IP', 'IP ADDRESS')}</span><input class="in" id="host" list="cfg-hosts" value="${esc(c?.host || '')}" placeholder="192.168.1.20"><datalist id="cfg-hosts">${hosts.map(h => `<option value="${esc(h)}">`).join('')}</datalist></label>
           <div class="row-acts"><button class="btn" data-a="discover">${L('Buscar mi PS5', 'Find my PS5')}</button><button class="btn" data-a="use-host">${L('Usar esta dirección', 'Use this address')}</button></div></div>
         <div><div class="kv"><span>${L('Cuenta de transferencia', 'Transfer account')}</span><b class="${g.signedIn ? 't' : 'c'}">${g.signedIn ? L('Sesión iniciada', 'Signed in') + (g.username ? ' · ' + esc(g.username) : '') : L('Sin sesión', 'Signed out')}</b></div>
-          <div class="row-acts">${g.signedIn ? (g.stored ? `<button class="btn" data-a="signout">${L('Cerrar sesión', 'Sign out')}</button>` : '') : `<button class="btn" data-a="go-signin">${L('Iniciar sesión', 'Sign in')}</button>`}</div></div></div></div>`;
+          <div class="row-acts">${g.signedIn ? (g.stored ? `<button class="btn" data-a="signout">${L('Cerrar sesión', 'Sign out')}</button>` : '') : `<button class="btn" data-a="go-signin">${L('Iniciar sesión', 'Sign in')}</button>`}</div></div></div></div>${updBox()}`;
   },
   bar() { return {status: hasSave(S.st) ? null : L('Sin partida cargada', 'No save loaded'), btns: [{t: L('Ver transferencias', 'View transfers'), a: 'go:xfer'}]}; },
-  act: {'go-signin': () => { S.step = 'signin'; window.dispatchEvent(new CustomEvent('mvk-go', {detail: 'xfer'})); }}
+  act: {'go-signin': () => { S.step = 'signin'; window.dispatchEvent(new CustomEvent('mvk-go', {detail: 'xfer'})); },
+    'upd-check': () => updRun(true),
+    'upd-install': async () => { try { UPD.d = await api('/api/mvk-update/install', {}); } catch { UPD.d = {...UPD.d, error: 'download'}; } bump(); updPoll(); }}
 };
 
 // ---- Copias de seguridad

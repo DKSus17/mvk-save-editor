@@ -177,7 +177,7 @@ const especiales = {
     const spots = freeSpots();
     const head = `<h1 class="big">${L('Vehículos especiales', 'Special vehicles')}</h1>${pills([['stand', L('Destacados', 'Standouts')], ['ed', L('Edición', 'Edition')], ['pol', L('Policía y emergencias', 'Police and emergency')]], u.tab, 'sptab')}`;
     const target = `<div class="card dest"><div><div class="eyebrow">${L('PLAZA DE DESTINO', 'TARGET SPOT')}</div><select class="in" data-in="spot">${spots.map(s => `<option value="${esc(s.id)}" ${s.id === u.spot ? 'selected' : ''}>${esc(s.label)} · ${L('Plaza libre', 'Free spot')} ${s.index + 1}</option>`).join('') || `<option value="">${L('Sin plazas libres', 'No free spots')}</option>`}</select></div>
-      <div class="dest-r">${exp()}<span class="note">${L('Las variantes destacadas requieren Experimental.', 'Standout variants need Experimental.')}</span><label class="switch"><input type="checkbox" data-in="exp" ${expOn ? 'checked' : ''}><span></span></label></div></div>`;
+      <div class="dest-r">${exp()}<span class="note">${L('Las variantes destacadas se activan solas al añadirlas.', 'Standout variants turn this on by themselves when added.')}</span><label class="switch"><input type="checkbox" data-in="exp" ${expOn ? 'checked' : ''}><span></span></label></div></div>`;
     if (!spots.some(s => s.id === u.spot)) u.spot = spots[0]?.id;
     const inCls = x => inCat(cat().get(x.model) || {}, u.cls);
     const spModels = tab => (tab === 'stand' ? g.standouts.filter(s => s.image) : g.editionCars).map(x => cat().get(x.model) || {});
@@ -233,7 +233,7 @@ const especiales = {
 function addSpecial() {
   const u = S.ui.sp, p = u.pick, gd = garageDraft();
   if (!u.spot) { toast(L('No hay plazas libres para añadirlo.', 'No free spot to add it to.')); return; }
-  if (p.standout && !gd.experimental) { toast(L('Activa Experimental para añadir destacados.', 'Turn on Experimental to add standouts.')); return; }
+  if (p.standout) gd.experimental = true;   // standouts need the experimental flag; it is turned on by itself
   const same = a => a.model === p.model && (p.standout ? a.standout === p.standout : a.police && (a.variant || null) === (p.variant || null));
   if ((gd.add || []).some(same)) { gd.add = gd.add.filter(a => !same(a)); tidy(); bump(); return; }
   (gd.add ||= []).push({model: p.model, spot: u.spot, record: 'donor', ...(p.standout ? {standout: p.standout} : {}), ...(p.police ? {police: true} : {}), ...(p.police && p.variant ? {variant: p.variant} : {})});
@@ -296,7 +296,7 @@ const catalogo = {
       const g = G(), u = S.ui.cat, gd = garageDraft(), model = b.dataset.model, m = cat().get(model);
       const same = a => a.model === model && !a.standout && !a.police;
       if ((gd.add || []).some(same)) { gd.add = gd.add.filter(a => !same(a)); tidy(); bump(); return; }
-      if (m.noRecord && !gd.experimental) { toast(L('Este modelo solo se añade con Experimental (ajustes de Vehículos especiales).', 'This model can only be added with Experimental (Special vehicles).')); return; }
+      if (m.noRecord) gd.experimental = true;
       if (!u.spot && !m.edition) { toast(L('No hay plazas libres para añadirlo.', 'No free spot to add it to.')); return; }
       (gd.add ||= []).push(m.edition ? {model, edition: true} : {model, spot: u.spot, record: 'donor'});
       toast(L('Se añadirá al guardar.', 'It is added when you save.')); bump();

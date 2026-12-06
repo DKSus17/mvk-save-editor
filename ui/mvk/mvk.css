@@ -394,3 +394,13 @@ button.card:hover:not(.on) { border-color: var(--tx-3); }
   border-radius: 50% 50% 50% 0; transform: rotate(-45deg); border: 2px solid #fff; box-shadow: 0 2px 5px rgb(20 30 45 / .55); }
 .tpm-gpin::after { content: ""; position: absolute; width: 8px; height: 8px; left: -4px; top: -24px; border-radius: 50%; background: #fff; }
 .tpm-gpin.is-bad::before { background: #8a8fa8; }
+
+/* 1.52 additions: outfit share/import, wardrobe notice, flamingo records */
+.osh-row{flex-wrap:wrap;margin-top:10px}
+.osh-list{display:grid;gap:10px;margin-top:12px}
+#osh-text{width:100%;box-sizing:border-box;resize:vertical;font-family:ui-monospace,Consolas,monospace;font-size:12px}
+.wd-check{margin-bottom:14px;border-color:rgba(255,161,143,.55)}
+.fl-scroll{max-height:24rem;overflow:auto;margin-top:8px}
+.fl-scroll table{width:100%;border-collapse:collapse;font-size:13px}
+.fl-scroll th,.fl-scroll td{text-align:left;padding:6px 10px;border-bottom:1px solid rgba(255,255,255,.08)}
+.fl-scroll small{opacity:.6;margin-left:6px}

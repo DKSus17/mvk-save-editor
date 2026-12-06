@@ -73,6 +73,23 @@ const sentence = t => { const x = String(t || ''); const letters = x.replace(/[^
 
 // ---- Coleccionables
 const COLL = [['cards', 'Cartas', 'Card sets', 'extra-vice-city-sign-1600.webp'], ['watches', 'Relojes de lujo', 'Luxury watches', 'place-port-gellhorn-1600.webp'], ['magazines', 'Revistas y libros', 'Magazines and books', 'place-leonida-keys-1600.webp']];
+document.addEventListener('toggle', e => { if (e.target.dataset?.keep === 'fl') (S.ui.flOpen = e.target.open); }, true);
+// read-only: every flamingo record in the file with its state (the engine's collectibles.categories flamingos items)
+const FL_STATES = {recorded_found: ['Registrado como encontrado', 'Recorded found'], zero: ['Estado cero (candidato)', 'Zero state (candidate)'], unknown: ['Estado desconocido', 'Unknown state'], missing: ['Falta la clave', 'Missing key'], duplicate: ['Duplicado', 'Duplicate']};
+function flamingoRows(items) {
+  const u = S.ui.fl ||= {q: '', state: ''}, q = u.q.trim().toLowerCase();
+  return items.filter(x => (!u.state || x.state === u.state) && (!q || String(x.name).toLowerCase().includes(q) || String(x.hash).toLowerCase().includes(q)));
+}
+function flamingoBox(cat) {
+  const items = cat?.items; if (!Array.isArray(items) || !items.length) return '';
+  const u = S.ui.fl ||= {q: '', state: ''}, rows = flamingoRows(items), st = k => L(...(FL_STATES[k] || FL_STATES.unknown));
+  return `<details class="card mt more-opts" data-keep="fl" ${S.ui.flOpen ? 'open' : ''}><summary>${L('Registros de flamencos (avanzado)', 'Flamingo records (advanced)')}</summary>
+    <p class="note">${L('Solo lectura: muestra los registros guardados en el archivo, sin elegir ni guardar ninguna edición. Las ediciones sin guardar no se incluyen.', 'Read only: shows the records stored in the file, without selecting or saving an edit. Unsaved edits aren’t included.')}</p>
+    <div class="row-acts"><input class="in search" type="search" data-in="fl-q" value="${esc(u.q)}" placeholder="${L('Buscar ID o hash', 'Search ID or hash')}" aria-label="${L('Buscar ID o hash', 'Search ID or hash')}">
+      <select class="in sm" data-in="fl-state" aria-label="${L('Estado', 'State')}"><option value="">${L('Todos los estados', 'All states')} (${nf(items.length)})</option>${Object.keys(FL_STATES).map(k => `<option value="${k}" ${u.state === k ? 'selected' : ''}>${esc(st(k))} (${nf(items.filter(x => x.state === k).length)})</option>`).join('')}</select></div>
+    <p class="note" role="status">${L('Mostrando', 'Showing')} ${nf(Math.min(rows.length, 300))} ${L('de', 'of')} ${nf(items.length)}.</p>
+    <div class="fl-scroll" tabindex="0" role="region" aria-label="${L('Registros de flamencos', 'Flamingo records')}"><table class="raw"><thead><tr><th>${L('Registro', 'Record')}</th><th>${L('Estado', 'State')}</th></tr></thead><tbody>${rows.slice(0, 300).map(x => `<tr><td>${esc(x.name)}<small> ${esc(x.hash)}</small></td><td>${esc(st(x.state))}</td></tr>`).join('') || `<tr><td colspan="2">—</td></tr>`}</tbody></table></div></details>`;
+}
 const coleccionables = {
   needSave: true,
   view() {
@@ -83,12 +100,12 @@ const coleccionables = {
         <p class="note">${x ? `${nf(x.found)} / ${nf(x.gameTotal || x.entries)}` : L('No se puede leer', 'Can’t be read')}</p>
         <button class="btn ${on ? 'pri' : ''}" data-a="coll" data-k="${k}" ${!x || (all && !on) ? 'disabled' : ''}>${all && !on ? L('Completo', 'Complete') : on ? L('Se marcarán', 'Will be marked') : L('Marcar encontrados', 'Mark found')}</button></div>`; };
     const extra = cats.filter(x => x.state === 'experimental');
-    return `<div class="coll-grid">${COLL.map(card).join('')}</div>
+    return `<div class="coll-grid">${COLL.map(card).join('')}</div>${flamingoBox(cats.find(x => x.key === 'flamingos'))}
       ${extra.length ? `<div class="card mt"><div class="side-h"><h2 class="hd">${L('Otros grupos', 'Other groups')}</h2>${exp()}</div>${extra.map(x => `<label class="tgl"><span><b>${esc(sentence(x.label))}</b><small>${nf(x.found)} / ${nf(x.entries)}</small></span><span class="switch"><input type="checkbox" data-in="collx" data-k="${x.key}" ${comp().collectibles?.categories?.includes(x.key) ? 'checked' : ''}><span></span></span></label>`).join('')}</div>` : ''}`;
   },
   bar() { return {status: L('Las cartas se obtienen dentro del juego.', 'Cards are collected inside the game.'), dot: 'srv'}; },
   act: {coll: b => { pickColl(b.dataset.k, !comp().collectibles?.categories?.includes(b.dataset.k)); tidyComp(); bump(); }},
-  input(el) { if (el.dataset.in === 'collx') { pickColl(el.dataset.k, el.checked); tidyComp(); bump(); } }
+  input(el) { if (el.dataset.in === 'fl-q') { S.ui.fl.q = el.value; S.ui.flOpen = true; bump(); return; } if (el.dataset.in === 'fl-state') { S.ui.fl.state = el.value; S.ui.flOpen = true; bump(); return; } if (el.dataset.in === 'collx') { pickColl(el.dataset.k, el.checked); tidyComp(); bump(); } }
 };
 
 // ---- Progreso y misiones

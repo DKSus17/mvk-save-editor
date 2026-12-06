@@ -18,6 +18,25 @@ const ERRJ = {
   console_timeout: ['La PS5 no respondió. Ve a su pantalla de inicio y reintenta.', 'The PS5 didn’t answer. Go to its home screen and try again.'], console_rejected: ['La PS5 rechazó la solicitud. Empareja de nuevo.', 'The PS5 refused the request. Pair again.'],
   no_gta_save: ['No hay partida de GTA VI en la PS5.', 'No GTA VI save on the PS5.'], decrypt_failed: ['GarlicSaves no pudo descifrar las partidas. Espera unos minutos.', 'GarlicSaves couldn’t decrypt the saves. Wait a few minutes.'],
   pair_failed: ['El emparejamiento falló o caducó. Empieza de nuevo.', 'Pairing failed or timed out. Start again.'], not_signed_in: ['Inicia sesión en GarlicSaves primero.', 'Sign in to GarlicSaves first.']};
+// ---- Windows Firewall and pairing (engine/winfirewall.py, Windows only): the PS5 can't reach the editor without an inbound rule
+const FW = {data: null, asked: false, busy: false, result: null};
+function fwBox() {
+  if (!/win/i.test(navigator.userAgentData?.platform || navigator.platform || '')) return '';
+  if (!FW.asked) { FW.asked = true; api('/api/firewall').then(f => { FW.data = f; }).catch(() => {}).finally(() => bump()); }
+  const f = FW.data, out = [];
+  if (f?.supported && f.checked) {
+    if (f.blocked?.length) out.push(`<div class="job err" role="alert"><b>${L('El Firewall de Windows bloquea MVK', 'Windows Firewall blocks MVK')}</b><p class="note">${L('Una regla bloquea las conexiones de la PS5, y el emparejamiento puede fallar con CE-112025-1. En Seguridad de Windows › Firewall, permite Python o MVK en redes privadas y comprueba de nuevo.', 'A rule blocks the PS5’s connections, so pairing can fail with CE-112025-1. In Windows Security › Firewall, allow Python or MVK on private networks and check again.')}</p><p class="note">${esc(f.blocked.join(', '))}</p><div class="row-acts"><button class="btn sm" data-a="fw-recheck" ${FW.busy ? 'disabled' : ''}>${L('Comprobar de nuevo', 'Check again')}</button></div></div>`);
+    else if (f.missing?.length) out.push(`<div class="job" role="status"><b>${L('El Firewall de Windows no tiene regla para MVK', 'Windows Firewall has no rule for MVK')}</b><p class="note">${L('Sin ella, la PS5 no puede llegar al editor y dice que no encuentra la otra consola (CE-112025-1). Windows pedirá permiso y MVK añadirá dos reglas para redes privadas: TCP 1004 y 1005, y UDP 1006. Si dices que no, no cambia nada.', 'Without one the PS5 can’t reach the editor and says it can’t find the other console (CE-112025-1). Windows asks for permission, then MVK adds two rules for private networks: TCP 1004 and 1005, and UDP 1006. If you say no, nothing changes.')}</p><div class="row-acts"><button class="btn pri sm" data-a="fw-allow" ${FW.busy ? 'disabled' : ''}>${L('Permitir MVK en el Firewall', 'Allow MVK through the Firewall')}</button></div></div>`);
+    if (f.public?.length) out.push(`<div class="job"><b>${L('La red de este equipo es Pública', 'This computer’s network is Public')}</b><p class="note">${L('Si es tu red doméstica, cámbiala a Privada en Configuración › Red e Internet.', 'If this is your home network, set it to Private in Settings › Network & internet.')} ${esc(f.public.join(', '))}</p></div>`);
+    if (f.thirdParty?.length) out.push(`<div class="job"><b>${L('Hay otro firewall instalado', 'Another firewall is installed')}</b><p class="note">${L('Permite MVK en tu red doméstica en su configuración, o los puertos TCP 1004 y 1005 y UDP 1006 desde la PS5.', 'Allow MVK on your home network in its settings, or TCP ports 1004 and 1005 and UDP port 1006 from the PS5.')} ${esc(f.thirdParty.join(', '))}</p></div>`);
+  }
+  if (FW.result === 'added') out.push(`<div class="job" role="status"><b>${L('Reglas añadidas. Inicia de nuevo el emparejamiento.', 'Rules added. Start pairing again.')}</b></div>`);
+  else if (FW.result === 'cancelled') out.push(`<div class="job" role="status"><b>${L('No se cambió nada: rechazaste el permiso de Windows.', 'Nothing was changed: the Windows prompt was declined.')}</b></div>`);
+  else if (FW.result === 'failed') out.push(`<div class="job err" role="alert"><b>${L('No se pudieron añadir las reglas.', 'The rules couldn’t be added.')}</b></div>`);
+  return out.join('');
+}
+const fwRun = async () => { if (FW.busy) return; FW.busy = true; FW.result = null; bump(); try { const r = await api('/api/firewall/allow', {}); FW.data = r.status || FW.data; FW.result = r.result; } catch { FW.result = 'failed'; } FW.busy = false; bump(); };
+const fwRecheck = () => { FW.asked = false; bump(); };
 const stage = s => STAGE[s] ? L(...STAGE[s]) : (s || L('Trabajando', 'Working'));
 const jobErr = c => ERRJ[c] ? L(...ERRJ[c]) : 'Error: ' + c;
 const running = st => st?.job?.status === 'running';
@@ -65,7 +84,7 @@ const FLOW = {
   pair(st) {
     return `<h1 class="big">${L('Emparejar la PS5', 'Pair the PS5')}</h1><div class="card conn"><div class="eyebrow t">DATA TRANSFER</div><p class="lead">${L('El emparejamiento permite que este equipo hable con la consola. Se hace una vez por versión del sistema.', 'Pairing lets this computer talk to the console. It is done once per system software version.')}</p>
       <ol class="steps"><li>${L('Inicia el emparejamiento abajo.', 'Start pairing below.')}</li><li>${L('En la PS5 abre Ajustes › Sistema › Software del sistema › Data Transfer.', 'On the PS5 open Settings › System › System Software › Data Transfer.')}</li><li>${L('Elige “Save Garage Pairing”. La PS5 dirá que no puede transferir datos; es lo esperado.', 'Pick “Save Garage Pairing”. The PS5 then says it can’t transfer data; that is expected.')}</li></ol>
-      <div class="row-acts"><button class="btn pri" data-a="pair" ${running(st) ? 'disabled' : ''}>${L('Iniciar emparejamiento', 'Start pairing')}</button>${st.paired ? `<button class="btn" data-a="pair-forget" ${running(st) ? 'disabled' : ''}>${L('Olvidar emparejamiento', 'Forget pairing')}</button>` : ''}</div>${jobBox(st, ['pair'])}</div>`;
+      <div class="row-acts"><button class="btn pri" data-a="pair" ${running(st) ? 'disabled' : ''}>${L('Iniciar emparejamiento', 'Start pairing')}</button>${st.paired ? `<button class="btn" data-a="pair-forget" ${running(st) ? 'disabled' : ''}>${L('Olvidar emparejamiento', 'Forget pairing')}</button>` : ''}</div>${fwBox()}${jobBox(st, ['pair'])}</div>`;
   },
   download(st) {
     return `<h1 class="big">${L('Descargar partida', 'Download save')}</h1><div class="card conn"><p class="lead">${L('Copia tus partidas de GTA VI desde la PS5 y las descifra aquí. Las partidas de la PS5 no se modifican.', 'Copies your GTA VI saves from the PS5 and decrypts them here. Your PS5 saves are not changed.')}</p>${jobBox(st, ['download'])}</div>`;
@@ -74,7 +93,7 @@ const FLOW = {
 
 // ---- Transferencias PS5
 const xfer = {
-  live: st => JSON.stringify([st.console, st.paired, st.garlic, st.job, st.readyToUpload, st.hasSession, S.consoles, S.searching, S.err, S.step]),
+  live: st => JSON.stringify([st.console, st.paired, st.garlic, st.job, st.readyToUpload, st.hasSession, S.consoles, S.searching, S.err, S.step, FW]),
   view() {
     const st = S.st, c = st.console, f = S.step || flow(st);
     if (st.localEdit) return `<h1 class="big">${L('Transferencias PS5', 'PS5 transfers')}</h1><div class="card photo conn local-x" style="${art('place-port-gellhorn-1600.webp')}"><div class="eyebrow c">${L('ARCHIVO LOCAL ABIERTO', 'LOCAL FILE OPEN')}</div>
@@ -116,6 +135,7 @@ export const FLOW_ACTS = {
   signout: () => run('/api/signout', {}),
   pair: () => run('/api/pair'),
   'pair-forget': () => run('/api/pair/forget', {}),
+  'fw-allow': fwRun, 'fw-recheck': fwRecheck,
   download: () => { S.step = null; run('/api/download', {reuse: false}); },
   choose: b => run('/api/choose-account', {owner: b.dataset.owner}),
   cancel: () => run('/api/cancel', {}),

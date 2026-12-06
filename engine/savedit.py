@@ -386,7 +386,8 @@ def apply(b, edits):
     (weaponunlocks.py, for saves an older version added variants to); 'consumables' is consumables.py's ({'lucia': [...] | 'all', 'jason': ...}, the Ammo tab);
     'missingAmmo' is ammo.py's ({'lucia': [...] | 'all', 'jason': ...}, missing ordinary ammo on the Ammo tab); 'outfits' is
     outfits.py's ({'lucia': [outfit ids] | 'all', 'jason': ...}, the Wardrobe's Saved outfits); 'storyHair' is
-    storyhair.py's ({'lucia': {'style': hex, 'colour': 'story' | 'keep'}}, the Wardrobe's Story hairstyles); 'fixInventory'
+    storyhair.py's ({'lucia': {'style': hex, 'colour': 'story' | 'keep'}}, the Wardrobe's Story hairstyles); 'tattoos' is
+    tattoos.py's ({'add': [{'owner': 'jason', 'item': hex}]}, the Wardrobe's retired tattoos); 'fixInventory'
     is invrepair.py's ({'characters': ['lucia', 'jason']}, run before everything else); 'completion' holds
     one choice per Completion part, 'cheats' (challenges.apply_cheats: {'cheats': 'all' | [ids], 'story_flag': bool}, or
     the older {'trackers': ...}) among them; 'world' holds world.py's time, health
@@ -397,6 +398,8 @@ def apply(b, edits):
     if edits.get('fixInventory'):                    # first: a character's inventory repaired (invrepair.py, experimental), so the
         import invrepair                             # parts below that refuse a damaged inventory can work on the repaired one
         b, fix_log = _step('fixInventory', invrepair.apply, b, edits['fixInventory'])
+    import guns                                      # every weapon, kit and part the characters hold (after a repair), so the
+    held = guns.held_weapons(b)                      # edit can be refused if any of them would be gone afterwards
     b, log = _apply_core(b, edits)
     log = fix_log + log
     if edits.get('raw'):
@@ -425,6 +428,10 @@ def apply(b, edits):
     if edits.get('removeItems'):                      # take out the shop cosmetics (hair, make-up, tattoos) that break the shops
         import items
         b, rlog = _step('removeItems', items.remove, b, edits['removeItems'])
+        log += rlog
+    if edits.get('removeClothing'):                   # take owned garments back out of the wardrobe (removeclothes.py, #129, experimental)
+        import removeclothes
+        b, rlog = _step('removeClothing', removeclothes.apply, b, edits['removeClothing'])
         log += rlog
     if edits.get('fixVariants'):                     # weapon variants owned but locked (added by 1.44.0 or earlier):
         import weaponunlocks                         # their unlock state to the owned one, 15 (PS5-confirmed by Necrul)
@@ -463,6 +470,10 @@ def apply(b, edits):
         import storyhair                             # her game records, after the outfit parts (it never touches a saved outfit)
         b, hlog = _step('storyHair', storyhair.apply, b, edits['storyHair'])
         log += hlog
+    if edits.get('tattoos'):                         # tattoos the parlours no longer sell (tattoos.py, experimental): the
+        import tattoos                               # wardrobe row and the kit in the look records, after the hair
+        b, tlog = _step('tattoos', tattoos.apply, b, edits['tattoos'])
+        log += tlog
     comp = edits.get('completion') or {}
     if comp:
         import compendium, discovery, challenges, gyms, activities, checklist, robberies, fencing, activities2, hoops, vehicles_compendium, socialposts, storyfixes, tasks, gangs, sidemissions, hideoutwatches
@@ -516,6 +527,8 @@ def apply(b, edits):
             log.append({'what': 'outfits', 'label': 'Saved outfits no longer offered, skipped (%s): %s' % (
                         outfits.NAME[who], ', '.join(names)), 'from': '', 'to': 'skipped', 'character': who,
                         'skippedPicks': names})
+    if not edits.get('raw'):                         # Save data edits change values by hand: the owner's own choice
+        guns.check_kept(held, guns.held_weapons(b), strict=False)
     return b, log
 
 

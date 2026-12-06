@@ -170,7 +170,10 @@ const CAMS = [['front', 'Cuerpo', 'Body'], ['face', 'Cara', 'Face'], ['torso', '
 const BASE_STATE = '44e21c90';
 const oeChar = w => { const o = data('oe'); return dataReady(o) ? o.characters?.find(c => c.key === w) : null; };
 const gmIndex = () => { const g = data('garments'); if (!dataReady(g)) return null; return (g.__by ||= new Map(g.garments.map(x => [x.id, x]))); };
-const gName = id => { const g = gmIndex()?.get(id); return g?.readable || g?.label || id; };
+let GN = null;   // garment names in Spanish (GET /api/garment-names, display only)
+function loadGN() { if (S.lang === 'es' && GN === null) { GN = false; api('/api/garment-names?lang=es').then(r => { GN = r?.names || {}; bump(); }).catch(() => {}); } }
+const enName = id => { const g = gmIndex()?.get(id); return g?.readable || g?.label || id; };
+const gName = id => (S.lang === 'es' && GN && GN[id]) || enName(id);
 const oeOrig = (c, slotId) => { const x = c.slots.find(z => z.slot === slotId); return !x || x.empty ? null : {kits: x.kits.map(k => [k.id, k.state]), label: x.label, flag: x.flag}; };
 const oeNow = (w, c, slotId) => { const u = S.ui.wd; const st = u.stage?.[w]?.[slotId]; if (st !== undefined) return st; const d = draft().outfitEditor?.[w]?.slots || {}; return slotId in d ? d[slotId] : oeOrig(c, slotId); };
 function catOf(id) { const c = gmIndex()?.get(id)?.cat; return c === 'tops' || c === 'bottoms' || c === 'shoes' ? c : 'more'; }
@@ -190,23 +193,27 @@ const vestuario = {
     const worn = (c.current?.kits || []).map(k => k.id);
     const show = [...kits.map(k => k[0])]; if (u.tried && !show.includes(u.tried)) show.push(u.tried);
     u.show = (show.length ? show : worn);
-    const owned = new Set(c.owned || []), inCat = id => catOf(id) === u.cat;
+    loadGN();
+    const owned = new Set(c.owned || []), srch = u.q ? window.SGSearch?.compile(u.q) : null, hit = id => !srch || srch.test([gName(id), enName(id), catOf(id)]);
+    const inCat = id => srch ? hit(id) : catOf(id) === u.cat;
     const list = [...kits.map(k => k[0]).filter(inCat).map(id => ({id, on: true})), ...[...owned].filter(id => inCat(id) && !kits.some(k => k[0] === id) && gmIndex()?.get(id)?.who !== (w === 'lucia' ? 'jason' : 'lucia')).slice(0, 60).map(id => ({id, on: false}))];
     const A = S.ui.m3dA;
     const card = x => { const th = thumbUrl(A, w, x.id); return `<button class="gcard ${u.sel === x.id ? 'on' : ''}" data-a="g-sel" data-id="${x.id}"><span class="gth">${th ? `<img src="${esc(th)}" alt="" loading="lazy">` : ''}</span><span class="gnm">${esc(gName(x.id))}</span><span class="gst ${x.on ? 'worn' : ''}">${x.on ? L('Puesto', 'Worn') : u.tried === x.id ? L('Probando', 'Trying') : L('Probar', 'Try on')}</span></button>`; };
     const sel = u.sel && (kits.some(k => k[0] === u.sel) || owned.has(u.sel)) ? u.sel : null;
     const staged = u.stage?.[w]?.[u.slot] !== undefined;
-    return `<div class="wd-grid"><div class="card stage-card"><div class="stage-head"><div class="eyebrow">${L('PROBADOR 3D', '3D FITTING ROOM')}</div>${pills([['lucia', 'Lucía'], ['jason', 'Jason']], w, 'who')}</div>
+    return wdcNote() + `<div class="wd-grid"><div class="card stage-card"><div class="stage-head"><div class="eyebrow">${L('PROBADOR 3D', '3D FITTING ROOM')}</div>${pills([['lucia', 'Lucía'], ['jason', 'Jason']], w, 'who')}</div>
         <h2 class="hd xl">${who(w)}</h2>
         <div class="stage3d char" data-3d="char"><div class="stage-rings"></div></div><p class="stage-msg note"></p>
         <div class="stage-cams">${pills(CAMS.map(([k, es, en]) => [k, L(es, en)]), u.cam, 'cam')}</div></div>
       <div class="card side wd-side"><div class="eyebrow">${L('EDITOR DE CONJUNTOS', 'OUTFIT EDITOR')}</div>
         <div class="oe-head"><h2 class="hd xl">${L('Conjunto', 'Outfit')} ${String(n).padStart(2, '0')}</h2><select class="in sm" data-in="oe-slot" aria-label="${L('Conjunto', 'Outfit')}">${editable.map((x, i) => `<option value="${x.slot}" ${x.slot === u.slot ? 'selected' : ''}>${L('Conjunto', 'Outfit')} ${String(i + 1).padStart(2, '0')}${x.empty ? ' · ' + L('vacío', 'empty') : ''}</option>`).join('')}</select></div>
         ${pills(CAT.map(([k, es, en]) => [k, L(es, en)]), u.cat, 'cat')}
+        <input class="in search" type="search" placeholder="${L('Buscar prenda', 'Search garments')}" value="${esc(u.q || '')}" data-in="oe-q" aria-label="${L('Buscar prenda', 'Search garments')}">
         <div class="gcards">${list.length ? list.map(card).join('') : `<p class="note">${L('Sin prendas de este tipo.', 'No garments of this kind.')}</p>`}</div>
         <div class="gsel"><div><div class="eyebrow">${L('PRENDA SELECCIONADA', 'SELECTED GARMENT')}</div><b>${sel ? esc(gName(sel)) : '—'}</b></div>
           <div class="row-acts"><button class="btn sm" data-a="g-colors" ${sel ? '' : 'disabled'}>${L('Colores', 'Colours')}</button>
           ${sel && kits.some(k => k[0] === sel) ? `<button class="btn sm" data-a="g-off">${L('Quitar prenda', 'Remove garment')}</button>` : `<button class="btn sm" data-a="g-on" ${sel ? '' : 'disabled'}>${L('Añadir al conjunto', 'Add to outfit')}</button>`}</div></div>
+        <div class="row-acts osh-row"><button class="btn sm" data-a="osh-copy" ${shareCur() ? '' : 'disabled'}>${L('Copiar código', 'Copy code')}</button><button class="btn sm" data-a="osh-file" ${shareCur() ? '' : 'disabled'}>${L('Descargar archivo', 'Download file')}</button><button class="btn sm" data-a="osh-import">${L('Importar conjunto', 'Import outfit')}</button></div>
         <button class="btn lnk more" data-a="g-adv">${L('Opciones avanzadas', 'Advanced options')} ›</button>${staged ? `<p class="note pink">${L('Conjunto modificado: pulsa Guardar conjunto.', 'Outfit changed: press Save outfit.')}</p>` : ''}</div></div>`;
   },
   mount() {
@@ -226,7 +233,16 @@ const vestuario = {
     'g-sel': b => { const u = S.ui.wd, id = b.dataset.id, c = oeChar(u.who), t = oeNow(u.who, c, u.slot); u.sel = id; u.tried = (t?.kits || []).some(k => k[0] === id) ? null : (u.tried === id ? null : id); bump(); },
     'g-on': () => stageEdit(t => { const u = S.ui.wd; const kits = (t?.kits || []).filter(k => catOf(k[0]) !== catOf(u.sel) || u.cat === 'more'); return {kits: [...kits, [u.sel, BASE_STATE]], label: t?.label || '00000000', flag: t?.flag || 0}; }),
     'g-off': () => stageEdit(t => { const kits = (t?.kits || []).filter(k => k[0] !== S.ui.wd.sel); return kits.length ? {...t, kits} : null; }),
+    'wdc-hide': () => { S.ui.wdc.hidden = S.ui.wdc.sig; bump(); },
     'g-colors': colorsDialog,
+    'osh-copy': () => { const t = shareCur(); if (!t) return; const code = SH().encode(S.ui.wd.who, t.kits, t.label, t.flag || 0);
+      const done = () => toast(L('Código copiado. Pégalo en un chat o en «Importar conjunto».', 'Code copied. Paste it in a chat or in “Import outfit”.'));
+      const fb = () => { const ta = document.createElement('textarea'); ta.value = code; document.body.append(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch { /* none */ } ta.remove(); ok ? done() : toast(L('No se pudo copiar. Usa «Descargar archivo».', 'Couldn’t copy. Use “Download file”.')); };
+      navigator.clipboard?.writeText ? navigator.clipboard.writeText(code).then(done, fb) : fb(); },
+    'osh-file': () => { const t = shareCur(), u = S.ui.wd; if (!t) return; const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([SH().buildFile([{character: u.who, label: t.label, flag: t.flag || 0, kits: t.kits.map(k => [k[0], k[1]]), name: 'Outfit'}])], {type: 'application/json'}));
+      a.download = SH().fileName('mvk-' + u.who + '-outfit'); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
+    'osh-import': importDialog,
     'g-adv': () => modal(`<div class="eyebrow">${L('EDITOR DE CONJUNTOS', 'OUTFIT EDITOR')}</div><h3>${L('Opciones avanzadas', 'Advanced options')}</h3><p>${L('Cada conjunto guarda una lista de prendas, un nombre y un indicador. MVK escribe solo prendas que el juego ya ha escrito para este personaje; el motor rechaza el resto y explica el motivo al guardar.', 'Each outfit holds a list of garments, a name and a flag. MVK writes only garments the game has written for this character; the engine refuses the rest and says why when saving.')}</p><div class="dlg-acts"><button class="btn pri" data-m="close">${L('Entendido', 'Got it')}</button></div>`),
     'oe-commit': () => { const u = S.ui.wd, st = u.stage[u.who] || {}, d = draft(); const oe = d.outfitEditor ||= {}; const cw = oe[u.who] ||= {slots: {}}; const c = oeChar(u.who);
       for (const [sl, t] of Object.entries(st)) { if (JSON.stringify(t) === JSON.stringify(oeOrig(c, sl))) delete cw.slots[sl]; else cw.slots[sl] = t; }
@@ -234,8 +250,67 @@ const vestuario = {
       u.stage[u.who] = {}; u.tried = null; toast(L('Conjunto listo. Guarda los cambios para escribirlo.', 'Outfit ready. Save changes to write it.')); bump(); },
     'oe-undo': () => { const u = S.ui.wd; if (u.stage[u.who] && Object.keys(u.stage[u.who]).length) u.stage[u.who] = {}; else { delete draft().outfitEditor; } u.tried = null; bump(); }
   },
-  input(el) { if (el.dataset.in === 'oe-slot') { const u = S.ui.wd; u.slot = el.value; u.sel = null; u.tried = null; bump(); } }
+  input(el) { if (el.dataset.in === 'oe-q') { S.ui.wd.q = el.value; bump(); return; } if (el.dataset.in === 'oe-slot') { const u = S.ui.wd; u.slot = el.value; u.sel = null; u.tried = null; bump(); } }
 };
+// ---- share codes and outfit files (engine/outfitshare.py, ui/outfitshare.js): read strictly, shown first, then staged like a hand-made outfit
+const SH = () => window.SGOutfitShare;
+const shareCur = () => { const u = S.ui.wd, c = u && oeChar(u.who), t = c && u.slot ? oeNow(u.who, c, u.slot) : null; return t && t.kits?.length && t.label && t.label !== '00000000' ? t : null; };
+const SHERR = {share_empty: ['Pega un código primero o abre un archivo de conjunto.', 'Paste a code first, or open an outfit file.'],
+  share_too_long: ['Eso es demasiado largo para ser un código de conjunto.', 'That is too long to be an outfit code.'],
+  share_not_code: ['No es un código de conjunto. Empiezan por SG1-L- (Lucía) o SG1-J- (Jason).', 'That isn’t an outfit code. They start with SG1-L- (Lucia) or SG1-J- (Jason).'],
+  share_version: ['Hecho con una versión más nueva. Actualiza e inténtalo de nuevo.', 'Made by a newer version. Update and try again.'],
+  share_checksum: ['El código no cuadra: copia el código entero otra vez.', 'This code doesn’t add up: copy the whole code again.'],
+  share_bad_code: ['El código es correcto pero no contiene un conjunto válido.', 'The code adds up, but it isn’t a valid outfit.'],
+  share_bad_file: ['Ese archivo no es un archivo de conjuntos válido.', 'That file isn’t a valid outfit file.'],
+  share_too_big: ['El archivo es demasiado grande para ser de conjuntos.', 'That file is too big for an outfit file.']};
+// an earlier clothing edit that is missing from this download (GET /api/wardrobe-check, engine/wardrobecheck.py)
+function wdcNote() {
+  const W = S.ui.wdc ||= {sig: '', report: null, hidden: ''};
+  if (!S.st?.hasSession || S.st.localEdit) return '';
+  const sig = JSON.stringify([S.st.selectionId, (S.st.slots || []).length]);
+  if (W.sig !== sig) { W.sig = sig; W.report = null; api('/api/wardrobe-check').then(r => { if (W.sig === sig) { W.report = r; bump(); } }).catch(() => {}); return ''; }
+  const r = W.report; if (!r || !['missing', 'elsewhere'].includes(r.status) || W.hidden === sig) return '';
+  const missing = r.status === 'missing';
+  return `<div class="card wd-check" role="alert"><div class="eyebrow">${L('AVISO', 'NOTICE')}</div><h3>${missing ? L('Tu edición de ropa anterior no está en estas partidas', 'Your earlier clothing edit isn’t in these saves') : L('Tu edición de ropa anterior está en otra partida', 'Your earlier clothing edit is in another save')}</h3>
+    <p class="note">${missing ? L('MVK dio ropa a una partida en una descarga anterior, pero ninguna de las que ha enviado la PS5 ahora la tiene. Suele deberse a que el envío no terminó o a que la sincronización automática de PS Plus devolvió una copia antigua. Abre esa descarga en «Descargas anteriores» y vuelve a enviarla, o repite la edición, y carga la partida desde Cargar partida, no Continuar.', 'MVK gave clothes to a save in an earlier download, but none of the saves the PS5 sent this time has them. Usually the send-back didn’t finish or PS Plus auto-sync put an older copy back. Open that download under Earlier downloads and send it back, or repeat the edit, and load the save from Load Game, not Continue.') : L('Otra partida sí tiene la ropa: cárgala desde Cargar partida en el juego.', 'Another save does have the clothes: load it from Load Game in the game.')}</p>
+    <div class="row-acts"><button class="btn sm" data-a="wdc-hide">${L('Ocultar', 'Hide')}</button></div></div>`;
+}
+function importDialog() {
+
+  const u = S.ui.wd, c = oeChar(u.who); if (!c) return;
+  const slotsOk = c.slots.filter(x => x.listed !== false && x.slot !== c.current?.slot);
+  let list = null, pick = 0, err = '';
+  const draw = () => `<div class="eyebrow">${L('EDITOR DE CONJUNTOS', 'OUTFIT EDITOR')}</div><h3>${L('Importar conjunto', 'Import outfit')}</h3>
+    <p class="note">${L('Pega un código (SG1-…) o abre un archivo .sgoutfit.json. Se lee con comprobaciones estrictas y el conjunto queda preparado en la ranura que elijas; tú decides si lo guardas.', 'Paste a code (SG1-…) or open a .sgoutfit.json file. It is read strictly and the outfit is staged in the slot you pick; you decide whether to save it.')}</p>
+    <textarea id="osh-text" class="in" rows="3" placeholder="SG1-L-…" spellcheck="false"></textarea>
+    <div class="row-acts"><button class="btn sm" data-m="read">${L('Leer código', 'Read code')}</button><label class="btn sm">${L('Abrir archivo', 'Open file')}<input id="osh-file" type="file" accept=".json,application/json" hidden></label></div>
+    ${err ? `<p class="note pink" role="alert">${esc(err)}</p>` : ''}
+    ${list ? `<div class="osh-list"><label>${L('Conjunto', 'Outfit')} <select class="in sm" id="osh-pick">${list.map((o, i) => `<option value="${i}" ${i === pick ? 'selected' : ''}>${esc(o.name || 'Outfit ' + (i + 1))} · ${o.character === 'jason' ? 'Jason' : 'Lucía'} · ${o.kits.length} ${L('prendas', 'garments')}</option>`).join('')}</select></label>
+      <p class="note">${list[pick].kits.map(k => esc(gName(k[0]))).join(', ') || '—'}</p>
+      ${list[pick].character !== u.who ? `<p class="note pink">${L('Este conjunto es de ', 'This outfit is for ')}${list[pick].character === 'jason' ? 'Jason' : 'Lucía'}${L(': cambia de personaje en el probador para usarlo.', ': switch character in the fitting room to use it.')}</p>` : `<label>${L('Ranura', 'Slot')} <select class="in sm" id="osh-slot">${slotsOk.map((x, i) => `<option value="${x.slot}" ${x.slot === u.slot ? 'selected' : ''}>${L('Conjunto', 'Outfit')} ${String(i + 1).padStart(2, '0')}${x.empty ? ' · ' + L('vacío', 'empty') : ''}</option>`).join('')}</select></label>`}</div>` : ''}
+    <div class="dlg-acts"><button class="btn" data-m="close">${L('Cerrar', 'Close')}</button>${list && list[pick].character === u.who ? `<button class="btn pri" data-m="use">${L('Preparar en la ranura', 'Stage in slot')}</button>` : ''}</div>`;
+  const redraw = text => { const m = document.querySelector('#modal .dlg'); m.innerHTML = draw(); if (text != null) m.querySelector('#osh-text').value = text; wire(); };
+  const read = async (kind, text) => {
+    err = ''; list = null; pick = 0;
+    try { kind === 'code' ? SH().decode(text) : SH().parseFile(text); } catch (e) { const x = SHERR[e.code] || SHERR.share_bad_file; err = L(x[0], x[1]); redraw(kind === 'code' ? text : ''); return; }
+    let r; try { r = await api('/api/outfit-editor/import', kind === 'code' ? {code: text} : {file: text}); } catch (e) { r = {refused: e.code || 'request_failed'}; }
+    if (r.refused || !Array.isArray(r.outfits) || !r.outfits.length) { const x = SHERR[r.refused] || SHERR.share_bad_file; err = L(x[0], x[1]); }
+    else { list = r.outfits; pick = Math.max(0, list.findIndex(o => o.character === u.who)); }
+    redraw(kind === 'code' ? text : '');
+  };
+  const wire = () => {
+    const m = document.querySelector('#modal');
+    m.querySelector('#osh-file').onchange = async e => { const f = e.target.files[0]; if (!f) return; if (f.size > SH().MAX_FILE) { err = L(...SHERR.share_too_big); redraw(''); return; } read('file', await f.text()); };
+    m.querySelector('#osh-pick')?.addEventListener('change', e => { pick = +e.target.value; redraw(m.querySelector('#osh-text').value); });
+  };
+  modal(draw(), async (a, b, m) => {
+    if (a === 'read') read('code', m.querySelector('#osh-text').value);
+    if (a === 'use') { const o = list[pick], sl = m.querySelector('#osh-slot')?.value; if (!sl) return;
+      (u.stage[u.who] ||= {})[sl] = {kits: o.kits.map(k => [k[0], k[1]]), label: o.label, flag: o.flag || 0}; u.slot = sl; u.sel = null; u.tried = null; closeModal(); bump();
+      toast(L('Conjunto preparado. Pulsa Guardar conjunto.', 'Outfit staged. Press Save outfit.')); }
+  });
+  wire();
+}
 function stageEdit(fn) {
   const u = S.ui.wd, c = oeChar(u.who); if (!u.sel || !c) return;
   const t = oeNow(u.who, c, u.slot); (u.stage[u.who] ||= {})[u.slot] = fn(t ? JSON.parse(JSON.stringify(t)) : null); u.tried = null; bump();

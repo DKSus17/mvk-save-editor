@@ -183,10 +183,40 @@ SHOOTING RANGE RECORDS (ContentPools ba7a26ca, 1.51.0; from pull request #128 by
               records; a pool the game hasn't created is skipped (the log's 'skipped': open that range in the game
               first). Only with the whole line: a course-by-course pick (choice['courses']) writes the stats only,
               since the course of each ContentId isn't known. Nothing removed, nothing else in ContentPools moves.
-  tested      NexusRisen (PS5, Dec 2026) wrote the 42 with his pull request and the game kept them. Whether the map then
-              shows gold and the finishes unlock is not tested yet: the rewards are the game's to give.
+  tested      NexusRisen (PS5, Dec 2026) wrote the 42 with his pull request and the game kept them. Map icons tested on a
+              PS5 by sauronshotdogs (1.51.0's Apply again, issue #117, 6 Dec 2026): "gun range shows gold on map as well
+              as on the range". In the same test the reward gun did NOT unlock at first ("but the gun isn't unlocked"):
+              one range (Cops and Robbers, Rodgers) had no pool in his save, so it was skipped. Once he completed that
+              range in the game, the gun came ("I completed the cops and robbers, and it unlocked the gun", #117, 6 Dec
+              2026), so the golds Save Garage wrote count towards it. The silver and gold finishes then unlocked in the game once he
+              started and failed a challenge at each range ("If the wraps aren't unlocked, you just need to go and fail a
+              challenge at each range", #117, 6 Dec 2026): the game hands them out itself, nothing written for them.
+              .88888 (PS5, Discord, 6 Dec 2026) confirms the map icons: after Save Garage's golds every course shows a
+              gold medal on the map (3-Point Range: Beginner, Intermediate and Advanced), while the gun shop still had
+              the Griffin exclusive Pocketblast DSG locked ("Get gold in all Griffin ranges"). So the page says: the
+              range rewards (the exclusive guns and the silver and gold finishes) unlock in the game once a challenge
+              is started at each range, even a failed one; a range never opened gets no medals until it is opened once
+              and the line applied again.
   refused     from the same pull request: removing dnf/failed pairs (the 100% saves keep them), creating a range's pool
               the game hasn't made, and rewriting the whole ContentPools text.
+  open (1.52.0, #117; read only, nothing written for these yet)
+              * Apply again: 'full' on a done line writes the pairs of every pool the game has made since (reapply.py),
+                so a save played on after an earlier edit gets the courses of the ranges opened meanwhile; a range never
+                opened still has no pool, and nothing can be written for it until it is opened in the game.
+              * Map icons: in the two independent game-written gold saves (VIC, saves/SARC0001) all 12 pools hold every
+                course's pairs, while Save Garage's gold saves hold 0 to 3 pools without pairs; no other range-keyed
+                difference was found (Discovery, ScriptContentPersistent). Settled: with the pairs written (1.51.0's
+                Apply again) the map shows gold on a PS5 (sauronshotdogs, #117, 6 Dec 2026; .88888, Discord, 6 Dec
+                2026: gold medal icons on every course).
+              * Weapon finishes (the all-silver and all-gold rewards): the unlock lists (weaponunlocks.py) of VIC and
+                SARC0001 (85% overall, all 42 golds) hold 18 ids at 15 that no other save scanned (60+) lists at all:
+                Stainless Steel (Polished) 1b24390f 40a4e837 49bec8f8 bf23b9b4 (the "silver"), Gold Plating (Polished)
+                10ada8f2 7cb117e3 afbd4838 c2198643, Bronze Plating (Polished) 1396d48f 98bae716 b776ec38 e6d657ac, the
+                camos 51b9222f 9d42c684 a05055a1 a3e0dec4 b4e1bd58 and the Hillinger M306 TMR kit 14212680 (names from
+                the game's item database), plus the Griffin Range Adept tattoos 0b405a7c 1d4dfe97 and f80a9e94 going 0
+                to 15. The game inserts new ids in the middle of a list and which list an id goes in isn't known, so
+                adding them is not done. Settled on a PS5 (sauronshotdogs, #117, 6 Dec 2026): with the pairs written,
+                the game hands them out itself once a challenge at each range is started and failed.
 
 POOL OPPONENTS DEFEATED 0/5 (pool; per-venue flag meaning inferred)
   rows        <68ea5b9f>.pool<venue> (bool) and gameswon.pool<venue> (int32) at 7 venues (delights, kowaachobee,
@@ -231,7 +261,9 @@ DRONE TIME TRIALS COMPLETED 0/42 (drones; the page writes 'full', TESTED ON A PS
   1.51.0      1.49.0 and 1.50.0 wrote completionstate 1 and no records. hotcrispy (PS5, 5 Dec 2026): the Top Fun trophy
               came, but the Top Fun Drones venue list kept every route as not done on the map. 'full' now writes 3
               (bit 2 added to a route at 1) and the 84 pairs at the end of the droneracing pool, as that save holds
-              them, and Apply again offers it on a save an older version completed. NOT TESTED ON A PS5 YET. The
+              them, and Apply again offers it on a save an older version completed. Tested on a PS5 by sauronshotdogs
+              (1.51.0's Apply again, issue #117, 6 Dec 2026): "Drones are now completed, as it gives me drone at my
+              residence" (the reward the game gives once every route is done). The
               Discovery section was compared too: no flag or name follows the routes there (one FlagState entry,
               daltonislanddronevenue_route_a, holds the same 0x80200 in that save and in VIC), so it is not written.
   writes      found = true; completionstate 3 where lower (bits added); attempts >= 1; routescompleted per venue and the two
@@ -332,7 +364,8 @@ LEVELS AND RISK
   not given.
 
 RISK: low for videogames; medium for the rest (counters are what the screen reads; shooting ranges' rows are what a
-genuine completion holds, without its scores; the other per-item encodings are inferred).
+genuine completion holds, without its scores, and their map medals are tested on a PS5 by sauronshotdogs and .88888;
+the other per-item encodings are inferred).
 """
 import json
 
@@ -441,7 +474,7 @@ def _places(pool):
     RANGE_PLACES for a shooting-range course at gold."""
     return POOL_PLACES.get(pool, PLACES)
 
-RACE_CHALLENGES = ((0x5f1c728d, None), (0x751cc590, None), (0x83bc934e, None), (0x9caae678, None), (0xf1ce4060, None),
+RACE_CHALLENGES = ((0x5f1c728d, None), (0x751cc590, None), (0x83bc934e, None), (0x9caae678, None), ('gellhornracewayambienttimetrial', 'Gellhorn Raceway time trial'),
                    ('gellhornracewaydragstrip', 'Gellhorn Raceway drag strip'), ('mountkalagadownhillmtb', 'Mount Kalaga downhill MTB'),
                    ('hamletbackyardbmx', 'Hamlet backyard BMX'), (0x5d16f293, None),
                    ('mudclubairtime', 'Mud Club air time'), ('mudclubhillclimb', 'Mud Club hill climb'),
@@ -456,7 +489,14 @@ RACE_CHALLENGES = ((0x5f1c728d, None), (0x751cc590, None), (0x83bc934e, None), (
 # highestmedal, so the map kept the old medal. {challenge (a hash or its name): the medal int's key}; the key is
 # the one after the best time's key, which matched stats besttime / bestscore in those saves. The others' keys are
 # unknown (no save has played them). The int is only raised where the game has made it, never added.
-RACE_MEDAL_INT = {0x5f1c728d: 0xe833ba3a, 0x9caae678: 0xe12a0d32, 0xf1ce4060: 0x7cb93563,
+# On a PS5 (sauronshotdogs, 1.51.0's Apply again, issue #117, 6 Dec 2026) the map still showed the Motocross Stunt Run,
+# the BMX Stunt Run and the Cycling Trial as not done or at bronze or silver: probably among the challenges whose medal
+# int key isn't known, so nothing is raised for them. Not working for those yet.
+# The Gellhorn Raceway time trial (f1ce4060 is joaat 'gellhornracewayambienttimetrial'): its best time int is 3740a1c1
+# and its medal int 7cb93563. dewrano (Discord, 6 Dec 2026) set both by hand on a PS5 save: on loading, the game said
+# "Map updated" and the race showed the new time and medal in both Stats and the map, so this is the mechanism the map
+# reads (tested on a PS5 for this challenge).
+RACE_MEDAL_INT = {0x5f1c728d: 0xe833ba3a, 0x9caae678: 0xe12a0d32, 'gellhornracewayambienttimetrial': 0x7cb93563,
                   'gellhornracewaydragstrip': 0xc346c9d9, 'mudclubairtime': 0xc36ba446, 'mudclubhillclimb': 0xb0084465,
                   'mudclubswamprun': 0x1374efb3, 'mudclubdragstrip': 0x6b2c8da5}
 MEDAL_INT_GOLD = 3
@@ -1348,9 +1388,11 @@ def apply(b, choice=None):
     if records:
         log.append(dict(rinfo, what='race_records', confidence='tested' if levels.get('races') == 'full' else 'experimental'))
         if POOL_NAME[DRONE_POOL_ID] in rinfo['added']:
-            log[-1]['drones'] = 'untested'          # the routes' records (1.51.0): from a game-written save, not PS5-tested
+            log[-1]['drones'] = 'tested by sauronshotdogs'   # the routes' records (1.51.0): PS5-tested, issue #117
         if any(POOL_NAME[p] in rinfo['added'] for p in RANGE_CONTENT):
-            log[-1]['ranges'] = 'tested by NexusRisen'      # the courses' medals (1.51.0, pull request #128)
+            log[-1]['ranges'] = 'tested by NexusRisen'      # the courses' medals (1.51.0, pull request #128); the map's
+                                                            # gold, the reward gun and the finishes tested by
+                                                            # sauronshotdogs (#117)
     medals = 0
     if levels.get('racechallenges') == 'full' and SCRIPT_PERSISTENT not in records:   # the map's medal (RACE_MEDAL_INT)
         try:

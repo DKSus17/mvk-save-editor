@@ -1,0 +1,239 @@
+// Vehículos: Garaje, Taller 3D and Vehículos especiales (engine/garage.py through GET /api/garage and the garage edit).
+import {S, L, esc, nf, toast, modal, closeModal, menu, data, dataReady, draft, garageDraft, bump, api, pill, exp, pills, wait, failed, errText} from './core.js';
+import {attach, showCar, control, carInfo, paint, quality, setQuality} from './m3d.js';
+
+const ART = () => window.SG_ART || {vehicles: {}};
+const G = () => data('garage');
+const cat = () => { const g = G(); return dataReady(g) ? (g.__cat ||= new Map(g.catalogue.map(m => [m.model, m]))) : new Map(); };
+const label = model => { const m = cat().get(model); return m?.label || m?.name || model; };
+const carArt = model => { const m = cat().get(model), a = ART().vehicles; const x = m && (a[m.name] || a[model]); return x ? 'art/vehicles/' + x[1] : ''; };
+const standoutArt = v => { const g = G(); const s = dataReady(g) && g.standouts.find(x => x.model === v.model && (!v.preset || x.preset === v.preset)); return s ? 'art/standouts/' + s.image : ''; };
+const parked = () => { const g = G(); if (!dataReady(g)) return []; const rm = new Set(garageDraft().remove || []); return g.vehicles.filter(v => v.spot != null && !rm.has(v.key || v.spotId)); };
+const spotLabel = v => { const g = G(); const sp = dataReady(g) && g.spots.find(x => x.id === v.spotId); return sp?.label || L('Garaje', 'Garage'); };
+const freeSpots = () => { const g = G(); if (!dataReady(g)) return []; const taken = new Set((garageDraft().add || []).map(a => a.spot).filter(Boolean)); return g.spots.filter(x => x.free && !taken.has(x.id)); };
+const pic = v => v.preset ? standoutArt(v) : carArt(v.model) || standoutArt({model: v.model});
+const total = () => { const g = G(); const gd = garageDraft(); return dataReady(g) ? g.vehicles.length + (gd.add || []).length - (gd.remove || []).length : 0; };
+function tidy() { const gd = garageDraft(); for (const k of Object.keys(gd)) if (Array.isArray(gd[k]) && !gd[k].length) delete gd[k]; if (gd.properties && !gd.properties.give?.length) delete gd.properties; const d = draft(); if (!Object.keys(gd).filter(k => k !== 'experimental').length) delete d.garage; }
+const plateShown = v => (garageDraft().plates || []).find(p => p.key === v.key)?.to ?? v.plate;
+const TRACK = {integrated: ['Integrado', 'Built in'], aftermarket: ['Instalado', 'Fitted'], none: ['Ausente', 'None']};
+
+// ---- Garaje
+const garaje = {
+  needSave: true,
+  view() {
+    const g = G(); if (g === undefined) return wait(); if (g.failed) return failed(g);
+    if (g.problem) return `<div class="panel"><p class="lead">${L('El garaje de esta partida no se puede leer.', 'This save’s garage can’t be read.')}</p></div>`;
+    const cars = parked(), adds = garageDraft().add || [];
+    const u = S.ui.ga ||= {};
+    if (!cars.some(v => v.key === u.sel)) u.sel = cars[0]?.key;
+    const v = cars.find(x => x.key === u.sel);
+    const hero = v ? `<div class="card photo car-hero" style="${pic(v) ? `background-image:url('${pic(v)}')` : ''}">${pill(`${L('PLAZA', 'SPOT')} ${String((v.spot ?? 0) + 1).padStart(2, '0')}`)}<h1 class="car-name">${esc(label(v.model) || v.label)}</h1></div>`
+      : `<div class="card car-hero empty-hero"><p class="lead">${L('No hay coches aparcados en tus garajes.', 'No cars parked in your garages.')}</p></div>`;
+    const tk = v?.trackerKind ? TRACK[v.trackerKind] || [v.trackerKind, v.trackerKind] : TRACK.none;
+    const side = v ? `<div class="card side"><div class="eyebrow t">${L('VEHÍCULO APARCADO', 'PARKED VEHICLE')}</div><h2 class="hd">${esc(spotLabel(v))}</h2>
+      <div class="kv"><span>${L('Matrícula', 'Plate')}</span><b class="t mono">${esc(plateShown(v) || '—')}</b></div>
+      <div class="kv"><span>${L('Rastreador', 'Tracker')}</span><b class="t">${(garageDraft().untrack || []).includes(v.key) ? L('Se quitará', 'Will be removed') : L(...tk)}</b></div>
+      <div class="kv"><span>${L('Vehículos totales', 'Total vehicles')}</span><b class="t">${total()} / ${g.maxVehicles}</b></div>
+      <div class="row-acts sp"><button class="btn" data-a="to-shop">${L('Taller 3D', '3D shop')}</button><button class="btn" id="car-opts" data-a="opts">${L('Opciones', 'Options')} ⋯</button></div></div>` : '<div class="card side"></div>';
+    const thumbs = cars.map(x => `<button class="card photo car-thumb ${x.key === u.sel ? 'on' : ''}" style="${pic(x) ? `background-image:url('${pic(x)}')` : ''}" data-a="car" data-k="${esc(x.key)}"><b>${esc(label(x.model))}</b></button>`).join('')
+      + adds.map(a => `<div class="card photo car-thumb add" style="${carArt(a.model) ? `background-image:url('${carArt(a.model)}')` : ''}"><span class="pill">${L('SE AÑADIRÁ', 'TO ADD')}</span><b>${esc(label(a.model))}</b><button class="btn sm lnk x" data-a="unadd" data-model="${esc(a.model)}" data-spot="${esc(a.spot || '')}">${L('Quitar', 'Remove')}</button></div>`).join('');
+    return `<div class="garage-grid">${hero}${side}</div><div class="thumbs">${thumbs}</div>`;
+  },
+  bar() { return {extra: [{t: L('Añadir vehículo', 'Add vehicle'), a: 'add-car'}]}; },
+  act: {
+    car: b => { S.ui.ga.sel = b.dataset.k; bump(); },
+    'to-shop': () => { S.ui.shop = {sel: S.ui.ga.sel}; window.dispatchEvent(new CustomEvent('mvk-go', {detail: 'taller'})); },
+    opts: b => {
+      const v = parked().find(x => x.key === S.ui.ga.sel); if (!v) return;
+      const items = [{t: L('Ver en 3D', 'View in 3D'), k: '3d'}, {t: L('Cambiar matrícula', 'Change plate'), k: 'plate'}];
+      if (v.trackerEdit) items.push({t: (garageDraft().untrack || []).includes(v.key) ? L('Mantener rastreador', 'Keep tracker') : L('Quitar rastreador', 'Remove tracker'), k: 'track'});
+      items.push({t: L('Quitar vehículo', 'Remove vehicle'), k: 'rm', bad: true});
+      menu(b, items, k => carAction(v, k), {align: 'right', head: label(v.model).toUpperCase()});
+    },
+    'add-car': addCarDialog,
+    unadd: b => { const gd = garageDraft(); gd.add = (gd.add || []).filter(a => !(a.model === b.dataset.model && (a.spot || '') === b.dataset.spot)); tidy(); bump(); }
+  }
+};
+function carAction(v, k) {
+  const gd = garageDraft();
+  if (k === '3d') { S.ui.shop = {sel: v.key}; window.dispatchEvent(new CustomEvent('mvk-go', {detail: 'taller'})); return; }
+  if (k === 'track') { const s = new Set(gd.untrack || []); s.has(v.key) ? s.delete(v.key) : s.add(v.key); gd.untrack = [...s]; tidy(); bump(); return; }
+  if (k === 'rm') {
+    modal(`<div class="eyebrow c">${L('GARAJE', 'GARAGE')}</div><h3>${L('¿Quitar vehículo?', 'Remove vehicle?')}</h3><p>${esc(label(v.model))} · ${esc(spotLabel(v))}. ${L('Se quitará de la partida al guardar.', 'It is removed from the save when you save.')}</p>
+      <div class="dlg-acts"><button class="btn" data-m="close" data-focus>${L('Cancelar', 'Cancel')}</button><button class="btn bad" data-m="go">${L('Quitar vehículo', 'Remove vehicle')}</button></div>`, a => {
+      if (a !== 'go') return; gd.remove = [...new Set([...(gd.remove || []), v.key || v.spotId])]; tidy(); closeModal(); bump(); });
+    return;
+  }
+  if (k === 'plate') {
+    if (!v.plateEdit) { toast(L('La matrícula de este coche no se puede cambiar aquí.', 'This car’s plate can’t be changed here.')); return; }
+    const P = G().plates || {length: 8};
+    modal(`<div class="eyebrow t">${L('MATRÍCULA', 'PLATE')}</div><h3>${L('Cambiar matrícula', 'Change plate')}</h3><p>${L('Hasta 8 caracteres: letras y números.', 'Up to 8 characters: letters and numbers.')}</p>
+      <input class="in plate-in" id="plate-in" maxlength="${P.length || 8}" value="${esc(plateShown(v) || '')}" data-focus>
+      <div class="dlg-acts"><button class="btn" data-m="close">${L('Cancelar', 'Cancel')}</button><button class="btn pri" data-m="go">${L('Aplicar', 'Apply')}</button></div>`, a => {
+      if (a !== 'go') return;
+      const to = document.getElementById('plate-in').value.toUpperCase().replace(/[^A-Z0-9 ]/g, '').slice(0, P.length || 8);
+      const list = (gd.plates || []).filter(p => p.key !== v.key);
+      if (to && to.trim() !== String(v.plate || '').trim()) list.push({key: v.key, from: v.plate, to});
+      gd.plates = list; tidy(); closeModal(); bump();
+    });
+  }
+}
+function addCarDialog() {
+  const g = G(); if (!dataReady(g)) return;
+  const spots = freeSpots();
+  const list = g.catalogue.filter(m => !m.noRecord && !m.edition && m.label).sort((a, b) => a.label.localeCompare(b.label));
+  const draw = q => `<div class="eyebrow t">${L('GARAJE', 'GARAGE')}</div><h3>${L('Añadir vehículo', 'Add vehicle')}</h3>
+    <label class="fld"><span>${L('PLAZA DE DESTINO', 'TARGET SPOT')}</span><select class="in" id="add-spot">${spots.map(s => `<option value="${esc(s.id)}">${esc(s.label)} · ${L('Plaza', 'Spot')} ${s.index + 1}${s.experimental ? ' · exp.' : ''}</option>`).join('') || `<option value="">${L('Sin plazas libres', 'No free spots')}</option>`}</select></label>
+    <input class="in" id="add-q" placeholder="${L('Buscar modelo', 'Search model')}" value="${esc(q)}" autocomplete="off">
+    <div class="pick-list tall">${list.filter(m => !q || (m.label + ' ' + m.class).toLowerCase().includes(q.toLowerCase())).slice(0, 80).map(m => `<button class="pick-row" data-m="pick" data-model="${m.model}"><b>${esc(m.label)}</b><span>${esc(m.class || '')}${m.special ? ' · ' + L('especial', 'special') : ''}</span></button>`).join('')}</div>
+    <div class="dlg-acts"><button class="btn" data-m="close">${L('Cerrar', 'Close')}</button></div>`;
+  modal(draw(''), (a, b) => {
+    if (a !== 'pick') return;
+    const spot = document.getElementById('add-spot')?.value;
+    if (!spot) { toast(L('No hay plazas libres.', 'No free spots.')); return; }
+    const gd = garageDraft(); (gd.add ||= []).push({model: b.dataset.model, spot, record: 'donor'});
+    if (spots.find(s => s.id === spot)?.experimental) gd.experimental = true;
+    closeModal(); toast(L('Se añadirá al guardar.', 'It is added when you save.')); bump();
+  }, 'dlg-wide');
+  const q = document.getElementById('add-q');
+  q.oninput = () => { const v = q.value, pos = q.selectionStart; document.querySelector('#modal .dlg').innerHTML = draw(v); const n = document.getElementById('add-q'); n.focus(); n.setSelectionRange(pos, pos); n.oninput = q.oninput; };
+}
+
+// ---- Taller 3D
+const modsCache = {};
+function slotsFor(model) {
+  const g = G(); const own = dataReady(g) && g.mods?.models?.[model]; if (own) return own;
+  if (modsCache[model]) return modsCache[model];
+  modsCache[model] = 'wait';
+  api('/api/garage/mods?model=' + model).then(r => { modsCache[model] = r?.models?.[model] || []; bump(); }).catch(() => { modsCache[model] = []; bump(); });
+  return 'wait';
+}
+const SLOT_ES = {bumper_f: 'Parachoques delantero', bumper_r: 'Parachoques trasero', spoiler: 'Alerón', roof_attachments: 'Portaequipajes', rims: 'Llantas', livery: 'Decoración', skirts: 'Faldones', bonnet: 'Capó', exhaust: 'Escape', grill: 'Rejilla', intakes: 'Tomas de aire', splitter: 'Splitter', diffuser: 'Difusor', bullbars: 'Defensa', towing: 'Enganche', roof_spoiler: 'Alerón de techo', tyres: 'Neumáticos', skirt_splitter: 'Splitter lateral'};
+const slotName = sl => L(SLOT_ES[sl.slot] || sl.label, sl.label || sl.slot);
+const modPicks = v => (garageDraft().mods || []).find(m => m.key === v.key)?.set || {};
+const modNow = (v, sl) => { const p = modPicks(v); return sl in p ? p[sl] : v.mods?.slots?.[sl]?.part ?? null; };
+const taller = {
+  needSave: true,
+  view() {
+    const g = G(); if (g === undefined) return wait(); if (g.failed) return failed(g);
+    const cars = parked(), u = S.ui.shop ||= {};
+    if (!cars.some(v => v.key === u.sel)) u.sel = cars[0]?.key;
+    const v = cars.find(x => x.key === u.sel);
+    if (!v) return `<div class="panel"><p class="lead">${L('No hay coches aparcados para personalizar.', 'No parked cars to customise.')}</p></div>`;
+    const sls = slotsFor(v.model), can = !!v.modEdit;
+    const list = Array.isArray(sls) ? sls : [];
+    const first = ['bumper_f', 'roof_attachments', 'rims', 'livery'];
+    const main = [...list.filter(s => first.includes(s.slot)), ...list.filter(s => !first.includes(s.slot))];
+    const shown = u.all ? main : main.slice(0, 4);
+    const sel = sl => { const cur = modNow(v, sl.slot); return `<label class="fld"><span>${esc(slotName(sl).toUpperCase())}</span><select class="in" data-in="mod" data-slot="${sl.slot}" ${can ? '' : 'disabled'}>
+      ${sl.nullable !== false ? `<option value="" ${cur == null ? 'selected' : ''}>${L('De serie', 'Stock')}</option>` : ''}${(sl.options || []).map((p, i) => `<option value="${p}" ${p === cur ? 'selected' : ''}>${L('Opción', 'Option')} ${i + 1}${(sl.stock || []).includes(p) ? ' · ' + L('de serie', 'stock') : ''}</option>`).join('')}</select></label>`; };
+    const sw = u.info?.model === v.model ? u.info.swatches : [];
+    return `<div class="shop-grid"><div class="card stage-card car"><div class="stage-head"><div><div class="eyebrow t">${L('VISTA 3D', '3D VIEW')} / ${L('VEHÍCULO APARCADO', 'PARKED VEHICLE')}</div><h2 class="hd">${esc(label(v.model))}</h2></div>
+          <select class="in sm" data-in="car" aria-label="${L('Coche', 'Car')}">${cars.map(c => `<option value="${esc(c.key)}" ${c.key === v.key ? 'selected' : ''}>${esc(label(c.model))}</option>`).join('')}</select></div>
+        <div class="stage3d car" data-3d="car"><div class="stage-rings"></div></div><p class="stage-msg note"></p>
+        <div class="stage-ctl"><button class="btn sm" data-a="v3" data-do="turn">${L('Girar', 'Turn')}</button><button class="btn sm" data-a="v3" data-do="in">Zoom +</button><button class="btn sm" data-a="v3" data-do="out">Zoom −</button><button class="btn sm" data-a="v3" data-do="reset">${L('Restablecer', 'Reset')}</button>
+          <select class="in sm" data-in="q" aria-label="${L('Nivel de detalle', 'Detail level')}"><option value="hd" ${quality() === 'hd' ? 'selected' : ''}>${L('Alto detalle', 'High detail')}</option><option value="web" ${quality() === 'web' ? 'selected' : ''}>${L('Rápido', 'Fast')}</option></select></div></div>
+      <div class="card side"><div class="side-h"><h2 class="hd">${L('Personalización', 'Customisation')}</h2>${exp()}</div>
+        ${can ? '' : `<p class="note">${L('Las piezas de este coche no se pueden cambiar (no está aparcado con registro propio).', 'This car’s parts can’t be changed (it isn’t parked with its own record).')}</p>`}
+        ${sls === 'wait' ? wait(L('Buscando piezas…', 'Looking up parts…')) : list.length ? shown.map(sel).join('') : `<p class="note">${L('El juego no tiene piezas para este modelo.', 'The game has no parts for this model.')}</p>`}
+        ${sw.length ? `<div class="eyebrow">${L('PINTURA · PREVISUALIZACIÓN', 'PAINT · PREVIEW')}</div><div class="swatches">${sw.slice(0, 10).map(c => `<button class="sw ${u.paint === c ? 'on' : ''}" style="--sw:${c}" data-a="paint" data-c="${c}" aria-label="${c}"></button>`).join('')}</div>` : ''}
+        ${main.length > 4 ? `<button class="btn lnk more" data-a="all">${u.all ? L('Menos piezas', 'Fewer parts') : L('Más piezas del modelo', 'More parts of the model')} ›</button>` : ''}</div></div>`;
+  },
+  mount() {
+    const u = S.ui.shop, v = parked().find(x => x.key === u?.sel), host = document.querySelector('[data-3d="car"]');
+    if (!v || !host) return;
+    attach('car', host);
+    showCar('car', {model: v.model, mods: {...Object.fromEntries(Object.entries(v.mods?.slots || {}).map(([k, x]) => [k, x?.part])), ...modPicks(v)}, words: v.mods?.words, paint: u.paint});
+    if (u.info?.model !== v.model) carInfo(v.model, v.mods?.words).then(i => { if (i) { u.info = {model: v.model, ...i}; bump(); } });
+  },
+  bar() { const n = (garageDraft().mods || []).length; return {status: n ? L(`Piezas modificadas · ${n} coche(s) · experimental`, `Parts changed · ${n} car(s) · experimental`) : L('Piezas modificadas · experimental', 'Parts changed · experimental'), dot: 'pend', btns: [{t: L('Deshacer cambios', 'Undo changes'), a: 'mods-undo', dis: !n}, {t: L('Guardar cambios', 'Save changes'), a: 'save', pri: 1}]}; },
+  act: {
+    v3: b => control('car', b.dataset.do),
+    paint: b => { S.ui.shop.paint = b.dataset.c; paint('car', b.dataset.c); bump(); },
+    all: () => { S.ui.shop.all = !S.ui.shop.all; bump(); },
+    'mods-undo': () => { const gd = garageDraft(); delete gd.mods; tidy(); bump(); }
+  },
+  input(el) {
+    const u = S.ui.shop;
+    if (el.dataset.in === 'car') { u.sel = el.value; u.paint = null; bump(); return; }
+    if (el.dataset.in === 'q') { setQuality(el.value); bump(); return; }
+    if (el.dataset.in === 'mod') {
+      const v = parked().find(x => x.key === u.sel); if (!v) return;
+      const gd = garageDraft(), sl = el.dataset.slot, part = el.value || null, rec = v.mods?.slots?.[sl]?.part ?? null;
+      const list = gd.mods ||= []; let m = list.find(x => x.key === v.key); if (!m) list.push(m = {key: v.key, set: {}});
+      if (part === rec) delete m.set[sl]; else m.set[sl] = part;
+      gd.mods = list.filter(x => Object.keys(x.set).length); gd.experimental = true; tidy(); bump();
+    }
+  }
+};
+
+// ---- Vehículos especiales: standouts (experimental), edition cars, police and emergency looks
+const especiales = {
+  needSave: true,
+  view() {
+    const g = G(); if (g === undefined) return wait(); if (g.failed) return failed(g);
+    const u = S.ui.sp ||= {tab: 'stand', group: 'police'};
+    const gd = garageDraft(), adds = gd.add || [], expOn = !!gd.experimental;
+    const spots = freeSpots();
+    const head = `<h1 class="big">${L('Vehículos especiales', 'Special vehicles')}</h1>${pills([['stand', L('Destacados', 'Standouts')], ['ed', L('Edición', 'Edition')], ['pol', L('Policía y emergencias', 'Police and emergency')]], u.tab, 'sptab')}`;
+    const target = `<div class="card dest"><div><div class="eyebrow">${L('PLAZA DE DESTINO', 'TARGET SPOT')}</div><select class="in" data-in="spot">${spots.map(s => `<option value="${esc(s.id)}" ${s.id === u.spot ? 'selected' : ''}>${esc(s.label)} · ${L('Plaza libre', 'Free spot')} ${s.index + 1}</option>`).join('') || `<option value="">${L('Sin plazas libres', 'No free spots')}</option>`}</select></div>
+      <div class="dest-r">${exp()}<span class="note">${L('Las variantes destacadas requieren Experimental.', 'Standout variants need Experimental.')}</span><label class="switch"><input type="checkbox" data-in="exp" ${expOn ? 'checked' : ''}><span></span></label></div></div>`;
+    if (!spots.some(s => s.id === u.spot)) u.spot = spots[0]?.id;
+    if (u.tab === 'stand') {
+      return head + `<div class="stand-row">${g.standouts.filter(s => s.image).slice(0, 60).map(s => { const on = adds.some(a => a.standout === s.preset && a.model === s.model);
+        return `<button class="card photo stand ${on ? 'on' : ''}" style="background-image:url('art/standouts/${esc(s.image)}')" data-a="stand" data-model="${s.model}" data-preset="${s.preset}"><b>${esc(s.name)}</b>${on ? pill(L('SE AÑADIRÁ', 'TO ADD')) : ''}</button>`; }).join('')}</div>` + target;
+    }
+    if (u.tab === 'ed') {
+      return head + `<div class="ed-grid">${g.editionCars.map(e => { const on = adds.some(a => a.edition && a.model === e.model);
+        return `<div class="card ed"><div class="ed-pic" style="${carArt(e.model) ? `background-image:url('${carArt(e.model)}')` : ''}"></div><div class="eyebrow">${esc(e.edition || '')}</div><h3>${esc(e.label || e.name)}</h3>
+          <p class="note">${esc(e.garageLabel || '')}${e.experimental ? ' · ' + L('experimental', 'experimental') : ''}</p>
+          ${e.owned ? pill(L('EN TU GARAJE', 'IN YOUR GARAGE')) : `<button class="btn sm ${on ? 'pri' : ''}" data-a="ed" data-model="${e.model}">${on ? L('Se añadirá', 'Will be added') : L('Añadir', 'Add')}</button>`}</div>`; }).join('') || `<p class="note">${L('No hay coches de edición en esta partida.', 'No edition cars in this save.')}</p>`}</div>` + target;
+    }
+    const groups = [...new Set(g.policeLooks.map(x => x.group))];
+    if (!groups.includes(u.group)) u.group = groups[0];
+    const looks = g.policeLooks.filter(x => x.group === u.group);
+    if (!looks.some(x => x.id === u.look)) u.look = looks[0]?.id;
+    const look = looks.find(x => x.id === u.look);
+    const GN = {police: ['Policía', 'Police'], fire: ['Bomberos', 'Fire'], ems: ['Emergencias', 'Ambulance'], ambulance: ['Ambulancia', 'Ambulance'], other: ['Otros', 'Other']};
+    return `<div class="pol-grid"><div class="card stage-card police"><div class="eyebrow t">${L('POLICÍA Y EMERGENCIAS', 'POLICE AND EMERGENCY')}</div>
+        <div class="stage3d car" data-3d="police"><div class="stage-rings"></div></div><p class="stage-msg note"></p><h1 class="car-name">${esc(look?.label || '')}</h1>
+        <div class="pol-switch">${pills([['stand', L('Destacados', 'Standouts')], ['ed', L('Edición', 'Edition')], ['pol', L('Policía', 'Police')]], u.tab, 'sptab')}</div></div>
+      <div class="card side"><h2 class="hd">${L('Configuraciones', 'Configurations')}</h2>
+        <label class="fld"><span>${L('GRUPO', 'GROUP')}</span><select class="in" data-in="group">${groups.map(x => `<option value="${x}" ${x === u.group ? 'selected' : ''}>${esc(L(...(GN[x] || [x, x])))}</option>`).join('')}</select></label>
+        <div class="looks">${looks.map(x => { const on = adds.some(a => a.police && a.model === x.model && (a.variant || null) === (x.variant || null));
+          return `<button class="look ${x.id === u.look ? 'on' : ''}" data-a="look" data-id="${esc(x.id)}"><b>${esc(x.label)}</b><span>${x.roofBar?.length ? L('Barra luminosa', 'Light bar') : x.slicktop ? 'Slicktop' : L('Configuración', 'Configuration') + ' ' + (x.config ?? '')}</span>
+            ${x.tested ? pill(L('PROBADO EN PS5', 'TESTED ON PS5')) : pill(L('SIN PROBAR', 'UNTESTED'), 'warn')}${on ? ' ' + pill(L('SE AÑADIRÁ', 'TO ADD'), 'pinkp') : ''}</button>`; }).join('')}</div>
+        <label class="fld"><span>${L('PLAZA DE DESTINO', 'TARGET SPOT')}</span><select class="in" data-in="spot">${spots.map(s => `<option value="${esc(s.id)}" ${s.id === u.spot ? 'selected' : ''}>${esc(s.label)} · ${s.index + 1}</option>`).join('')}</select></label></div></div>`;
+  },
+  mount() {
+    const u = S.ui.sp; if (u?.tab !== 'pol') return;
+    const g = G(), host = document.querySelector('[data-3d="police"]'), look = dataReady(g) && g.policeLooks.find(x => x.id === u.look);
+    if (!host || !look) return; attach('police', host); showCar('police', {model: look.model, cfg: look.config});
+  },
+  bar() { return {extra: [{t: L('Añadir vehículo', 'Add vehicle'), a: 'sp-add'}]}; },
+  act: {
+    sptab: b => { S.ui.sp.tab = b.dataset.sptab; bump(); },
+    stand: b => { const u = S.ui.sp; u.pick = {standout: b.dataset.preset, model: b.dataset.model}; addSpecial(); },
+    ed: b => { const gd = garageDraft(), m = b.dataset.model; const on = (gd.add || []).some(a => a.edition && a.model === m);
+      gd.add = on ? gd.add.filter(a => !(a.edition && a.model === m)) : [...(gd.add || []), {model: m, edition: true}]; tidy(); bump(); },
+    look: b => { S.ui.sp.look = b.dataset.id; bump(); },
+    'sp-add': () => { const u = S.ui.sp; if (u.tab === 'pol') { const g = G(), x = g.policeLooks.find(l => l.id === u.look); if (x) { u.pick = {police: true, model: x.model, variant: x.variant}; addSpecial(); } } else toast(L('Elige un vehículo de la lista.', 'Pick a vehicle from the list.')); }
+  },
+  input(el) {
+    const u = S.ui.sp;
+    if (el.dataset.in === 'spot') u.spot = el.value;
+    if (el.dataset.in === 'group') { u.group = el.value; u.look = null; bump(); }
+    if (el.dataset.in === 'exp') { const gd = garageDraft(); if (el.checked) gd.experimental = true; else { delete gd.experimental; gd.add = (gd.add || []).filter(a => !a.standout); } tidy(); bump(); }
+  }
+};
+function addSpecial() {
+  const u = S.ui.sp, p = u.pick, gd = garageDraft();
+  if (!u.spot) { toast(L('No hay plazas libres para añadirlo.', 'No free spot to add it to.')); return; }
+  if (p.standout && !gd.experimental) { toast(L('Activa Experimental para añadir destacados.', 'Turn on Experimental to add standouts.')); return; }
+  const same = a => a.model === p.model && (p.standout ? a.standout === p.standout : a.police && (a.variant || null) === (p.variant || null));
+  if ((gd.add || []).some(same)) { gd.add = gd.add.filter(a => !same(a)); tidy(); bump(); return; }
+  (gd.add ||= []).push({model: p.model, spot: u.spot, record: 'donor', ...(p.standout ? {standout: p.standout} : {}), ...(p.police ? {police: true} : {}), ...(p.police && p.variant ? {variant: p.variant} : {})});
+  toast(L('Se añadirá al guardar.', 'It is added when you save.')); bump();
+}
+
+export const screens = {garaje, taller, especiales};

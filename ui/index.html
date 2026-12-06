@@ -7,7 +7,10 @@
   <title>MVK Save Editor</title>
   <link rel="icon" href="art/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="shell.css">
-  <script defer src="shell.js"></script>
+  <link rel="stylesheet" href="mvk/mvk.css">
+  <script type="importmap">{"imports": {"three": "./vendor/three/build/three.module.min.js", "three/addons/": "./vendor/three/examples/jsm/"}}</script>
+  <script src="art/pictures.js"></script>
+  <script type="module" src="mvk/app.js"></script>
 </head>
 <body>
   <div class="app" id="app">
@@ -23,11 +26,7 @@
     <div class="body">
       <nav class="tabs" id="tabs" aria-label="Section"></nav>
       <main id="view" tabindex="-1"></main>
-      <div class="frames" id="frames" hidden>
-        <iframe id="frame-work" title="Editor" hidden></iframe>
-        <iframe id="frame-classic" title="Classic workspace" hidden></iframe>
-      </div>
-      <div class="actionbar" id="actionbar"><span class="st"><i class="dot" id="dot"></i><span id="st-t"></span></span><span class="acts" id="acts"></span></div>
+      <div class="actionbar" id="actionbar"></div>
       <footer class="legal"><span>Based on Save Garage by NotHGM (<a href="https://github.com/NotHGM/save-garage" target="_blank" rel="noopener">https://github.com/NotHGM/save-garage</a>)</span><span id="mod"></span></footer>
     </div>
   </div>

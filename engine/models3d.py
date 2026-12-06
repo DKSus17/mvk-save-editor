@@ -140,4 +140,4 @@ def page_csp(html, cfg):
         "default-src 'self'", 'script-src ' + ' '.join(["'self'"] + hashes),
         "style-src 'self' 'unsafe-inline'", 'img-src ' + ' '.join(img), "font-src 'self'",
         'connect-src ' + ' '.join(connect), "media-src 'self'", "worker-src 'none'", "object-src 'none'", "base-uri 'none'",
-        "form-action 'self'", "frame-ancestors 'none'"])
+        "form-action 'self'", "frame-ancestors 'self'"])

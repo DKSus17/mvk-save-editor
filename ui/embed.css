@@ -1,0 +1,16 @@
+/* The classic editing panels inside the MVK shell: no masthead, no footer, flat surfaces, the shell's type. */
+.embed .mast, .embed .foot, .embed .route { display: none !important; }
+.embed body { background: #0e0f11; font-size: 14px; }
+.embed main { max-width: none; padding: 20px 28px 96px; }
+.embed * { box-shadow: none !important; text-shadow: none !important; }
+.embed .panel, .embed .card, .embed .title-card { background: transparent; border-radius: 0; border-color: #24272c; }
+.embed .btn, .embed .chip, .embed .mast-pill { border-radius: 6px; }
+.embed h1, .embed h2, .embed .h3 { letter-spacing: -.01em; font-weight: 600; }
+.embed .title-card h1 { font-size: 1.5rem; }
+.embed ::-webkit-scrollbar { width: 10px; height: 10px; }
+.embed ::-webkit-scrollbar-thumb { background: #2f3338; border-radius: 6px; }
+.embed { --sg-glow-sunset: none; --sg-glow: none; }
+.embed .round .disc { border-radius: 8px; }
+.embed .round .disc::after { border-radius: 10px; }
+.embed .sections { gap: 6px 10px; margin-bottom: 20px; }
+.embed [class*="pill"], .embed .tag, .embed .slot-tag, .embed .seg, .embed .seg > * { border-radius: 6px; }

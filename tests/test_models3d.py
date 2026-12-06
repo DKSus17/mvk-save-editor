@@ -176,7 +176,7 @@ class Endpoints(unittest.TestCase):
         self.assertEqual(js.count('six.mics.dev'), 3)          # the credit for the Teleport map's city models: text, link, label
 
     def test_page_policy(self):
-        status, headers, body = request('GET', '/')
+        status, headers, body = request('GET', '/legacy.html')
         csp = headers['Content-Security-Policy']
         m = re.search(rb'<script type="importmap">(.*?)</script>', body, re.S)
         self.assertIsNotNone(m)
@@ -187,16 +187,16 @@ class Endpoints(unittest.TestCase):
         self.assertEqual(parts['img-src'], "'self' data: blob: https://savegarage.dev")  # their garment pictures
         self.assertNotIn('six.mics.dev', csp)
         app.CFG['models3d'] = {'assetsBase': ''}
-        csp = request('GET', '/')[1]['Content-Security-Policy']
+        csp = request('GET', '/legacy.html')[1]['Content-Security-Policy']
         self.assertEqual(dict(p.split(' ', 1) for p in csp.split('; '))['connect-src'], "'self' blob:")
         self.assertNotIn('unsafe-eval', csp)
         app.CFG['models3d'] = {'assetsBase': 'https://savegarage.dev/web3d/'}
-        csp = request('GET', '/')[1]['Content-Security-Policy']
+        csp = request('GET', '/legacy.html')[1]['Content-Security-Policy']
         self.assertEqual(dict(p.split(' ', 1) for p in csp.split('; '))['connect-src'], "'self' blob: https://savegarage.dev")
         self.assertEqual(request('GET', '/app.js')[1].get('Content-Security-Policy'), None)
 
     def test_no_inline_handlers_in_the_page(self):
-        for f in ('app.js', 'index.html', 'i18n.js'):
+        for f in ('app.js', 'legacy.html', 'i18n.js'):
             self.assertIsNone(re.search(r'\son(?:click|submit|load|error|input|change)="', (ROOT / 'ui' / f).read_text('utf-8')), f)
 
 
@@ -213,7 +213,7 @@ class Vendored(unittest.TestCase):
         self.assertIn('MIT License', (base / 'LICENSE.md').read_text('utf-8'))
 
     def test_the_import_map_points_at_it(self):
-        html = (ROOT / 'ui' / 'index.html').read_text('utf-8')
+        html = (ROOT / 'ui' / 'legacy.html').read_text('utf-8')
         imports = json.loads(re.search(r'<script type="importmap">(.*?)</script>', html, re.S).group(1))['imports']
         self.assertTrue((ROOT / 'ui' / imports['three']).is_file())
         self.assertTrue((ROOT / 'ui' / imports['three/addons/'] / 'loaders' / 'GLTFLoader.js').is_file())

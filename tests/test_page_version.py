@@ -43,7 +43,7 @@ def get(path):
 
 class ServedPage(unittest.TestCase):
     def test_every_script_and_stylesheet_carries_the_version(self):
-        status, headers, body = get('/')
+        status, headers, body = get('/legacy.html')
         self.assertEqual(status, 200)
         self.assertEqual(headers.get('Cache-Control'), 'no-store')
         html = body.decode('utf-8')

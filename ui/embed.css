@@ -14,3 +14,15 @@
 .embed .round .disc::after { border-radius: 10px; }
 .embed .sections { gap: 6px 10px; margin-bottom: 20px; }
 .embed [class*="pill"], .embed .tag, .embed .slot-tag, .embed .seg, .embed .seg > * { border-radius: 6px; }
+
+/* V3 palette inside the frame: the shell draws the tabs and the action bar */
+.embed .sections, .embed .pending { display: none !important; }
+.embed body { background: transparent; color: #fff4ef; font: 16px/1.5 "Segoe UI", sans-serif; }
+.embed main { padding: 18px 24px 24px; }
+.embed { --sg-bg: transparent; --sg-text-1: #fff4ef; --sg-text-2: #cbc2cd; --sg-focus: #79e5d7; --sg-sunset: #ffa18f; --sg-sunset-hi: #ffb3a4; --sg-sunset-ink: #2a1218; --sg-font-display: Bahnschrift, "Segoe UI", sans-serif; --sg-line-2: #4b3b4e; }
+.embed .panel, .embed .card, .embed .title-card { background: #211e2a; border: 1px solid #4b3b4e; border-radius: 18px; }
+.embed h1, .embed h2, .embed .h3 { font-family: Bahnschrift, "Segoe UI", sans-serif; font-weight: 700; letter-spacing: 0; }
+.embed .btn { border-radius: 10px; min-height: 40px; border-color: #5a4e60; background: #211f29; color: #fff4ef; font-weight: 700; }
+.embed .btn.primary { background: #ffa18f; border-color: #ffa18f; color: #2a1218; }
+.embed :focus-visible { outline: 2px solid #79e5d7; outline-offset: 3px; }
+.embed ::-webkit-scrollbar-thumb { background: #4b3b4e; }

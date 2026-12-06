@@ -1,47 +1,39 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <title>MVK Save Editor</title>
   <link rel="icon" href="art/icon.svg" type="image/svg+xml">
-  <link rel="preload" href="fonts/onest-text.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="shell.css">
   <script defer src="shell.js"></script>
 </head>
 <body>
   <div class="app" id="app">
-    <aside class="nav" id="nav" aria-label="Main">
-      <div class="nav-brand"><img src="art/icon.svg" alt="" width="22" height="22"><span class="nav-label"><b>MVK</b> Save Editor</span></div>
-      <nav class="nav-list" id="nav-flow" aria-label="Workflow"></nav>
-      <div class="nav-sep"></div>
-      <nav class="nav-list" id="nav-tools" aria-label="Tools"></nav>
-      <div class="nav-foot">
-        <button class="nav-item" id="nav-toggle" type="button" title="Collapse sidebar"><svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg><span class="nav-label">Collapse</span></button>
-        <div class="nav-ver nav-label" id="ver"></div>
+    <header class="top">
+      <div class="brand"><img src="art/mvk-logo.svg" alt="MVK" height="38"><b>Save Editor</b></div>
+      <div class="crumb"><span id="crumb-a"></span><i>/</i><b id="crumb-b"></b></div>
+      <div class="top-r">
+        <button class="slot" id="slot" type="button" aria-haspopup="listbox"><span id="slot-t"></span><svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+        <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="es">ES</button><button type="button" data-lang="en">EN</button></div>
       </div>
-    </aside>
+    </header>
+    <aside class="nav" id="nav" aria-label="Main"></aside>
     <div class="body">
-      <header class="top">
-        <h1 id="title"></h1>
-        <div class="top-r">
-          <div class="pills" id="pills" aria-live="polite"></div>
-          <button class="kbtn" id="palette-btn" type="button" aria-haspopup="dialog">Search <kbd>Ctrl K</kbd></button>
-        </div>
-      </header>
+      <nav class="tabs" id="tabs" aria-label="Section"></nav>
       <main id="view" tabindex="-1"></main>
       <div class="frames" id="frames" hidden>
         <iframe id="frame-work" title="Editor" hidden></iframe>
         <iframe id="frame-classic" title="Classic workspace" hidden></iframe>
       </div>
+      <div class="actionbar" id="actionbar"><span class="st"><i class="dot" id="dot"></i><span id="st-t"></span></span><span class="acts" id="acts"></span></div>
+      <footer class="legal"><span>Based on Save Garage by NotHGM (<a href="https://github.com/NotHGM/save-garage" target="_blank" rel="noopener">https://github.com/NotHGM/save-garage</a>)</span><span id="mod"></span></footer>
     </div>
   </div>
-  <div class="pal" id="pal" hidden role="dialog" aria-modal="true" aria-label="Command palette">
-    <div class="pal-box">
-      <input id="pal-q" type="text" placeholder="Go to a step or run a command" autocomplete="off" spellcheck="false">
-      <ul id="pal-list" role="listbox"></ul>
-    </div>
+  <div class="modal" id="modal" hidden></div>
+  <div class="pal" id="pal" hidden role="dialog" aria-modal="true">
+    <div class="pal-box"><input id="pal-q" type="text" autocomplete="off" spellcheck="false"><ul id="pal-list" role="listbox"></ul></div>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>

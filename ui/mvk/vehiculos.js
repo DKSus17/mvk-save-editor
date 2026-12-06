@@ -277,7 +277,7 @@ const catalogo = {
     const u = S.ui.cat ||= {q: '', cls: ''};
     const gd = garageDraft(), adds = gd.add || [], spots = freeSpots();
     if (!spots.some(s => s.id === u.spot)) u.spot = spots[0]?.id;
-    const all = g.catalogue.filter(m => m.label);
+    const all = g.catalogue.filter(m => m.label && (!CI || catArt(m)));   // models with no GTA VI picture (trailers, trains, work vehicles) are left out
     const q = (u.q || '').toLowerCase();
     const list = all.filter(m => inCat(m, u.cls) && (!q || (m.label + ' ' + m.name + ' ' + m.class).toLowerCase().includes(q)))
       .sort((a, b) => (+!!a.noRecord - +!!b.noRecord) || ordIx(a.class) - ordIx(b.class) || a.label.localeCompare(b.label));

@@ -10,7 +10,7 @@ LIMIT = 400 << 20
 UA = {'User-Agent': 'MVKSaveEditor-update-check', 'Accept': 'application/vnd.github+json'}
 _ST = {'checked': 0.0, 'latest': None, 'notes': '', 'url': None, 'size': 0, 'digest': None, 'error': None,
        'phase': 'idle', 'done': 0, 'total': 0}
-_LOCK = threading.Lock()
+_LOCK = threading.RLock()
 
 
 def parse(v):

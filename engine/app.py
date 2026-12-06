@@ -4896,7 +4896,7 @@ class H(BaseHTTPRequestHandler):
         # version the script and stylesheet URLs so an update is never served from a stale browser cache. This covers a
         # page that loads; a page left open across Restart now reloads itself when /api/state reports another version
         # (ui/app.js, onState, issue #84), and reads the version it is from out of app.js's own ?v=.
-        if f.name == 'index.html':
+        if f.name in ('index.html', 'legacy.html'):
             data = re.sub(rb'(src|href)="([^"?]+\.(?:js|css))"',
                           rb'\1="\2?v=' + VERSION.encode() + rb'"', data)
         headers = {'X-Content-Type-Options': 'nosniff'}

@@ -99,7 +99,7 @@ class TheAddsAreTheSame(unittest.TestCase):
 class ThePolicy(unittest.TestCase):
     def test_no_wasm_or_eval_even_with_the_assets(self):
         # the meshopt decoder is plain JavaScript: the policy never needs 'wasm-unsafe-eval'
-        html = (ROOT / 'ui' / 'index.html').read_bytes()
+        html = (ROOT / 'ui' / 'legacy.html').read_bytes()
         off = dict(p.split(' ', 1) for p in models3d.page_csp(html, {'models3d': {'assetsBase': ''}}).split('; '))
         self.assertNotIn('wasm', off['script-src'])
         on = dict(p.split(' ', 1) for p in models3d.page_csp(html, {'models3d': {'assetsBase': 'https://savegarage.dev/web3d/'}}).split('; '))

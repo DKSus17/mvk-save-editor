@@ -7,9 +7,9 @@
   --sg-vice-magenta: #dfe3e8; --sg-coral: #c4c9d0; --sg-tangerine: #a9afb8;
   --sg-sun-gold: #e4e7eb; --sg-flamingo: #d3d7dd; --sg-sunset-ink: #0e0f11;
   --sg-orchid: #c5b8ee; --sg-lagoon: #7fd6d0;
-  --sg-sunset: linear-gradient(180deg, #e9ecf0 0%, #b9bec6 100%);
-  --sg-sunset-hi: linear-gradient(180deg, #f6f8fa 0%, #cdd1d8 100%);
-  --sg-horizon: linear-gradient(90deg, transparent 0%, #8b9099 20%, #dfe3e8 50%, #8b9099 80%, transparent 100%);
+  --sg-sunset: #d6dae0;
+  --sg-sunset-hi: #eceef1;
+  --sg-horizon: #4a4f57;
   --sg-focus: #e4e7eb;
   --sg-font-display: "Onest SG", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   --sg-display-weight: 650; --sg-display-weight-heavy: 700;

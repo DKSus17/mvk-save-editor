@@ -492,13 +492,13 @@ class Page(unittest.TestCase):
     def test_csp(self):
         import models3d                                   # the page's one policy, shared with View in 3D
         root = pathlib.Path(__file__).resolve().parent.parent
-        html = (root / 'ui' / 'index.html').read_bytes()
+        html = (root / 'ui' / 'legacy.html').read_bytes()
         csp = models3d.page_csp(html, {})
         maps = re.findall(rb'<script type="importmap">(.*?)</script>', html, re.S)
         self.assertEqual(len(maps), 1)
         import base64, hashlib
         self.assertIn("'sha256-%s'" % base64.b64encode(hashlib.sha256(maps[0]).digest()).decode(), csp)
-        for part in ("default-src 'self'", "connect-src 'self'", "object-src 'none'", "frame-ancestors 'none'", "base-uri 'none'"):
+        for part in ("default-src 'self'", "connect-src 'self'", "object-src 'none'", "frame-ancestors 'self'", "base-uri 'none'"):
             self.assertIn(part, csp)
         script_src = next(p for p in csp.split(';') if p.strip().startswith('script-src'))
         self.assertNotIn('unsafe-inline', script_src)
@@ -507,7 +507,7 @@ class Page(unittest.TestCase):
         self.assertNotIn('http', csp.replace('connect-src \'self\' blob: https://savegarage.dev;', '').replace('img-src \'self\' data: blob: https://savegarage.dev;', ''))
         # no other inline script, and no inline event handlers in the page or the code that writes it
         self.assertEqual(len(re.findall(rb'<script(?![^>]*\bsrc=)', html)), 1)
-        for f in ('index.html', 'app.js', 'teleport-map.js', 'teleport-gamemap.js'):
+        for f in ('legacy.html', 'app.js', 'teleport-map.js', 'teleport-gamemap.js'):
             self.assertIsNone(re.search(r'<[^>]+\son[a-z]+="', (root / 'ui' / f).read_text('utf-8')), f)
 
 

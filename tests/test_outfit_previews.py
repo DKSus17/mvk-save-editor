@@ -173,7 +173,7 @@ class OutfitArtEndpoint(unittest.TestCase):
 
 class PreviewUiHooks(unittest.TestCase):
     def test_ui_symbols_and_wiring(self):
-        html = (ROOT / 'ui' / 'index.html').read_text('utf-8')
+        html = (ROOT / 'ui' / 'legacy.html').read_text('utf-8')
         js = (ROOT / 'ui' / 'app.js').read_text('utf-8')
         css = (ROOT / 'ui' / 'styles.css').read_text('utf-8')
         self.assertIn('id="i-eye"', html)

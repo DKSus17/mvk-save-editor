@@ -73,7 +73,8 @@ ONLY HAIR (1.51.0, after "I changed my hair and ... there's one floating [pierci
   found). Now no kit is a style or a colour when _never_hair rules it out (another kind of catalogue item, a catalogue
   hair item at another slot such as Jason's beard colour, a garment the hash search named), whatever table lists it, and
   the read-back refuses any replaced token that isn't a hair kit of the same kind. 'repair' (lookrepair.py) takes out
-  piercings left in her hair looks that she isn't wearing.
+  piercings left in her hair looks that she isn't wearing, and (1.52.0) stray piercings she doesn't own from her outfits
+  (the saved-outfit slots too: that part is lookrepair's, never the hair swap's).
 
 REFUSED (FeatureError, nothing written)
   no_hair (no game record of Lucia's has a hair-style kit, or colour 'story' and none has a colour kit; detail
@@ -92,6 +93,7 @@ import json
 import re
 
 import featurelib as fl
+import gamenames
 import garmentdata
 import hairdata
 import items
@@ -154,10 +156,12 @@ def is_colour(h):
 
 
 def name(h):
-    """A hair kit's readable name: a story style's own, the story or barber colour's, else hairdata.NAMES (the game's
-    label or the hair model's name, made readable), else None."""
-    return (next((n for i, n, _, _ in STYLES if int(i, 16) == h), None) or COLOUR_NAMES.get(h)
-            or hairdata.NAMES.get('%08x' % h))
+    """A hair kit's readable name: a story style's own, the game's own name from its item database (gamenames.py, 1.52.0:
+    the barber's "Intense Dark Brown", "Long Straight Ponytail"), the story or barber colour's, else hairdata.NAMES
+    (the hair model's name, made readable), else None. Display only: nothing that finds or writes a kit reads it."""
+    hair = '%08x' % h in hairdata.NAMES or _catalogue_slot(h) is not None or h in COLOUR_NAMES
+    return (next((n for i, n, _, _ in STYLES if int(i, 16) == h), None) or (gamenames.text(h) if hair else None)
+            or COLOUR_NAMES.get(h) or hairdata.NAMES.get('%08x' % h))
 
 
 def _named(hs):
@@ -411,7 +415,7 @@ def preview(b, edit):
 
 def apply(b, edit):
     """{'lucia': {'style': '<hex>', 'colour': 'story' | 'keep', 'repair': bool}} -> (bytes, log). 'repair' (1.51.0,
-    lookrepair.py, experimental) runs first: "Fix Lucia's look after a story hairstyle"; a request may hold it alone,
+    lookrepair.py, tested on a PS5 by presidentsdaughter on a manual save) runs first: "Fix Lucia's look after a story hairstyle"; a request may hold it alone,
     without a style. Then the style: only the planned KitName tokens change (see the docstring); nothing is written
     unless every check passes. The same edit again returns the bytes unchanged."""
     if not isinstance(edit, dict):

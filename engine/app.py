@@ -8,6 +8,7 @@ from pathlib import Path
 from urllib.parse import urlsplit, parse_qs, quote, unquote
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import money, garlic, savedit, updater, slotreuse, savetimes
+import winfirewall
 import models3d
 
 MAX_RECOVERY = 32 * 1024 * 1024
@@ -34,7 +35,7 @@ elif os.name == 'nt':
     GT_DIR = Path(os.environ.get('APPDATA', '')) / 'garlic-transfer'
 else:
     GT_DIR = Path(os.environ.get('XDG_CONFIG_HOME') or Path.home() / '.config') / 'garlic-transfer'
-VERSION = '1.51.0'
+VERSION = '1.52.0'
 PORT = int(os.environ.get('SAVEGARAGE_PORT', '7685'))          # 7685: its own port, so MVK's browser storage and cookies never mix with Save Garage's (7283)
 # The UI listens on this computer only unless SAVEGARAGE_HOST says otherwise. SAVEGARAGE_ALLOW lists the client
 # networks that may use the UI and API (default: this computer). The Host and Origin checks below also accept
@@ -179,7 +180,12 @@ def crypto_failover(op, phase, error):
     Save Garage's backup service, the step marked in state.job.backup so the page can say so. No save content: the
     operation, the reason GarlicSaves gave (its type and HTTP status) and the fallback's error text, scrubbed by log."""
     service = getattr(W.fallback, 'SERVICE', 'the worker')
-    if phase == 'start' and isinstance(error, garlic.QueueBusy):
+    refused = error.error if isinstance(error, garlic.ResultRefused) else None
+    if phase == 'start' and isinstance(refused, DamagedCopy):
+        log('GarlicSaves sent back a damaged copy (%s), so %s is decrypting it' % (refused, service))
+    elif phase == 'start' and refused is not None:
+        log("GarlicSaves sent back a result that failed Save Garage's check, so %s is doing the %s" % (service, op))
+    elif phase == 'start' and isinstance(error, garlic.QueueBusy):
         log("GarlicSaves hasn't finished this %s yet (%s), so %s is trying it too; the first good result is used, and "
             "only that one" % (op, error, service))
     elif phase == 'start':
@@ -206,6 +212,10 @@ def crypto_failover(op, phase, error):
         log('Waiting for GarlicSaves to %s it instead' % op)
     elif phase == 'superseded':
         log("GarlicSaves finished the %s first, so %s's try was stopped and not used" % (op, service))
+    elif isinstance(refused, DamagedCopy):
+        log('%s sent back a damaged copy too (%s)' % (service, refused))
+    elif refused is not None:
+        log("%s's result failed Save Garage's check too" % service)
     else:
         log("%s couldn't %s it either: %s" % (service, op, str(error)[:200]))
 
@@ -374,9 +384,15 @@ def log_traceback(e):
         del JOB['log'][:-200]
 
 
+def key_backup_allowed():
+    """Whether the key relay may ask its fallback (1.52.0): a worker on the user's own console always; Save Garage's
+    relay at savegarage.dev (the backup key service) only while the user lets the backup service step in (backup_on)."""
+    return getattr(LOCAL_WORKER, 'SERVICE', '') != 'the Save Garage relay' or backup_on()
+
+
 def relay():
     if RELAY['r'] is None:
-        RELAY['r'] = garlic.OracleRelay(G, key_line, wait=KEY_WAIT, local=LOCAL_WORKER)
+        RELAY['r'] = garlic.OracleRelay(G, key_line, wait=KEY_WAIT, local=LOCAL_WORKER, local_allowed=key_backup_allowed)
     return RELAY['r']
 
 
@@ -937,11 +953,21 @@ DECRYPT_TRIES = 3                       # decrypts of one slot, in all, before i
 class Unreadable(Exception):
     """A story slot that can't be read: why is 'damaged' (GarlicSaves kept sending back a copy that isn't a save),
     'decrypt' (the decrypt job itself failed on this file, garlic.JobFailed: 'No saves could be decrypted' for an
-    Autosave whose manual saves decrypted fine) or 'layout' (a save, but not laid out the way Save Garage knows)."""
+    Autosave whose manual saves decrypted fine) or 'layout' (a save, but not laid out the way Save Garage knows).
+    backup: Save Garage's backup service was asked for this slot too and sent back a damaged copy as well (1.52.0)."""
 
-    def __init__(self, name, why, detail=''):
+    def __init__(self, name, why, detail='', backup=False):
         super().__init__('%s: %s %s' % (name, why, detail))
-        self.why = why
+        self.why, self.backup = why, backup
+
+
+class DamagedCopy(Exception):
+    """load_slot's check of a decrypted copy (W's check=): the copy at path isn't a readable save, and why (damaged()).
+    garlic.FailoverGarlic takes it as a refused result and asks its fallback for the slot (1.52.0)."""
+
+    def __init__(self, problem, path):
+        super().__init__(problem)
+        self.path = path
 
 
 def inner_name(name):
@@ -969,27 +995,46 @@ def load_slot(sess, name, enc_path, backend=None):
     raises Unreadable when the slot still can't be read. A decrypt job that fails (garlic.JobFailed) is about this file
     only and isn't asked for again: Unreadable 'decrypt' at once, so the download goes on with the other slots. Refusals,
     a GarlicSaves that is down and no connection still end the whole job (they would fail every slot the same way).
-    backend: what decrypts it, W unless given (an encrypted save file opened on its own picks its own, enc_backend)."""
+    backend: what decrypts it, W unless given (an encrypted save file opened on its own picks its own, enc_backend).
+    On W with a fallback the user lets step in (garlic.FailoverGarlic), each copy is checked as it comes back (1.52.0):
+    a damaged one from GarlicSaves has the fallback (Save Garage's backup service, or the user's own worker) asked for
+    the slot at once, and the first good copy is used. When the fallback's copy is damaged too, the slot is left out
+    without asking again (Unreadable 'damaged', backup=True when it was Save Garage's backup service)."""
     dec_root = sess / 'dec'
+    via = backend or W
     for n in range(1, DECRYPT_TRIES + 1):
+        refused = []
+
+        def check(path, refused=refused):
+            problem = damaged(name, Path(path))
+            if problem:
+                refused.append(problem)
+                raise DamagedCopy(problem, path)
         try:
             try:
-                top = Path((backend or W).decrypt(str(enc_path), str(dec_root), on_status=lambda s: log('decrypt %s: %s' % (name, s)),
-                                                  **({} if backend is not None else crypto_kw(name, 'decrypt'))))
+                top = Path(via.decrypt(str(enc_path), str(dec_root), on_status=lambda s: log('decrypt %s: %s' % (name, s)),
+                                       **(crypto_kw(name, 'decrypt', check=check) if via is W else {})))
             finally:
                 crypto_end(name)
+        except DamagedCopy as e:                # refused by the check: the fallback was off, busy or damaged too
+            problem, top = str(e), Path(e.path)
         except garlic.JobFailed as e:
             log('decrypt %s: the decrypt job failed (%s)' % (name, scrub(str(e))[:200]))
             raise Unreadable(name, 'decrypt', scrub(str(e))[:200])
-        problem = damaged(name, top)
-        if not problem:
-            try:
-                return read_slot(name, top)
-            except Exception as e:              # a JSAV copy laid out in a way the reader doesn't know
-                raise Unreadable(name, 'layout', repr(e))
-        log('decrypt %s: GarlicSaves sent back a damaged copy (%s)%s' % (name, problem, '; asking again' if n < DECRYPT_TRIES else ''))
+        else:
+            problem = damaged(name, top)
+            if not problem:
+                try:
+                    return read_slot(name, top)
+                except Exception as e:          # a JSAV copy laid out in a way the reader doesn't know
+                    raise Unreadable(name, 'layout', repr(e))
         if top.parent == dec_root and top.is_dir():
             shutil.rmtree(top)              # so the next copy isn't mixed with this one's files
+        if len(refused) > 1:                # GarlicSaves' copy and the fallback's: both damaged, so not asked again
+            service = getattr(getattr(W, 'fallback', None), 'SERVICE', 'the worker')
+            log('decrypt %s: GarlicSaves and %s both sent back a damaged copy (%s)' % (name, service, problem))
+            raise Unreadable(name, 'damaged', problem, backup=BACKUP is not None and W.fallback is BACKUP)
+        log('decrypt %s: GarlicSaves sent back a damaged copy (%s)%s' % (name, problem, '; asking again' if n < DECRYPT_TRIES else ''))
     raise Unreadable(name, 'damaged')
 
 
@@ -1124,7 +1169,20 @@ def copy_to_user(sess, lib, entry_id, target):
         created = [src for src, _ in fresh]
         probe = min((d for d in created if SLOT_RE.fullmatch(d.name)), key=lambda d: d.stat().st_size, default=created[0])
         stage('resign_check')
-        top = Path(W.decrypt(str(probe), str(work / 'check'), on_status=lambda s: log('check %s: %s' % (probe.name, s))))
+
+        def readable(path):                     # a damaged copy from GarlicSaves: the fallback decrypts it (1.52.0)
+            problem = damaged(probe.name, Path(path)) if SLOT_RE.fullmatch(probe.name) else None
+            if problem:
+                raise DamagedCopy(problem, path)
+        try:
+            try:
+                top = Path(W.decrypt(str(probe), str(work / 'check'), on_status=lambda s: log('check %s: %s' % (probe.name, s)),
+                                     **crypto_kw(probe.name, 'decrypt', check=readable)))
+            finally:
+                crypto_end(probe.name)
+        except DamagedCopy as e:
+            log('check %s: the decrypted copy is damaged (%s)' % (probe.name, e))
+            raise Fail('resign_failed', "the copy couldn't be checked: its decrypted copy is damaged")
         got = sfo_fields(top / 'sce_sys' / 'param.sfo').get('_account')
         if got != account:
             raise Fail('resign_failed', 'the copy is still signed for another account')
@@ -1392,6 +1450,15 @@ def slot_items(slot):
         out = items.read(b)
         out['sizeLimit'] = slot.get('sizeLimit')
         out['removable'] = items.removable_status(b)       # shop cosmetics (hair, make-up, tattoos) the Remove button can take out
+        try:                                    # 1.52.0: why the salon may be stuck (Show details under the Remove button)
+            out['salonReport'] = items.salon_report(b)
+        except Exception:
+            out['salonReport'] = {'problem': 'items_layout', 'characters': {}}
+        try:                                    # owned garments Remove owned clothing can take out (removeclothes.py, issue #129)
+            import removeclothes
+            out['removableClothing'] = removeclothes.status(b)
+        except Exception as e:                  # a save this can't read leaves the rest of the section working
+            out['removableClothing'] = {'lucia': {'problem': 'items_layout'}, 'jason': {'problem': 'items_layout'}}
         import weaponunlocks
         out['variantStates'] = weaponunlocks.status(b)     # owned weapon variants the locker won't equip yet (fixVariants)
         try:
@@ -1411,6 +1478,12 @@ def slot_items(slot):
         except Exception as e:                  # a save this can't read leaves the rest of the section working
             out['storyHair'] = None
             out['errors']['storyHair'] = repr(e)[:200]
+        try:                                    # the tattoos the parlours no longer sell, and whether Jason has them (tattoos.py)
+            import tattoos
+            out['tattoos'] = tattoos.read(b)
+        except Exception as e:                  # a save this can't read leaves the rest of the section working
+            out['tattoos'] = None
+            out['errors']['tattoos'] = repr(e)[:200]
         return out
     return cached(('items', slot['file']), build)
 
@@ -1443,6 +1516,19 @@ def garment_catalog():
         import garments
         ITEM_CATALOG['g'] = json.dumps(garments.build(), ensure_ascii=False, separators=(',', ':')).encode('utf-8')
     return ITEM_CATALOG['g']
+
+
+def garment_names(lang):
+    """The wardrobe's garment names in one of the page's languages (garmentnames_i18n.py, display only) as JSON bytes,
+    built once per language: {"lang", "names": {item hash: name}, "types": {type token: word}, "gameText": whether the
+    game ships text in it}. An unknown language (or English) answers empty maps."""
+    key = 'n:' + lang
+    if key not in ITEM_CATALOG:
+        import garmentnames_i18n as N
+        known = lang in N.LANGS
+        ITEM_CATALOG[key] = json.dumps({'lang': lang if known else 'en', 'names': N.names(lang), 'types': N.types(lang),
+                                        'gameText': bool(N.LANGS.get(lang))}, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+    return ITEM_CATALOG[key]
 
 
 OUTFIT_ART_EXTS = {'.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg'}
@@ -1615,7 +1701,7 @@ def summarize(plog):
         elif w == 'ammo':
             out.append({'kind': 'ammo', 'label': '%s (%s)' % (x.get('label') or x['type'] + ' ammo', 'Lucia' if x['inv'] == 0 else 'Jason'),
                         'from': x['from'], 'to': x['to']})
-        elif w in ('world', 'raw', 'completion', 'guns', 'items', 'consumables', 'missing_ammo', 'outfits', 'equip', 'garage', 'storyhair'):
+        elif w in ('world', 'raw', 'completion', 'guns', 'items', 'consumables', 'missing_ammo', 'outfits', 'equip', 'garage', 'storyhair', 'tattoos'):
             label = str(x.get('label') or _completion_label(x))
             if w == 'completion' and x.get('step') == 'stat' and label in ('100% completion (overall figure)', '100% completion'):
                 # The feature modules and the final checklist refresh use different labels for the same figure.
@@ -1765,6 +1851,7 @@ def _decrypt_download(sess, lib, entry_id, owner, uname, title, imgs, reuse_sour
     reused = 0
     stage('decrypting')
     slots, skipped = [], []
+    backup_bad = False                          # Save Garage's backup service sent back a damaged copy of one too
     for f in imgs:
         if SLOT_RE.fullmatch(f.name):
             try:
@@ -1795,10 +1882,12 @@ def _decrypt_download(sess, lib, entry_id, owner, uname, title, imgs, reuse_sour
             except Unreadable as u:             # left as it is: the PS5 gets its own copy back unchanged
                 log('%s: left out, it can\'t be read (%s)' % (f.name, u))
                 skipped.append(skipped_slot(sess, f.name, u.why))
+                backup_bad = backup_bad or u.backup
     if not slots:
         if skipped:
             whys = {s['why'] for s in skipped}
-            raise Fail('decrypt_bad' if 'damaged' in whys else 'decrypt_failed' if 'decrypt' in whys else 'save_layout_changed',
+            bad = 'decrypt_bad_backup' if backup_bad else 'decrypt_bad'     # the backup service sent a damaged copy too
+            raise Fail(bad if 'damaged' in whys else 'decrypt_failed' if 'decrypt' in whys else 'save_layout_changed',
                        ', '.join(s['file'] for s in skipped))
         raise Fail('no_story_slot')
     slots.sort(key=lambda s: s['file'])
@@ -2152,6 +2241,10 @@ def patch_edits(body):
         if not isinstance(body['removeItems'], dict):
             raise ValueError('removeItems must be an object')
         edits['removeItems'] = body['removeItems']
+    if body.get('removeClothing'):              # take owned garments back out of the wardrobe (removeclothes.py, issue #129)
+        if not isinstance(body['removeClothing'], dict):
+            raise ValueError('removeClothing must be an object')
+        edits['removeClothing'] = body['removeClothing']
     if body.get('fixVariants') is not None:     # owned weapon variants made equippable (weaponunlocks.py)
         if body['fixVariants'] is not True and body['fixVariants'] is not False:
             raise ValueError('fixVariants must be true or false')
@@ -2185,6 +2278,10 @@ def patch_edits(body):
         if not isinstance(body['storyHair'], dict):
             raise ValueError('storyHair must be an object')
         edits['storyHair'] = body['storyHair']
+    if body.get('tattoos'):                     # tattoos the parlours no longer sell (tattoos.py, experimental)
+        if not isinstance(body['tattoos'], dict):
+            raise ValueError('tattoos must be an object')
+        edits['tattoos'] = body['tattoos']
     if body.get('garage'):                      # the Garage section's cars and properties (garage.py)
         if not isinstance(body['garage'], dict):
             raise ValueError('garage must be an object')
@@ -2358,7 +2455,32 @@ def patch_prepare(slot_file, edits):
         shutil.rmtree(mod)
     shutil.copytree(slot['dir'], mod)
     (mod / slot['inner']).write_bytes(data)
-    return {'slot': slot, 'mod': mod, 'edits': edits, 'plog': plog}
+    dated = date_edited(mod, slot['file'])
+    if slot['file'] == savedit.AUTOSAVE_FILE:            # 1.52.0: the one edit players lost; the page says it too
+        log('This is the Autosave: start the game with Continue and load nothing else first, or the game autosaves over '
+            'these edits. A manual save keeps them for sure.')
+    return {'slot': slot, 'mod': mod, 'edits': edits, 'plog': plog, 'dated': dated}
+
+
+def date_edited(mod, name):
+    """1.52.0: an edited save sent back to the PS5 dated now (encsave.newer_chives on mod/chives.dat, the template whose
+    header the encrypt copies: title, slot, time). Until 1.52.0 a send-back kept the time of the save it was made from, so
+    the game took the edited save as older than any save it wrote after it: Continue loaded a newer, unedited save, and
+    the game's next autosave went over an edited Autosave (presidentsdaughter, scaryie and others on 1.51.0: "changes
+    aren't appearing", outfits and piercing removal). The encrypted-file export (encsave.build_workspace) and the
+    VIctory export (platforms.newest) date an edited save the same way. Only the container's time and header checksum
+    change; a chives.dat without a container that checks out is left as it is, and said in the log. Returns the new
+    time, or None."""
+    path = mod / 'chives.dat'
+    try:
+        out, when = encsave.newer_chives(path.read_bytes())
+    except (OSError, encsave.EncSaveError) as e:
+        log('Could not date the edited save %s now (%s); it keeps the time of the save it came from.'
+            % (name, getattr(e, 'detail', None) or type(e).__name__))
+        return None
+    path.write_bytes(out)
+    log('Edited save %s dated %s, so the game lists it as the newest save.' % (name, savetimes.iso(when) or when))
+    return when
 
 
 def patch_finish(ready, enc=None):
@@ -2374,6 +2496,8 @@ def patch_finish(ready, enc=None):
         (sess / 'mod' / (slot['file'] + suffix)).write_text(json.dumps(kept), 'utf-8')
     with LOCK:
         slot['modified'] = True; slot['applied'] = edits; slot['changes'] = changes
+        # the time the edited save now carries (date_edited), as the game's Load Game lists it: the Done screen names it
+        slot['editedAt'] = savetimes.iso(ready.get('dated')) if ready.get('dated') else None
         STATE['readyToUpload'] = True
 
 
@@ -2839,6 +2963,61 @@ def cloud_check():
     return report
 
 
+# ---------------- Earlier clothing edits that aren't on the PS5 (engine/wardrobecheck.py, 1.52.0) ----------------
+def earlier_wardrobe_edit(sess, uid):
+    """The newest clothing edit saved in a download of this PS5 before sess, for the same account: {'file', 'download',
+    'garments'} (wardrobecheck.check's earlier), or None. A download's recovery copies count as that download."""
+    import wardrobecheck
+    for name, path in sorted(snapshot_history().items(), reverse=True):
+        if name >= sess.name or (uid and not (path / 'lib' / 'Saves' / uid).is_dir()):
+            continue
+        found = []
+        for root in [path] + sorted(recovery_copies(path), key=recovery_made):
+            mod = root / 'mod'
+            for f in (sorted(mod.glob('*' + SAVED_EDITS[0])) if mod.is_dir() and not mod.is_symlink() else []):
+                image = f.name[:-len(SAVED_EDITS[0])]
+                edits, _ = saved_edits(root, image)
+                if wardrobecheck.total(wardrobecheck.added(edits)) < wardrobecheck.MIN_GARMENTS:
+                    continue
+                before = _jsav_in(root / 'dec' / image) or _jsav_in(path / 'dec' / image)
+                g = wardrobecheck.given(edits, before, _jsav_in(mod / image))
+                if wardrobecheck.total(g) >= wardrobecheck.MIN_GARMENTS:
+                    found.append((f.stat().st_mtime, image, g))
+        if found:
+            _, file, g = max(found, key=lambda x: x[0])
+            return {'file': file, 'download': name, 'garments': g}
+    return None
+
+
+def _jsav_in(folder):
+    """The story save file (JSAV) directly in a save's folder, as bytes, or None."""
+    try:
+        for f in sorted(folder.iterdir()):
+            if f.is_file() and not f.is_symlink():
+                with f.open('rb') as fh:
+                    if fh.read(4) == b'JSAV':
+                        return f.read_bytes()
+    except OSError:
+        pass
+    return None
+
+
+def wardrobe_check():
+    """Whether the clothes an earlier edit added are in the saves of the open download (wardrobecheck.check), for the
+    page; worked out once a download. Fail('no_slot') without a download from a PS5."""
+    if not STATE.get('session') or STATE.get('localEdit') or not STATE.get('slots') or not STATE.get('console'):
+        raise Fail('no_slot')
+    import wardrobecheck
+    sess = source_snapshot(Path(STATE['session']))
+    key = ('wardrobe-check', str(sess), STATE.get('selectionId'))
+    if key not in CACHE:
+        uid = str((STATE.get('user') or {}).get('id', '') or '')
+        earlier = earlier_wardrobe_edit(sess, uid)
+        saves = [(s['file'], (lambda s=s: slot_bytes(s))) for s in STATE['slots']] if earlier else []
+        CACHE[key] = wardrobecheck.check(earlier, saves)
+    return CACHE[key]
+
+
 def job_repack(files, selection):
     """Re-pack the saves named in files for PS Plus cloud (cloudcheck): each one re-encrypted from its own decrypted
     folder with the save file as it is, through the send-back's own steps (encrypt_and_import: room for the save packed,
@@ -3248,6 +3427,10 @@ def registry_note(line):
 
 
 UPLOAD_RECEIPT_WAIT = 120
+# dt_source's lines for the data channel's 0x92 (Echo), which the PS5 on system software 14.40 asks for with 4,000,000
+# bytes and then sends nothing (issue #126): what was asked and how far it got go in the details as they are (sizes,
+# flags and timings only). Each record's own line ("echo record") stays out.
+ECHO_LINES = ('[data] echo request:', '[data] echo stopped:', '[data] echo done:')
 # the transfer code's lines for a request from the PS5 it had no answer for (pull request #40, GitHub issue #43): a
 # control or data request it doesn't support, or a user registry key it has no value for. They name the request without
 # its payload or the PS5 user's ID, and go in the details as they are.
@@ -3489,6 +3672,8 @@ def job_upload(target=None, ipv4=False, global_ipv6=False, overwrite=False):
         note = registry_note(line)
         if note:
             log(note)
+        if low.startswith(ECHO_LINES):          # the data channel's 0x92 (issue #126): its size, how far it got
+            log(line[len('[data] '):])
         if 'session ended' in low or 'connection ended' in low or 'traceback' in low or 'error' in low:
             refused_key_request(t0)             # a channel closed because GarlicSaves turned its key request down
         if 'could not read windows network adapters' in low:
@@ -3619,9 +3804,10 @@ def same_subnet(host):
 
 
 # ---------------- Xbox cloud saves: EXPERIMENTAL, Windows only (engine/xbox_cloud, by LotteWS; docs/API.md) ----------------
-# Tested on Xbox by players (LotteWS on a Series X, NeoK182, jays8043), not by us. The /api/xbox-cloud/ endpoints answer
-# this computer only (H._local_only), and state.xboxCloud (the Xbox account's gamertag and XUID, and local folders) goes
-# only to a page on this computer.
+# Tested on Xbox by players (LotteWS on a Series X, NeoK182, jays8043; Bruh Momentum, иииии on a Series X and mezy on a
+# Series S on Discord, 5-6 Dec 2026), not by us. The /api/xbox-cloud/ endpoints answer this computer only
+# (H._local_only), and state.xboxCloud (the Xbox account's gamertag and XUID, and local folders) goes only to a page on
+# this computer.
 _XBOX_CLOUD = None
 REQUEST = threading.local()                     # .loopback: whether the request being answered comes from this computer
 
@@ -3859,9 +4045,13 @@ EXPERIMENTAL: NOT TESTED ON VICTORY YET. Keep the zip VIctory makes of your save
 
 1. Put this zip in the Saves folder beside game_scarlett_master.exe (where F1 > EXPORT SAVE puts its zips).
 2. In the game, press F1 > IMPORT SAVE and pick this zip.
-3. Restart the game. VIctory puts the import in place at the start, after zipping your old saves into the Saves folder
-   ("backup before import ...").
-4. Load the save from Load Game.
+3. Close the game and start it again. VIctory puts the import in place at the start, after zipping your old saves into
+   the Saves folder ("backup before import ..."). No new "backup before import" zip there means the import didn't run,
+   and the game is still on your old saves: import again and restart.
+4. Open Load Game and load this save ({what}) before you play. The game rewrites its Autosave as you play, and
+   loading another save brings back that save's look. Once it is loaded, save to a manual slot.
+
+Save Garage dates an edited save with the time you made it, so it is the newest save the game lists.
 
 {keeps}
 ''',
@@ -4115,6 +4305,9 @@ def platform_export(body):
         asav = platforms.make_asav(jsav, keys, dest, version, container=container, original=jsav if unchanged else None,
                                    template=template, title=src['title'],
                                    percent=platform_percent(jsav) if container is None and template is None else None)
+        fresh = target in ('victory', 'whiplash') and not (unchanged and dest == src['slot'])
+        if fresh:          # 1.52.0: an edited save dated now, so the game lists it as the newest (platforms.newest)
+            asav = platforms.newest(asav, jsav, keys)
         h = xboxsave.parse_header(asav)
         what = '%s, "%s"' % (dest, h.title)
         if target == 'xbox':
@@ -4142,7 +4335,7 @@ def platform_export(body):
             data, summary = platforms.whiplash_backup(asav, dest, jsav, keys, profile, readme)
             name = 'Save Garage - %s for Whiplash.zip' % dest
         summary.update(title=h.title, header='container' if container is not None else 'template' if template is not None else 'made',
-                       unchanged=unchanged and dest == src['slot'])
+                       unchanged=unchanged and dest == src['slot'], time=h.time, dated=fresh)
     root = platform_dir() / 'exports'
     eid = secrets.token_hex(12)
     d = root / eid
@@ -4318,7 +4511,8 @@ def job_enc_open(image, name, upload, backend):
         try:
             slot = load_slot(work, name, image, backend)
         except Unreadable as u:
-            raise Fail({'damaged': 'enc_decrypt_bad', 'decrypt': 'enc_decrypt_failed'}.get(u.why, 'save_layout_changed'), name)
+            raise Fail({'damaged': 'enc_decrypt_bad_backup' if u.backup else 'enc_decrypt_bad',
+                        'decrypt': 'enc_decrypt_failed'}.get(u.why, 'save_layout_changed'), name)
         stage('enc_checking')
         top = Path(slot['dir'])
         problem = encsave.sce_sys_problem(str(top))
@@ -4677,6 +4871,8 @@ class H(BaseHTTPRequestHandler):
                                             'sent': [k for k, p in history.items() if (p / 'uploaded').exists()]})
         if path == '/api/pending-decrypt':
             return self._send(200, {'pending': pending_decrypt_public()})
+        if path == '/api/firewall':                    # Windows only: the inbound rules pairing needs, the network profile, third-party firewalls (read only)
+            return self._send(200, winfirewall.status(PY))
         if path == '/api/update/notes':                # the latest release's notes, as plain text, for the update prompt
             return self._send(200, UPDATER.notes())
         if path == '/api/state':
@@ -4782,6 +4978,12 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, raw=garment_catalog())
             except Exception as e:
                 return self._send(500, {'error': 'internal', 'detail': repr(e)[:300]})
+        if path == '/api/garment-names':              # the garments' names in the page's language (static, display only)
+            try:
+                lang = (parse_qs(url.query).get('lang') or [''])[0]
+                return self._send(200, raw=garment_names(lang if re.fullmatch(r'[a-zA-Z]{2}(?:-[A-Za-z]{2})?', lang) else 'en'))
+            except Exception as e:
+                return self._send(500, {'error': 'internal', 'detail': repr(e)[:300]})
         if path == '/api/models3d':                    # 3D: where the Save Garage 3D models are (static)
             return self._send(200, models3d.index(CFG))
         if path == '/api/outfit-art':                  # local user-supplied outfit screenshots (read only, never cached)
@@ -4863,6 +5065,13 @@ class H(BaseHTTPRequestHandler):
                 import garage
                 models = [x for v in parse_qs(url.query).get('model') or [] for x in v.split(',') if x][:400]
                 return self._send(200, garage.mod_catalogue(models))
+            except Exception as e:
+                return self._send(500, {'error': 'internal', 'detail': repr(e)[:300]})
+        if path == '/api/wardrobe-check':              # an earlier clothing edit missing from this download (wardrobecheck.py)
+            try:
+                return self._send(200, wardrobe_check())
+            except Fail as e:
+                return self._send(404, {'error': e.code})
             except Exception as e:
                 return self._send(500, {'error': 'internal', 'detail': repr(e)[:300]})
         if path == '/api/cloud-check':                 # Check my saves for cloud problems (cloudcheck.py): nothing is changed
@@ -5018,6 +5227,10 @@ class H(BaseHTTPRequestHandler):
             if path == '/api/local-delete':
                 delete_local_item(body.get('kind'), body.get('id'))
                 return self._send(200, {'ok': True, 'state': public_state()})
+            if path == '/api/firewall/allow':          # Windows only, on the player's click: add the two rules elevated (UAC prompt)
+                if not winfirewall.supported():
+                    raise Fail('not_supported')
+                return self._send(200, winfirewall.allow(DATA, PY))
             if STATE.get('localEdit'):
                 if path not in ('/api/patch', '/api/preview', '/api/stunt-edits', '/api/cancel', '/api/quit', '/api/network',
                                 '/api/restore', '/api/update/check', '/api/update/settings', '/api/update/restart', '/api/update/install',
@@ -5164,6 +5377,12 @@ class H(BaseHTTPRequestHandler):
                 import outfiteditor
                 import featurelib as _fl
                 if path == '/api/outfit-editor/import':
+                    if 'code' in body or 'file' in body:      # a share code or an outfit file (outfitshare.py): read, nothing checked against a save yet
+                        import outfitshare
+                        try:
+                            return self._send(200, outfitshare.read(body))
+                        except _fl.FeatureError as e:
+                            return self._send(200, {'refused': str(e), 'detail': getattr(e, 'detail', None)})
                     try:
                         who, sk, target = outfiteditor.from_export(body.get('data'))
                     except _fl.FeatureError as e:
@@ -5182,7 +5401,8 @@ class H(BaseHTTPRequestHandler):
                     _, plog = outfiteditor.apply(b, {w: {**v, 'acknowledgeUnverified': True} for w, v in (body.get('edit') or {}).items()})
                     return self._send(200, {'problems': problems, 'preview': plog, 'pieces': pieces})
                 except _fl.FeatureError as e:
-                    return self._send(200, {'refused': str(e), 'detail': getattr(e, 'detail', None), 'pieces': pieces})
+                    return self._send(200, {'refused': str(e), 'detail': getattr(e, 'detail', None), 'field': getattr(e, 'field', None),
+                                            'pieces': pieces})
             if path == '/api/patch':                   # every edit for one save in one request
                 slot = body['slot']
                 edits = patch_edits(body)
@@ -5288,8 +5508,35 @@ def idle_watch():
             kill_proc(); cleanup_session_pairings(); os._exit(0)
 
 
-def main():
+def open_browser(url):
+    """Open the page in the default browser. On Linux the packaged app (PyInstaller) runs with LD_LIBRARY_PATH pointing
+    at its own bundled libraries, and the desktop's opener (xdg-open, kde-open) inherited it and loaded the bundled
+    libssl instead of the system's, so the browser never opened (Discord, gumpton, Steam Deck, 1.51.0: "kde-open:
+    .../SaveGarage/_internal/libssl.so.3: version `OPENSSL_3.2.0' not found"). The opener gets the library path the
+    app was started with (PyInstaller keeps it in LD_LIBRARY_PATH_ORIG), or none."""
     import webbrowser
+    if not (sys.platform.startswith('linux') and getattr(sys, 'frozen', False)):
+        return webbrowser.open(url)
+    with BROWSER_ENV:
+        before = os.environ.get('LD_LIBRARY_PATH')
+        orig = os.environ.get('LD_LIBRARY_PATH_ORIG')
+        if orig:
+            os.environ['LD_LIBRARY_PATH'] = orig
+        else:
+            os.environ.pop('LD_LIBRARY_PATH', None)
+        try:
+            return webbrowser.open(url)
+        finally:
+            if before is None:
+                os.environ.pop('LD_LIBRARY_PATH', None)
+            else:
+                os.environ['LD_LIBRARY_PATH'] = before
+
+
+BROWSER_ENV = threading.Lock()
+
+
+def main():
     url = 'http://%s:%d' % (BIND if BIND not in ('', '0.0.0.0') else '127.0.0.1', PORT)
     open_ui = (DESKTOP or '--open' in sys.argv) and not os.environ.get('SAVEGARAGE_NO_BROWSER')
     window = False
@@ -5304,7 +5551,7 @@ def main():
             if window:
                 desktop_window.show(url, DATA / 'webview')
             else:
-                webbrowser.open(url)
+                open_browser(url)
         return
     DATA.mkdir(parents=True, exist_ok=True)
     load_signin()                               # and a config.json holding a sign-in that others could read is made private
@@ -5318,7 +5565,7 @@ def main():
     elif DESKTOP and (MAC or os.name == 'nt'):     # desktop builds: quit when the page has been gone a while
         threading.Thread(target=idle_watch, daemon=True).start()
     if open_ui and not window:
-        webbrowser.open(url)
+        open_browser(url)
     UPDATER.start()
     if window:                                     # the editor's own window: the server runs beside it
         def serve():

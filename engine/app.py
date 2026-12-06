@@ -26,7 +26,7 @@ elif os.name == 'nt':
     APP_SUPPORT = Path(os.environ.get('LOCALAPPDATA', str(Path.home())))
 else:
     APP_SUPPORT = Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local' / 'share')
-DATA = APP_SUPPORT / 'SaveGarage' if DESKTOP else ROOT / 'data'
+DATA = APP_SUPPORT / 'MVKSaveEditor' if DESKTOP else ROOT / 'data'
 # GarlicTransfer (Electron) user-data folder, used to reuse a pairing it already made.
 if MAC:
     GT_DIR = Path.home() / 'Library' / 'Application Support' / 'garlic-transfer'
@@ -35,7 +35,7 @@ elif os.name == 'nt':
 else:
     GT_DIR = Path(os.environ.get('XDG_CONFIG_HOME') or Path.home() / '.config') / 'garlic-transfer'
 VERSION = '1.51.0'
-PORT = int(os.environ.get('SAVEGARAGE_PORT', '7283'))          # 7283 spells SAVE on a phone keypad
+PORT = int(os.environ.get('SAVEGARAGE_PORT', '7685'))          # 7685: its own port, so MVK's browser storage and cookies never mix with Save Garage's (7283)
 # The UI listens on this computer only unless SAVEGARAGE_HOST says otherwise. SAVEGARAGE_ALLOW lists the client
 # networks that may use the UI and API (default: this computer). The Host and Origin checks below also accept
 # the SAVEGARAGE_HOST address.
@@ -400,7 +400,7 @@ def remember_pairing():
 def session_pairing_dir():
     """Private temp folder for session-only pairings, created on first use and removed on exit."""
     if PAIRING_TMP['dir'] is None:
-        d = Path(tempfile.mkdtemp(prefix='savegarage-pairing-'))
+        d = Path(tempfile.mkdtemp(prefix='mvk-pairing-'))
         if os.name != 'nt':
             os.chmod(str(d), 0o700)
         PAIRING_TMP['dir'] = d
@@ -4455,7 +4455,7 @@ def content_disposition(name):
 
 
 class H(BaseHTTPRequestHandler):
-    server_version = "SaveGarage"
+    server_version = "MVKSaveEditor"
 
     def log_message(self, *a):
         pass

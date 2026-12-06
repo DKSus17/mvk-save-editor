@@ -167,7 +167,7 @@ def address():
     host = os.environ.get('SAVEGARAGE_HOST', '') or '127.0.0.1'
     if host in ('0.0.0.0', 'localhost') or host.count('.') != 3:
         host = '127.0.0.1'
-    return host, int(os.environ.get('SAVEGARAGE_PORT', '7283'))
+    return host, int(os.environ.get('SAVEGARAGE_PORT', '7685'))
 
 
 def port_free(host, port):

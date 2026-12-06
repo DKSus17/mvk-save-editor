@@ -5292,9 +5292,19 @@ def main():
     import webbrowser
     url = 'http://%s:%d' % (BIND if BIND not in ('', '0.0.0.0') else '127.0.0.1', PORT)
     open_ui = (DESKTOP or '--open' in sys.argv) and not os.environ.get('SAVEGARAGE_NO_BROWSER')
+    window = False
+    if open_ui:
+        try:
+            import desktop_window
+            window = desktop_window.available()
+        except Exception:
+            window = False
     if already_running():                       # already running: just open the page again
         if open_ui:
-            webbrowser.open(url)
+            if window:
+                desktop_window.show(url, DATA / 'webview')
+            else:
+                webbrowser.open(url)
         return
     DATA.mkdir(parents=True, exist_ok=True)
     load_signin()                               # and a config.json holding a sign-in that others could read is made private
@@ -5307,10 +5317,27 @@ def main():
         threading.Thread(target=lifeline_watch, daemon=True).start()
     elif DESKTOP and (MAC or os.name == 'nt'):     # desktop builds: quit when the page has been gone a while
         threading.Thread(target=idle_watch, daemon=True).start()
-    if open_ui:
+    if open_ui and not window:
         webbrowser.open(url)
     UPDATER.start()
-    srv.serve_forever()
+    if window:                                     # the editor's own window: the server runs beside it
+        def serve():
+            srv.serve_forever()
+            if RESTART.is_set():
+                desktop_window.close_all()
+        t = threading.Thread(target=serve, daemon=True)
+        t.start()
+        desktop_window.show(url, DATA / 'webview')
+        if not RESTART.is_set():                   # window closed: finish a running job, or let another window go on
+            closed = time.time()
+            time.sleep(3)
+            while JOB['status'] == 'running' or (LAST_SEEN['t'] > closed + 1 and time.time() - LAST_SEEN['t'] < 5):
+                time.sleep(1)
+            if not RESTART.is_set():
+                kill_proc(); cleanup_session_pairings(); os._exit(0)
+        t.join()
+    else:
+        srv.serve_forever()
     if RESTART.is_set():                           # Restart now: free the port, then start again (installs the update)
         srv.server_close()
         kill_proc()

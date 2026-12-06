@@ -17,21 +17,7 @@ if exist build_out\source rmdir /s /q build_out\source
 if exist build_out\licenses rmdir /s /q build_out\licenses
 mkdir build_out\source build_out\licenses
 git archive --format=zip -o build_out\source\MVKSaveEditor-source.zip HEAD || exit /b 1
-set SP=.venv\Lib\site-packages
-copy /y %SP%\pywebview-*.dist-info\licenses\LICENSE build_out\licenses\pywebview-LICENSE.txt >nul
-copy /y %SP%\pythonnet-*.dist-info\licenses\LICENSE build_out\licenses\pythonnet-LICENSE.txt >nul
-copy /y %SP%\clr_loader-*.dist-info\licenses\LICENSE build_out\licenses\clr_loader-LICENSE.txt >nul
-copy /y %SP%\bottle-*.dist-info\licenses\LICENSE build_out\licenses\bottle-LICENSE.txt >nul
-copy /y %SP%\cffi-*.dist-info\licenses\LICENSE build_out\licenses\cffi-LICENSE.txt >nul
-copy /y %SP%\pycparser-*.dist-info\licenses\LICENSE build_out\licenses\pycparser-LICENSE.txt >nul
-copy /y %SP%\typing_extensions-*.dist-info\licenses\LICENSE build_out\licenses\typing_extensions-LICENSE.txt >nul
-copy /y %SP%\cryptography-*.dist-info\licenses\LICENSE build_out\licenses\cryptography-LICENSE.txt >nul
-copy /y %SP%\cryptography-*.dist-info\licenses\LICENSE.APACHE build_out\licenses\cryptography-LICENSE.APACHE.txt >nul
-copy /y %SP%\cryptography-*.dist-info\licenses\LICENSE.BSD build_out\licenses\cryptography-LICENSE.BSD.txt >nul
-copy /y %SP%\psutil-*.dist-info\LICENSE build_out\licenses\psutil-LICENSE.txt >nul
-copy /y ui\vendor\three\LICENSE build_out\licenses\three.js-LICENSE.txt >nul
-copy /y ui\vendor\meshoptimizer\LICENSE.md build_out\licenses\meshoptimizer-LICENSE.md >nul
-copy /y installer\THIRD-PARTY.txt build_out\licenses\THIRD-PARTY.txt >nul
+.venv\Scripts\python scripts\collect_licenses.py || exit /b 1
 
 rem compile
 set ISCC=%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe

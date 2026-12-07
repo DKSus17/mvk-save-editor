@@ -430,3 +430,12 @@ button.card:hover:not(.on) { border-color: var(--tx-3); }
 .dest-r .cat-btn { white-space: nowrap; }
 
 .menu { max-height: min(60vh, 520px); overflow-y: auto; }
+
+/* Garaje: parked cars as a compact wrapping grid (no scrollbar) */
+.thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; overflow: visible; padding: 16px 0 4px; }
+.car-thumb { flex: none; height: 84px; padding: 8px 10px; border-radius: 12px; gap: 3px; transition: transform .15s, border-color .15s; }
+.car-thumb:hover { transform: translateY(-2px); }
+.car-thumb b { font-size: 13px; line-height: 1.15; text-shadow: 0 1px 6px rgb(0 0 0 / .7); }
+.car-thumb .pill { font-size: 10px; padding: 2px 8px; position: absolute; top: 7px; left: 8px; }
+.car-thumb.on { outline: 2px solid var(--pink); outline-offset: -1px; }
+.car-thumb.add .x { position: absolute; top: 5px; right: 6px; }

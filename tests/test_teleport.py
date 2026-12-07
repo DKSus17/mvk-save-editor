@@ -387,7 +387,7 @@ const fs = require('fs'), zlib = require('zlib');
   const pts = JSON.parse(fs.readFileSync(0, 'utf8'));
   console.log(JSON.stringify(pts.map(([x, y, lv]) => { const r = m.groundAt(G, x, y, lv); return r.problem ? r.problem : [r.z, r.confidence, r.same, r.street, r.low, r.high, r.deck]; })));
 })();""" % (json.dumps((root / 'ui' / 'teleport-map.js').as_uri()), json.dumps(str(root / 'ui' / 'map' / 'ground.bin.gz')))
-        res = subprocess.run(['node', '-e', js], input=json.dumps(pts), capture_output=True, text=True, timeout=60)
+        res = subprocess.run(['node', '-e', js], input=json.dumps(pts), capture_output=True, text=True, encoding='utf-8', timeout=60)
         self.assertEqual(res.returncode, 0, res.stderr[-2000:])
         got = json.loads(res.stdout)
         for (x, y, lv), j in zip(pts, got):

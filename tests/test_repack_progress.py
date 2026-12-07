@@ -40,7 +40,7 @@ class RepackProgress(unittest.TestCase):
         m = routing()
         src = 'const t = %s; const f = k => t[k] || %s; console.log(JSON.stringify([f("repack"), f("patch"), f("upload"), f("x")]));' % (
             m.group(1), json.dumps(m.group(2)))
-        out = subprocess.run(['node', '-e', src], capture_output=True, text=True, timeout=30).stdout
+        out = subprocess.run(['node', '-e', src], capture_output=True, text=True, encoding='utf-8', timeout=30).stdout
         self.assertEqual(json.loads(out), ['send', 'edit', 'send', 'edit'])
 
 

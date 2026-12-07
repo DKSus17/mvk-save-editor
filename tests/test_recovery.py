@@ -627,7 +627,10 @@ class LocalDeleteTests(unittest.TestCase):
                 make_session(elsewhere / stamp(120))
                 console = Path(folder) / 'consoles' / CONSOLE['hostId']
                 console.mkdir(parents=True, exist_ok=True)
-                (console / 'sessions').symlink_to(elsewhere, target_is_directory=True)
+                try:
+                    (console / 'sessions').symlink_to(elsewhere, target_is_directory=True)
+                except OSError:
+                    self.skipTest('this account may not make symbolic links')
                 for kind, item in (('download', stamp(120)), ('download', CONSOLE['hostId'] + '/' + stamp(120))):
                     app.STATE['console'] = CONSOLE if '/' not in item else None
                     status, body = post('/api/local-delete', {'kind': kind, 'id': item})

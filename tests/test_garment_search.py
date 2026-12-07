@@ -48,7 +48,7 @@ CASES = [
 class Search(unittest.TestCase):
     def run_js(self, body):
         script = f"const S = require({json.dumps(str(JS))});\n{body}"
-        r = subprocess.run(['node', '-e', script], capture_output=True, text=True, timeout=60)
+        r = subprocess.run(['node', '-e', script], capture_output=True, text=True, encoding='utf-8', timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr)
         return json.loads(r.stdout)
 

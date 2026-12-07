@@ -167,7 +167,7 @@ class TheEditor(unittest.TestCase):
     def node(self, body):
         src = (ROOT / 'ui' / 'garage3d.js').as_uri()
         script = "const G = await import(%s);\nconst M = %s;\n%s" % (json.dumps(src), json.dumps(SAMPLE), body)
-        r = subprocess.run(['node', '--input-type=module', '-e', script], capture_output=True, text=True, timeout=60)
+        r = subprocess.run(['node', '--input-type=module', '-e', script], capture_output=True, text=True, encoding='utf-8', timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr)
         return json.loads(r.stdout)
 
@@ -266,7 +266,7 @@ freeSpots = 5;
 const r2 = gpAddAll('F', 'all');
 console.log(JSON.stringify({mPol, mAll, mSlick, r1, mAfter, r2, picked: Object.keys(g.add).length}));
 """
-        r = subprocess.run(['node', '-e', script], capture_output=True, text=True, timeout=60)
+        r = subprocess.run(['node', '-e', script], capture_output=True, text=True, encoding='utf-8', timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr)
         out = json.loads(r.stdout)
         # owned Police Tempesta is skipped; only Lowline + slicktop are missing for 'police', plus Ambulance for 'all'

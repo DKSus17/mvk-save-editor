@@ -139,7 +139,7 @@ class Page(unittest.TestCase):
         import subprocess
         start = JS.index('  // which slot a save is, numbered')
         code = JS[start:JS.index('\n', JS.index('const slotTag = s =>', start))] + '\nconsole.log(JSON.stringify(' + expr + '));'
-        out = subprocess.run(['node', '-e', code], capture_output=True, text=True, check=True)
+        out = subprocess.run(['node', '-e', code], capture_output=True, text=True, encoding='utf-8', check=True)
         return json.loads(out.stdout)
 
     def test_slot_labels(self):

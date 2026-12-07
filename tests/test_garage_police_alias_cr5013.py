@@ -192,7 +192,7 @@ S.ga.replaceFor = {file: 'F', spot: 'p:0', ident: '00001001'};
 gaReplacePick('F', '16186345', true); out.noLook = gaEdit(g).replace;
 console.log(JSON.stringify(out));
 """
-        r = subprocess.run(['node', '-e', script], capture_output=True, text=True, timeout=60)
+        r = subprocess.run(['node', '-e', script], capture_output=True, text=True, encoding='utf-8', timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(json.loads(r.stdout), {
             'police': [{'key': '00001001', 'model': '36f2d2cf', 'police': True}], 'label': "Police '19 Buffalo",

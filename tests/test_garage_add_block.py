@@ -81,14 +81,14 @@ class Engine(unittest.TestCase):
 
 NODE = r"""
 const fs = require('fs');
-const src = fs.readFileSync(process.argv[1], 'utf8');
+const src = fs.readFileSync(process.argv[1], 'utf8').replace(/\r\n/g, '\n');
 const grab = name => { const i = src.indexOf('  function ' + name + '('); const j = src.indexOf('\n  }\n', i); return src.slice(i, j + 4); };
 const S = {garage: {}, ga: {exp: false, target: null}};
 let EXP = false, VEH = 0, MAIN = null, PARK = null;
 const gaVehicles = () => VEH, gaTarget = () => null, gaExpOn = () => EXP;
 const gaSpotFor = (file, plan) => plan.firstFree(false) || (gaExpOn(file) ? plan.firstFree(true) : null);
 const esc = s => String(s), nf = {format: n => String(n)};
-eval(grab('gaAddBlock') + grab('gaBlockNote'));
+eval(grab('gaAddBlock') + grab('gaBlockNote') + ';globalThis.gaAddBlock = gaAddBlock; globalThis.gaBlockNote = gaBlockNote;');
 const plan = {firstFree: withParking => MAIN || (withParking ? PARK : null)};
 S.garage.f = {maxVehicles: 40};
 const out = {};
@@ -108,7 +108,7 @@ class Page(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which('node'), 'Node is not on this computer')
     def test_the_reason_named(self):
-        out = json.loads(subprocess.run(['node', '-e', NODE, str(UI)], capture_output=True, text=True, check=True).stdout)
+        out = json.loads(subprocess.run(['node', '-e', NODE, str(UI)], capture_output=True, text=True, encoding='utf-8', check=True).stdout)
         self.assertEqual(out['limit'][0], 'limit')
         self.assertIn('The phone lists at most 40 vehicles, and this save has 40 with your picks.', out['limit'][1])
         self.assertIn('even with spots free', out['limit'][1])

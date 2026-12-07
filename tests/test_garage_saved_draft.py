@@ -71,5 +71,5 @@ eval(take('  function seedDraft(s)', '  const draftList') +
 @unittest.skipUnless(shutil.which('node'), 'Node.js is not installed')
 class SavedGarageDraft(unittest.TestCase):
     def test_reopen_keeps_edits_local_to_the_original_save(self):
-        result = subprocess.run(['node', '-e', SCRIPT, str(UI)], capture_output=True, text=True, timeout=60)
+        result = subprocess.run(['node', '-e', SCRIPT, str(UI)], capture_output=True, text=True, encoding='utf-8', timeout=60)
         self.assertEqual(result.returncode, 0, result.stderr)

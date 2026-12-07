@@ -50,7 +50,7 @@ class Assemble(unittest.TestCase):
         src = (ROOT / 'ui' / 'garage3d.js').as_uri()
         script = "const G = await import(%s);\nconst M = %s;\nconst base = 'https://a.example/w/';\nconst V = G.readGarage(M, base)['%s'];\n" \
                  "const urls = a => a.files.map(f => [f.src.url.replace(base, ''), f.role]);\n%s" % (json.dumps(src), json.dumps(SAMPLE), H, body)
-        r = subprocess.run(['node', '--input-type=module', '-e', script], capture_output=True, text=True, timeout=60)
+        r = subprocess.run(['node', '--input-type=module', '-e', script], capture_output=True, text=True, encoding='utf-8', timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr)
         return json.loads(r.stdout)
 
@@ -138,7 +138,7 @@ class ThePage(unittest.TestCase):
         if not shutil.which('node'):
             self.skipTest('Node.js is not installed')
         names = ['bumper_f', 'livery', 'roof_attachments', 'spoiler']
-        r = subprocess.run(['node', '-e', 'const j = %s; console.log(JSON.stringify(%s.map(j)))' % (fn, json.dumps(names))], capture_output=True, text=True, timeout=30)
+        r = subprocess.run(['node', '-e', 'const j = %s; console.log(JSON.stringify(%s.map(j)))' % (fn, json.dumps(names))], capture_output=True, text=True, encoding='utf-8', timeout=30)
         self.assertEqual(json.loads(r.stdout), ['%08x' % money.joaat(n) for n in names])
 
 

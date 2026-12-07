@@ -110,7 +110,7 @@ delete d.removeItems['lucia:0a0b0c0d'];
 out.undoneIsDirty = dirty(s);
 console.log(JSON.stringify(out));
 """
-        r = subprocess.run(['node', '-e', script], capture_output=True, text=True, timeout=60)
+        r = subprocess.run(['node', '-e', script], capture_output=True, text=True, encoding='utf-8', timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr)
         out = json.loads(r.stdout)
         self.assertEqual(out, {'dirty': True, 'count': 1, 'sent': {'remove': [{'owner': 'lucia', 'item': '0a0b0c0d'}]},

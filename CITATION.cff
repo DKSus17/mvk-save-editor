@@ -10,7 +10,7 @@ abstract: >-
   between the PS5 and a computer through the console's own Data Transfer feature. It edits money, characters, vehicles
   and garages, weapons and ammo, stats, the 100% checklist, the game's story cheats and more. It also opens PC saves
   from VIctory, Whiplash and Xbox Series (experimental). A Windows desktop app in eight languages.
-version: 1.0.9
+version: 1.1.0
 date-released: 2026-12-07
 license: GPL-3.0-only
 repository-code: "https://github.com/DKSus17/mvk-save-editor"

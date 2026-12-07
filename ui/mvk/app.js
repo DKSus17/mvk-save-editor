@@ -47,7 +47,7 @@ function chrome() {
 // the action bar: the screen's own, or the default (pending edits + Save changes)
 function actionBar() {
   const sc = SC[S.tab], s = slot();
-  let b = sc.needSave && !hasSave(S.st) ? {status: L('Sin partida cargada', 'No save loaded'), dot: '', btns: [{t: L('Abrir partida', 'Open save'), a: 'open-file'}, {t: L('Transferencias PS5', 'PS5 transfers'), a: 'go:xfer', pri: 1}]} : (sc.bar?.() || {});
+  let b = sc.needSave && !hasSave(S.st) ? {status: L('Sin partida cargada', 'No save loaded'), dot: '', btns: [{t: 'PC Save', a: 'open-pc'}, {t: 'PS5 Save', a: 'go:xfer', pri: 1}]} : (sc.bar?.() || {});
   const n = hasSave(S.st) && s ? pending(s.file) : 0;
   const saving = S.st?.job?.status === 'running' && ['patch', 'restore'].includes(S.st.job.kind);
   if (b.status === undefined || b.status === null) b.status = saving ? L('Guardando…', 'Saving…') : n ? (n === 1 ? L('1 cambio pendiente', '1 pending change') : nf(n) + L(' cambios pendientes', ' pending changes')) : statusSave();
@@ -76,7 +76,7 @@ function view() {
 function gate() {
   return `<div class="card photo gate" style="background-image:url('art/texture-night-city-1600.webp')"><div class="eyebrow c">${L('SIN PARTIDA', 'NO SAVE')}</div><h1 class="big">${L('Primero necesitas una partida', 'You need a save first')}</h1>
     <p class="lead">${L('Descarga una partida de tu PS5 o abre un archivo local para editarla aquí.', 'Download a save from your PS5 or open a local file to edit it here.')}</p>
-    <div class="row-acts"><button class="btn pri" data-a="go:xfer">${L('Transferencias PS5', 'PS5 transfers')}</button><button class="btn" data-a="open-file">${L('Abrir archivo', 'Open file')}</button><button class="btn" data-a="open-prev">${L('Descargas anteriores', 'Previous downloads')}</button></div></div>`;
+    <div class="row-acts"><button class="btn pri" data-a="go:xfer">PS5 Save</button><button class="btn pri" data-a="open-pc">PC Save</button><button class="btn" data-a="open-file">${L('Abrir archivo', 'Open file')}</button><button class="btn" data-a="open-prev">${L('Descargas anteriores', 'Previous downloads')}</button></div></div>`;
 }
 function render() { if (!S.st) return; if (!slots().some(x => x.file === S.file)) S.file = slots()[0]?.file || null; chrome(); view(); actionBar(); }
 onRefresh(render);
@@ -128,7 +128,7 @@ function slotMenu(btn) {
 const GLOBAL = {
   save: () => saveNow(), copy: () => copyDialog(),
   undo: () => { const s = slot(); if (s) { dropDraft(s.file); bump(); } },
-  'open-file': () => A.inicio.act['open-file'](), 'open-prev': () => A.inicio.act['open-prev'](),
+  'open-pc': () => A.inicio.act['open-pc'](), 'open-file': () => A.inicio.act['open-file'](), 'open-prev': () => A.inicio.act['open-prev'](),
   ...FLOW_ACTS
 };
 function doAct(a, el) {

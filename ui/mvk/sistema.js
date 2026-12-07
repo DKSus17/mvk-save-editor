@@ -3,6 +3,7 @@
 import {S, L, esc, nf, api, toast, modal, closeModal, modalOpen, slot, slots, slotName, hasSave, data, dataReady, draft, setValue, kRaw, editOf, bump, refresh,
   art, pill, exp, pills, wait, failed, errText, confirmRestore, setLang} from './core.js';
 import {stamp, openFile, openPrev} from './partida.js';
+import {pcTarget, exportPC} from './pcsave.js';
 
 const STAGE = {
   pair_waiting_console: ['Esperando a la PS5', 'Waiting for the PS5'], pair_reading: ['Leyendo la solicitud', 'Reading the pairing request'], paired: ['Emparejada', 'Paired'], connecting: ['Conectando con tu PS5', 'Connecting to your PS5'],
@@ -98,7 +99,7 @@ const xfer = {
     const st = S.st, c = st.console, f = S.step || flow(st);
     if (st.localEdit) return `<h1 class="big">${L('Transferencias PS5', 'PS5 transfers')}</h1><div class="card photo conn local-x" style="${art('place-port-gellhorn-1600.webp')}"><div class="eyebrow c">${L('ARCHIVO LOCAL ABIERTO', 'LOCAL FILE OPEN')}</div>
       <h2 class="hd xl">${L('Esta partida viene de un archivo', 'This save comes from a file')}</h2><p class="lead">${L('Mientras edites un archivo local, la PS5 no se usa. Exporta el archivo editado para copiarlo tú mismo, o ciérralo para conectar la consola.', 'While you edit a local file the PS5 isn’t used. Export the edited file to copy it yourself, or close it to connect the console.')}</p>
-      <div class="row-acts"><a class="btn pri" href="/api/local-file?selectionId=${esc(st.selectionId)}" download>${L('Exportar archivo', 'Export file')}</a><button class="btn" data-a="local-close">${L('Cerrar archivo y conectar la PS5', 'Close the file and connect the PS5')}</button></div></div>`;
+      <div class="row-acts">${pcTarget(st) ? `<button class="btn pri" data-a="export-pc">${L('Exportar para PC', 'Export for PC')}</button>` : ''}<a class="btn ${pcTarget(st) ? '' : 'pri'}" href="/api/local-file?selectionId=${esc(st.selectionId)}" download>${L('Exportar archivo', 'Export file')}</a><button class="btn" data-a="local-close">${L('Cerrar archivo y conectar la PS5', 'Close the file and connect the PS5')}</button></div></div>`;
     if (f !== 'ready') return FLOW[f](st);
     const ready = !!c && st.paired;
     return `<div class="xfer-head"><h1 class="big">${L('Transferencias PS5', 'PS5 transfers')}</h1><div class="xfer-st">${pill(c ? (st.paired ? L('CONSOLA EMPAREJADA', 'PAIRED CONSOLE') : L('SIN EMPAREJAR', 'NOT PAIRED')) : L('SIN CONSOLA', 'NO CONSOLE'), st.paired ? '' : 'warn')}${c ? `<span class="lead">${esc(c.name || 'PS5')} · ${esc(c.host)}</span>` : ''}</div></div>
@@ -116,6 +117,7 @@ const xfer = {
       btns: [{t: L('Cambiar consola', 'Change console'), a: 'change-console'}, {t: L('Descargar partida', 'Download save'), a: 'download', dis: !ok || running(st)}, {t: L('Enviar a PS5', 'Send to PS5'), a: 'upload', pri: 1, dis: !st.readyToUpload || running(st)}]};
   },
   act: {
+    'export-pc': () => exportPC(S.st),
     'local-close': () => modal(`<div class="eyebrow c">${L('ARCHIVO LOCAL', 'LOCAL FILE')}</div><h3>${L('¿Cerrar el archivo?', 'Close the file?')}</h3><p>${L('Los cambios guardados siguen en el archivo exportable de esta sesión; los que no hayas guardado se pierden.', 'Saved edits stay in this session’s exportable file; edits you haven’t saved are lost.')}</p>
       <div class="dlg-acts"><button class="btn" data-m="close" data-focus>${L('Cancelar', 'Cancel')}</button><button class="btn pri" data-m="go">${L('Cerrar archivo', 'Close file')}</button></div>`, async a => {
       if (a !== 'go') return; closeModal();
@@ -259,7 +261,8 @@ const creditos = {
     return `<div class="card photo credit-hero" style="${art('texture-sunset-palms-1600.webp')}"><img src="art/mvk-logo.svg" alt="MVK"><h1 class="big">MVK Save Editor</h1><p class="lead">${L('Versión modificada no oficial de Save Garage.', 'Unofficial modified version of Save Garage.')}</p></div>
       <div class="card legal-text"><h2 class="hd">${L('Créditos', 'Credits')}</h2><h3>Save Garage · Copyright (C) 2026 NotHGM</h3>
         <p>Based on Save Garage by NotHGM (<a href="https://github.com/NotHGM/save-garage" target="_blank" rel="noopener">https://github.com/NotHGM/save-garage</a>)</p>
-        <p class="note">GNU GPL v3 · ${L('términos adicionales del NOTICE.', 'additional terms in NOTICE.')}</p><hr>
+        <p><b>ByBogdy</b> · ${L('VIctory by Bogdy, el port de GTA VI para PC: sus guardados se abren con PC Save.', 'VIctory by Bogdy, the GTA VI PC port: its saves open with PC Save.')}</p>
+        <p class="note">GNU GPL v3 ·${L('términos adicionales del NOTICE.', 'additional terms in NOTICE.')}</p><hr>
         <p class="note">${L('Imágenes de GTA VI © Rockstar Games / Take-Two Interactive.', 'GTA VI images © Rockstar Games / Take-Two Interactive.')}</p></div>`;
   },
   bar() { return {status: L('Avisos del proyecto', 'Project notices'), dot: 'srv', btns: [{t: L('Ver NOTICE', 'View NOTICE'), a: 'notice'}]}; },

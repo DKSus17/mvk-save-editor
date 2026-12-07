@@ -1,7 +1,7 @@
 """MVK Save Editor updates: compares this version with the latest GitHub release of the project and, on the
 player's click, downloads the installer from that release and runs it (it closes the app, updates it in place
 and starts it again). Plain HTTPS GETs to api.github.com / github.com, no token, no user data sent."""
-import hashlib, json, os, re, subprocess, tempfile, threading, time, urllib.request
+import glob, hashlib, json, os, re, shutil, subprocess, tempfile, threading, time, urllib.request
 
 REPO = 'DKSus17/mvk-save-editor'
 API = 'https://api.github.com/repos/%s/releases/latest' % REPO
@@ -11,6 +11,13 @@ UA = {'User-Agent': 'MVKSaveEditor-update-check', 'Accept': 'application/vnd.git
 _ST = {'checked': 0.0, 'latest': None, 'notes': '', 'url': None, 'size': 0, 'digest': None, 'error': None,
        'phase': 'idle', 'done': 0, 'total': 0}
 _LOCK = threading.RLock()
+
+
+def clean_old():
+    """Installers of earlier updates (a download that never ran, or a setup still in use at the time) left in the temp
+    folder: removed, so updates never pile up there."""
+    for d in glob.glob(os.path.join(tempfile.gettempdir(), 'mvk-update-*')):
+        shutil.rmtree(d, ignore_errors=True)
 
 
 def parse(v):
@@ -57,6 +64,8 @@ def install(current, on_launch):
         if _ST['phase'] in ('downloading', 'launching'):
             return public(current)
         _ST.update(phase='downloading', done=0, total=_ST['size'])
+    clean_old()
+    with _LOCK:
         url, size, digest = _ST['url'], _ST['size'], _ST['digest']
 
     def work():
@@ -79,7 +88,11 @@ def install(current, on_launch):
                 raise ValueError('damaged')
             with _LOCK:
                 _ST['phase'] = 'launching'
-            subprocess.Popen([path, '/SILENT', '/SP-', '/CLOSEAPPLICATIONS'], close_fds=True)
+            # nothing on screen: the setup runs hidden, closes this app, updates it in place and starts the new one; its
+            # folder is deleted when it ends, so no installer is left behind
+            flags = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /CLOSEAPPLICATIONS'
+            subprocess.Popen('cmd /c ""%s" %s & rmdir /s /q "%s""' % (path, flags, d), close_fds=True,
+                             creationflags=0x08000000 if os.name == 'nt' else 0)       # CREATE_NO_WINDOW
             on_launch()
         except Exception:
             with _LOCK:

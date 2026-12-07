@@ -21,7 +21,7 @@ const inicio = {
   view() {
     return `<div class="card photo hero" style="${art('hero.webp')}"><div class="eyebrow c">${L('GTA VI / MODO HISTORIA', 'GTA VI / STORY MODE')}</div><h1>MVK</h1><h2>SAVE EDITOR</h2><p>${L('Abre una partida en este equipo o tráela desde la consola.', 'Open a save on this computer or bring it from the console.')}</p></div>
       <div class="grid2"><button class="tile" type="button" data-a="go:xfer"><div class="eyebrow c">${L('CONSOLA', 'CONSOLE')}</div><h3>PS5 Save</h3><p>${L('Descarga tu partida de la PS5 y envíala de vuelta.', 'Download your save from the PS5 and send it back.')}</p></button>
-      <button class="tile" type="button" data-a="open-pc"><div class="eyebrow t">VICTORY BY BOGDY</div><h3>PC Save</h3><p>${L('Abre la carpeta 7952987A o un zip de tu partida de PC.', 'Open the 7952987A folder or a zip of your PC save.')}</p></button></div>
+      <button class="tile" type="button" data-a="open-pc"><div class="eyebrow t">VICTORY BY BOGDY</div><h3>PC Save</h3><p>${L('Un ZIP de tu partida local.', 'A ZIP of your local save.')}</p></button></div>
       <div class="grid2"><button class="tile" type="button" data-a="open-file"><div class="eyebrow">${L('ARCHIVO LOCAL', 'LOCAL FILE')}</div><h3>${L('Abrir carpeta', 'Open folder')}</h3><p>${L('Guardados descifrados compatibles', 'Compatible decrypted saves')}</p></button>
       <button class="tile" type="button" data-a="open-prev"><div class="eyebrow t">${L('EN ESTE EQUIPO', 'ON THIS COMPUTER')}</div><h3>${L('Descargas anteriores', 'Previous downloads')}</h3><p>${L('Selecciona una copia local para continuar.', 'Pick a local copy to continue.')}</p></button></div>
       <input type="file" id="file-in" hidden>`;

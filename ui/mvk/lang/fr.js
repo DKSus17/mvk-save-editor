@@ -646,4 +646,5 @@ export default ["Aucune sauvegarde",
 "Autres véhicules terrestres",
 "Remorques",
 "Trains",
-"Non classés"];
+"Non classés",
+"Une règle bloque les connexions de la PS5, l’appairage peut donc échouer avec CE-112025-1. MVK la supprime et s’autorise lui-même : Windows demande l’autorisation une seule fois."];

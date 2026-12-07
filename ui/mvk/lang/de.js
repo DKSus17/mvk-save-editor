@@ -646,4 +646,5 @@ export default ["Kein Spielstand",
 "Sonstige Landfahrzeuge",
 "Anhänger",
 "Züge",
-"Nicht klassifiziert"];
+"Nicht klassifiziert",
+"Eine Regel blockiert die Verbindungen der PS5, daher kann das Koppeln mit CE-112025-1 fehlschlagen. MVK entfernt sie und erlaubt sich selbst: Windows fragt nur einmal um Erlaubnis."];

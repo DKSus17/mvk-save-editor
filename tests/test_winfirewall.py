@@ -132,8 +132,9 @@ class StatusAndAllow(unittest.TestCase):
     def test_the_netsh_script(self):
         s = W.netsh_script(PROG)
         lines = [x for x in s.split('\r\n') if x]
-        self.assertEqual(len(lines), 2)
-        for line, proto, port in zip(lines, ('TCP', 'UDP'), ('1004-1005', '1006')):
+        self.assertEqual(len(lines), 3)
+        self.assertEqual(lines[0], 'advfirewall firewall delete rule name=all dir=in program="%s"' % PROG)
+        for line, proto, port in zip(lines[1:], ('TCP', 'UDP'), ('1004-1005', '1006')):
             self.assertTrue(line.startswith('advfirewall firewall add rule name="Save Garage PS5 '))
             for part in ('dir=in', 'action=allow', 'program="%s"' % PROG, 'profile=private', 'remoteip=localsubnet',
                          'protocol=' + proto, 'localport=' + port):

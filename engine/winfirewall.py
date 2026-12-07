@@ -125,11 +125,15 @@ def status(program=None, run=subprocess.run):
 
 
 def netsh_script(program):
-    """The two add commands, as netsh -f reads them (one per line). program= keeps the rules to Save Garage itself, and
-    remoteip=localsubnet to the home network."""
-    common = 'dir=in action=allow program="%s" profile=private remoteip=localsubnet enable=yes' % program
-    return ('advfirewall firewall add rule name="%s" %s protocol=TCP localport=1004-1005\r\n'
-            'advfirewall firewall add rule name="%s" %s protocol=UDP localport=1006\r\n') % (RULE_TCP, common, RULE_UDP, common)
+    """The commands, as netsh -f reads them (one per line): first every inbound rule Windows or a firewall prompt made for
+    this program is removed (a "Cancel" on Windows' own first-run prompt leaves Block rules, and a Block rule wins over
+    any allow rule: that was the CE-112025-1 players hit), then the two allow rules are added. program= keeps the rules
+    to Save Garage itself, and remoteip=localsubnet to the home network (on the Private and the Public network profile,
+    so a home network Windows calls Public works too)."""
+    common = 'dir=in action=allow program="%s" profile=private,public remoteip=localsubnet enable=yes' % program
+    return ('advfirewall firewall delete rule name=all dir=in program="%s"\r\n'
+            'advfirewall firewall add rule name="%s" %s protocol=TCP localport=1004-1005\r\n'
+            'advfirewall firewall add rule name="%s" %s protocol=UDP localport=1006\r\n') % (program, RULE_TCP, common, RULE_UDP, common)
 
 
 def _ps_quote(s):
@@ -169,4 +173,4 @@ def allow(data_dir, program=None, run=subprocess.run):
     if code == CANCELLED:
         return {'result': 'cancelled', 'status': now}
     ok = now.get('checked') and not now.get('missing') and not now.get('blocked')
-    return {'result': 'added' if code == 0 and ok else 'failed', 'status': now}
+    return {'result': 'added' if ok and code in (0, 1) else 'failed', 'status': now}      # netsh answers 1 when its delete found nothing

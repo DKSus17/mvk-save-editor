@@ -646,4 +646,5 @@ export default ["No save",
 "Other land vehicles",
 "Trailers",
 "Trains",
-"Unclassified"];
+"Unclassified",
+"A rule blocks the PS5’s connections, so pairing can fail with CE-112025-1. MVK removes it and allows itself: Windows asks for permission once."];

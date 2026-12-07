@@ -2,7 +2,7 @@
 
 <p align="center">
   <b>Editor de partidas de GTA VI (modo historia) · GTA VI story-mode save editor</b><br>
-  <sub>Windows · GPL-3.0 · versión / version 1.0.2</sub>
+  <sub>Windows · GPL-3.0 · versión / version 1.0.3</sub>
 </p>
 
 <p align="center">

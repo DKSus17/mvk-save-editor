@@ -54,6 +54,10 @@ const ERR = {
   bad_slot: ['Esa partida ya no está disponible.', 'That save is no longer available.'],
   invalid_recovery_file: ['Ese archivo no es una partida descifrada compatible.', 'That file isn’t a compatible decrypted save.'],
   no_console: ['Primero elige una consola.', 'Pick a console first.'],
+  save_bad_spot: ['Un coche va a una plaza que ya no existe o no admite coches. Quítalo en Garaje, vuelve a añadirlo y guarda otra vez.',
+    'A car is headed to a spot that no longer exists or can’t take cars. Remove it in Garage, add it again and save once more.'],
+  save_spot_taken: ['Esa plaza ya está ocupada. Quita el coche en Garaje y añádelo a otra plaza libre.', 'That spot is taken. Remove the car in Garage and add it to another free spot.'],
+  save_no_free_spot: ['No quedan plazas libres. Da otro garaje en «Tus garajes» y vuelve a guardar.', 'No free spots left. Give another garage in “Your garages” and save again.'],
   request_failed: ['La solicitud falló.', 'The request failed.'], internal: ['Algo falló en el servicio local.', 'Something went wrong in the local service.']
 };
 export const errText = e => { const c = e?.code || e; const x = ERR[c]; return x ? L(x[0], x[1]) : L('Error: ', 'Error: ') + c + (e?.detail ? ' · ' + e.detail : ''); };

@@ -1498,10 +1498,13 @@ false`. The same import into the spot it took changes nothing.
 
 **Standout vehicles** (pull request #92 by DKSus17, 1.51.0). An `add` with `"standout": "<preset hash>"` picks the
 generated recipe for that model and preset (`engine/standoutdata.py`, 54 of them). It requires `"experimental": true`
-and a specific indoor spot in a standard garage the save already owns, such as `"1d285cdb:0"` (`bad_spot` otherwise).
-It always builds a record from the recipe's parts, so it cannot be combined with `"record": "none"`, `edition`,
+and, since MVK 1.0.9, takes its spot as an ordinary car does: a named spot such as `"1d285cdb:0"`, a garage's first
+free spot (`"1d285cdb"`), the save's first free spot (no `spot`), a spot of a garage given in the same edit, or a
+safehouse's parking (`"<property>:ambient:<n>"`). Until 1.0.8 it took only a named indoor spot of a standard garage
+the save already owned (`bad_spot` otherwise). It always builds a record from the recipe's parts, so it cannot be combined with `"record": "none"`, `edition`,
 `police`, `variant` or a custom trunk (`bad_request`). Like every car Save Garage adds, it goes in without a tracker
-word or tracker row. The same model, saved preset, spec and ordered parts already in the spot make the add a no-op.
+word or tracker row. The same model, saved preset, spec and ordered parts already in the spot (or, without a named
+spot, in that garage or the save) make the add a no-op.
 An unknown recipe gives `unknown_standout` (the police standouts, such as the Valiant Tempesta, are added with
 `"police": true` and `"variant"` instead), and one that fails its checks gives `invalid_standout` before any edits in
 the request are made. `GET /api/garage` lists them as `standouts`: `[{"model", "preset", "name", "bytes", "children",

@@ -7,7 +7,6 @@ const G = () => data('garage');
 const cat = () => { const g = G(); return dataReady(g) && g.catalogue ? (g.__cat ||= new Map(g.catalogue.map(m => [m.model, m]))) : new Map(); };
 const label = model => { const m = cat().get(model); return m?.label || m?.name || model; };
 const carArt = model => { const m = cat().get(model), a = ART().vehicles; const x = m && (a[m.name] || a[model]); return x ? 'art/vehicles/' + x[1] : ''; };
-const standoutArt = v => { const g = G(); const s = dataReady(g) && g.standouts?.find(x => x.model === v.model && (!v.preset || x.preset === v.preset)); return s ? 'art/standouts/' + s.image : ''; };
 const parked = () => { const g = G(); if (!dataReady(g) || !g.vehicles) return []; const rm = new Set(garageDraft().remove || []); return g.vehicles.filter(v => v.spot != null && !rm.has(v.key || v.spotId)); };
 const spotLabel = v => { const g = G(); const sp = dataReady(g) && g.spots?.find(x => x.id === v.spotId); return sp?.label || L('Garaje', 'Garage'); };
 const vid = v => v.key || v.spotId;                                   // a car with no record of its own is known by its spot
@@ -25,7 +24,11 @@ const freeSpots = () => { const g = G(); if (!dataReady(g) || !g.spots) return [
 // what the engine only takes with the experimental switch (model_not_garageable, no_parts_record, experimental_only), as the classic page's gaNeedsExp
 const needsExp = m => !!m && !m.special && (m.tag === 'garage_unseen' || !!m.noRecord || !!m.gameBuild);
 const freeSpotExp = id => { const g = G(); return !!id && dataReady(g) && [...(g.spots || []), ...plannedSpots()].some(s => s.id === id && s.experimental); };
-const pic = v => v.preset ? standoutArt(v) : carArt(v.model) || standoutArt({model: v.model});
+// a standout (a parked one the engine names in 'standout', or one queued from Special vehicles) shows its own capture and
+// name; an ordinary car the catalogue's picture of its model, never a standout's
+const standoutOf = (model, preset) => { const g = G(); return preset && dataReady(g) && g.standouts?.find(x => x.model === model && x.preset === preset) || null; };
+const pic = v => { const s = standoutOf(v.model, v.standout); return s?.image ? 'art/standouts/' + s.image : carArt(v.model); };
+const carName = v => standoutOf(v.model, v.standout)?.name || label(v.model) || v.label;
 const total = () => { const g = G(); const gd = garageDraft(); return dataReady(g) && g.vehicles ? g.vehicles.length + (gd.add || []).length - (gd.remove || []).length : 0; };
 function tidy() { const gd = garageDraft(); for (const k of Object.keys(gd)) if (Array.isArray(gd[k]) && !gd[k].length) delete gd[k]; if (gd.properties && !gd.properties.give?.length) delete gd.properties; const d = draft(); if (!Object.keys(gd).filter(k => k !== 'experimental').length) delete d.garage; }
 // a car added without a plate of its own gets a funny one: 3 letters, the state emblem, 3 letters (the game takes 6)
@@ -45,7 +48,7 @@ const garaje = {
     const u = S.ui.ga ||= {};
     if (!cars.some(v => vid(v) === u.sel)) u.sel = cars[0] && vid(cars[0]);
     const v = cars.find(x => vid(x) === u.sel);
-    const hero = v ? `<div class="card photo car-hero" style="${pic(v) ? `background-image:url('${pic(v)}')` : ''}">${pill(`${L('PLAZA', 'SPOT')} ${String((v.spot ?? 0) + 1).padStart(2, '0')}`)}<h1 class="car-name">${esc(label(v.model) || v.label)}</h1></div>`
+    const hero = v ? `<div class="card photo car-hero" style="${pic(v) ? `background-image:url('${pic(v)}')` : ''}">${pill(`${L('PLAZA', 'SPOT')} ${String((v.spot ?? 0) + 1).padStart(2, '0')}`)}<h1 class="car-name">${esc(carName(v))}</h1></div>`
       : `<div class="card car-hero empty-hero"><p class="lead">${L('No hay coches aparcados en tus garajes.', 'No cars parked in your garages.')}</p></div>`;
     const tk = v?.trackerKind ? TRACK[v.trackerKind] || [v.trackerKind, v.trackerKind] : TRACK.none;
     const side = v ? `<div class="card side"><div class="eyebrow t">${L('VEHÍCULO APARCADO', 'PARKED VEHICLE')}</div><h2 class="hd">${esc(spotLabel(v))}</h2>
@@ -53,8 +56,8 @@ const garaje = {
       <div class="kv"><span>${L('Rastreador', 'Tracker')}</span><b class="t">${(garageDraft().untrack || []).includes(v.key) ? L('Se quitará', 'Will be removed') : L(...tk)}</b></div>
       <div class="kv"><span>${L('Vehículos totales', 'Total vehicles')}</span><b class="t">${total()} / ${g.maxVehicles}</b></div>
       <div class="row-acts sp"><button class="btn" data-a="to-shop">${L('Taller 3D', '3D shop')}</button><button class="btn" id="car-opts" data-a="opts">${L('Opciones', 'Options')} ⋯</button></div></div>` : '<div class="card side"></div>';
-    const thumbs = cars.map(x => `<button class="card photo car-thumb ${vid(x) === u.sel ? 'on' : ''}" style="${pic(x) ? `background-image:url('${pic(x)}')` : ''}" data-a="car" data-k="${esc(vid(x))}"><b>${esc(label(x.model))}</b></button>`).join('')
-      + adds.map(a => `<div class="card photo car-thumb add" style="${carArt(a.model) ? `background-image:url('${carArt(a.model)}')` : ''}"><span class="pill">${L('SE AÑADIRÁ', 'TO ADD')}</span><b>${esc(label(a.model))}</b><button class="btn sm lnk x" data-a="unadd" data-model="${esc(a.model)}" data-spot="${esc(a.spot || '')}">${L('Quitar', 'Remove')}</button></div>`).join('');
+    const thumbs = cars.map(x => `<button class="card photo car-thumb ${vid(x) === u.sel ? 'on' : ''}" style="${pic(x) ? `background-image:url('${pic(x)}')` : ''}" data-a="car" data-k="${esc(vid(x))}"><b>${esc(carName(x))}</b></button>`).join('')
+      + adds.map(a => `<div class="card photo car-thumb add" style="${pic(a) ? `background-image:url('${pic(a)}')` : ''}"><span class="pill">${L('SE AÑADIRÁ', 'TO ADD')}</span><b>${esc(carName(a))}</b><button class="btn sm lnk x" data-a="unadd" data-model="${esc(a.model)}" data-spot="${esc(a.spot || '')}">${L('Quitar', 'Remove')}</button></div>`).join('');
     return `<div class="garage-grid">${hero}${side}</div><div class="thumbs">${thumbs}</div>${garagesPanel(g)}`;
   },
   bar() { return {extra: [{t: L('Añadir vehículo', 'Add vehicle'), a: 'add-car'}]}; },

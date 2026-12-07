@@ -237,8 +237,8 @@ CHECKED BEFORE AND AFTER (refused with FeatureError, nothing written)
     bad_slot_model: a "slotModel" that isn't a road car, or on an add that isn't a plain CALLABLE model (AIRCRAFT CALLED WITH
     SCOOTERBROTHERS above); no_armed_build: "armed": true on a model with no armed build, and bad_request without a
     "slotModel" (ARMED BUILDS below). unknown_standout: a "standout" preset the catalogue doesn't have for that model; invalid_standout: a recipe that
-    fails its checks; a standout without "experimental": true is experimental_only, and one without an indoor spot of
-    an owned standard garage bad_spot (STANDOUT VEHICLES below). tracker_too_early, tracker_layout ("tracker": true, TRACKER REMOVAL below). untag (RED TAG below): stale_item, a record id no
+    fails its checks; a standout without "experimental": true is experimental_only; its spot follows an ordinary
+    car's rules (STANDOUT VEHICLES below). tracker_too_early, tracker_layout ("tracker": true, TRACKER REMOVAL below). untag (RED TAG below): stale_item, a record id no
     car has; read_only, a car with the tag that isn't one an editor added (or isn't parked, or is an edition car).
     untrack (REMOVE TRACKER below): stale_item, record_shared, read_only. mods (MODS below): mod_unknown_slot,
     mod_slot_twice, mod_unknown_part, mod_wrong_slot, mod_tracker, mod_no_stock, mod_slot_locked, mod_no_record.
@@ -499,8 +499,8 @@ MOVING CARS ("moves": [{"key": record id or "guid:<16 hex>", "to": "<property>:<
   (a car read() gives moveEdit false: not parked in a garage spot, impounded, an edition car, a story car in a
   safehouse's parking, out of its garage or at a shop (transient bits 0x400/0x800/0x1000), an aircraft or military
   vehicle or any car whose record is another model: the ScooterBrothers slot, whose garage door must stay shut, or a
-  car in a one-spot garage), bad_spot (no such spot, a safehouse's parking, an impound lot, or a standout look outside
-  an indoor spot of a standard garage), not_owned, other_garage (a spot of another garage), spot_taken (an edition
+  car in a one-spot garage), bad_spot (no such spot, a safehouse's parking or an impound lot; since 1.0.9 a standout
+  look moves as an ordinary car does), not_owned, other_garage (a spot of another garage), spot_taken (an edition
   car's spot, or a car there that can't move), experimental_only.
 
 STANDOUT VEHICLES (add with "standout": "<preset>", only with "experimental": true; pull request #92 by DKSus17, 1.51.0)
@@ -513,9 +513,12 @@ STANDOUT VEHICLES (add with "standout": "<preset>", only with "experimental": tr
   slot twice, no reserved slot, a registration or trunk row only as the game writes one, the checksum) when _choice
   takes the add, so a bad recipe stops the request before anything is written (invalid_standout). It is written as
   a built record (_stock_record_raw: Save Garage's header, plate and footer, a fresh record number) with the recipe's
-  rows under it, into a spot named explicitly ("<property>:<n>") of a standard garage the save already owns (bad_spot
-  otherwise: no parking, no property given in the same edit, no first free spot). The same model with the same
-  preset, spec and parts in the spot already makes the add a no-op; another car there is spot_taken.
+  rows under it. Since MVK 1.0.9 its spot follows an ordinary car's rules: any garage spot, a spot of a garage given
+  in the same edit, the first free spot when none is named, or a safehouse's parking (experimental, which a standout
+  always has); 1.51.0 to 1.0.8 took only a named indoor spot of a standard garage the save already owned, which made
+  the page's save fail with bad_spot whenever the only free spots were in a garage given with it. The same model with
+  the same preset, spec and parts (_same_standout) in the spot, the garage or (without a spot) the save already makes
+  the add a no-op; another car in a named spot is spot_taken.
   NO TRACKER (TRACKERS below): the generator takes the tracker words, the marker and any tracker row out of every
   recipe, as for every car Save Garage adds, _standout_build refuses a recipe that still has one, and _build and
   _record_raw_bytes keep their own checks. No police standout (above).
@@ -2112,9 +2115,37 @@ def _move_why(v, r, main_garage, recs, rec_by_id):
     return None
 
 
-def _move_spot_ok(r, g):
-    """A standout look goes in an indoor spot of a standard garage only, as an add of one does (STANDOUT VEHICLES)."""
-    return (r['cols'][V_PRESET] & M32) not in standout.BY_PRESET or (g['kind'] == 'garage' and not g['ambient'])
+_STANDOUT_BUILDS = {}                                   # model -> [(catalogue preset, checked build)], built once
+
+
+def _standout_of(ctx, r, mh):
+    """The catalogue preset of the standout or configuration look vehicle row r is (model mh), or None for an ordinary
+    car: what the page shows its picture by (1.0.9)."""
+    if mh is None or not r['cols'][V_KEY]:
+        return None
+    if mh not in _STANDOUT_BUILDS:
+        builds = []
+        for (m, preset), recipe in standout.offered():
+            if m == mh:
+                try:
+                    builds.append((preset, _standout_build(m, preset, recipe)))
+                except fl.FeatureError:
+                    pass
+        _STANDOUT_BUILDS[mh] = builds
+    return next((preset for preset, so in _STANDOUT_BUILDS[mh] if _same_standout(ctx, r, so)), None)
+
+
+def _same_standout(ctx, r, so):
+    """Whether vehicle row r is the Standout Vehicle so (_standout_build) already: the same model, preset, spec and
+    parts in their order. Since 1.0.9 a standout's spot follows an ordinary car's rules, so this is its identity for
+    the "applying again changes nothing" checks, as the model is an ordinary add's."""
+    cols = r['cols']
+    if r['item'] != MODELS[so['model']]['item'] or cols[V_PRESET] & M32 != so['preset']:
+        return False
+    entry = ctx['records'].get(cols[V_KEY] & M32)
+    raw = _record_raw(entry) if entry else None
+    return bool(raw) and tuple(record_words(raw) or ()) == tuple(so['parts']) and \
+        struct.unpack_from('<II', raw, 16) == (so['spec'], so['model'])
 
 
 def _plan_moves(req, v, recs):
@@ -2172,13 +2203,9 @@ def _plan_moves(req, v, recs):
         if to in held:
             raise fl.FeatureError('spot_taken')         # an edition car's spot
         other = at.get(to)
-        if not _move_spot_ok(r, g):
-            raise fl.FeatureError('bad_spot')
         if other is not None:                           # a swap: the car there takes the moved car's spot
             if _move_why(v, other, main_garage, recs, rec_by_id) is not None:
                 raise fl.FeatureError('spot_taken')
-            if not _move_spot_ok(other, garages[(cur[0], cur[1])]):
-                raise fl.FeatureError('bad_spot')
             at[cur], where[other['guid']] = other, cur
         else:
             del at[cur]
@@ -3040,8 +3067,8 @@ def _choice(choice):
                 raise fl.FeatureError('experimental_only')
             if edition or police or variant is not None or record == 'none' or trunk is not None:
                 raise fl.FeatureError('bad_request')
-            if spot is None or spot[1] or spot[2] is None:
-                raise fl.FeatureError('bad_spot')
+            # its spot follows an ordinary car's rules (1.0.9): any garage spot, one of a garage given in the same edit,
+            # the first free spot when none is named, or a safehouse's parking with experimental (which a standout has)
             preset = _hexid(a['standout'], 'bad_request')
             recipe = standout.recipe(mh, preset)
             if recipe is None:
@@ -3551,8 +3578,12 @@ def _plan(req, v, ctx):
             if not vehicleshare.has_edition(v, MODELS[a['model']]['edition']):
                 raise fl.FeatureError('share_edition_missing')
         spot = a['spot']
+        so = a.get('standout')
         if spot is None:
-            if not sh and not a.get('slot_model') and any(r['item'] == MODELS[a['model']]['item'] for r in v['vehicles']):
+            if so is not None:
+                if any(_same_standout(ctx, r, so) for r in v['vehicles']):
+                    continue                            # that standout is in the save already: applying again changes nothing
+            elif not sh and not a.get('slot_model') and any(r['item'] == MODELS[a['model']]['item'] for r in v['vehicles']):
                 continue                                # owned already: applying the edit again changes nothing
             pick = None
             prio = {'garage': 0, 'unavailable': 0, 'safehouse': 1, 'story': 1, 'edition': 2}
@@ -3586,11 +3617,12 @@ def _plan(req, v, ctx):
             if not gs:
                 raise fl.FeatureError('bad_spot')
             g = gs[0]
-            if a.get('standout') and (g['kind'] != 'garage' or g['row'] is None):
-                raise fl.FeatureError('bad_spot')
             if k is None:
-                if not sh and not a.get('slot_model') and g['row'] is not None and any(r['parent_guid'] == g['row']['guid'] and r['item'] == MODELS[a['model']]['item']
-                                                for r in v['vehicles']):
+                here = [r for r in v['vehicles'] if g['row'] is not None and r['parent_guid'] == g['row']['guid']]
+                if so is not None:
+                    if any(_same_standout(ctx, r, so) for r in here):
+                        continue                        # that garage holds this standout already: applying again changes nothing
+                elif not sh and not a.get('slot_model') and any(r['item'] == MODELS[a['model']]['item'] for r in here):
                     continue                            # that garage holds the model already: applying again changes nothing
                 k = next((x for x in SPOT_ORDER[(g['capacity'], ambient)] if (pid, ambient, x) not in taken), None)
                 if k is None:
@@ -3611,16 +3643,9 @@ def _plan(req, v, ctx):
                         continue
                     raise fl.FeatureError('spot_taken')
                 if here and here[0]['item'] == MODELS[a['model']]['item']:
-                    so = a.get('standout')
                     if so is None:
                         continue                        # the ordinary add treats the model as the identity
-                    # a Standout Vehicle is the same one only with the same preset, spec and parts in their order
-                    cols = here[0]['cols']
-                    entry = ctx['records'].get(cols[V_KEY] & M32)
-                    raw = _record_raw(entry) if entry else None
-                    if (cols[V_PRESET] & M32 == so['preset'] and raw
-                            and tuple(record_words(raw) or ()) == tuple(so['parts'])
-                            and struct.unpack_from('<II', raw, 16) == (so['spec'], so['model'])):
+                    if _same_standout(ctx, here[0], so):
                         continue
                 raise fl.FeatureError('spot_taken')
             pick = (g, k)
@@ -4743,9 +4768,8 @@ def apply(b, choice):
     has already are skipped, so applying the result again changes nothing. The tracker removal ("tracker": true) goes
     last and is skipped the same way (garagetracker.apply).
 
-    An add with 'standout' names a preset for that model and requires Experimental and an explicit indoor spot in an
-    already-owned standard garage.
-    Adding it again skips an occupied spot only when the existing vehicle has the same model, preset, spec and parts."""
+    An add with 'standout' names a preset for that model and requires Experimental; its spot follows an ordinary car's
+    rules. Adding it again is a no-op only when the vehicle there has the same model, preset, spec and parts."""
     req = _choice(choice)
     out, log = _apply(b, req)
     if req['tracker']:
@@ -5208,8 +5232,11 @@ def read(b):
                 'read_only' if ':ambient' in spot_id or modded else 'vehicle_active' if tracked else \
                 'share_no_record' if not (cars.get(r['guid']) or {}).get('key') else \
                 'model_held_back' if mh_inv in HELD_BACK else 'share_edition_car' if mh_inv in EDITIONS else None
+            so_preset = _standout_of(ctx, r, mh_inv) if mh_inv == mh else None
             vehicles.append({'model': fl.hexid(mh) if mh is not None else None, 'item': fl.hexid(r['item']),
                              'label': label, 'where': where,
+                             # the standout or configuration look it is (its catalogue preset, as in 'standouts'), or None
+                             'standout': fl.hexid(so_preset) if so_preset is not None else None,
                              'storage': storage, 'guid': '%016x' % (r['guid'] & M64), 'tracked': tracked,
                              'modded': modded, 'slotModel': slot_model, 'owner': owner,
                              'policeOf': fl.hexid(police_of) if police_of is not None else None,
@@ -5266,8 +5293,8 @@ def read(b):
                              and not r['cols'][V_IMPOUND] and ow in OWNER_LABEL,
                              # MOVING CARS: whether "moves" can put this car in another spot, or why not (_move_why)
                              'moveEdit': move_why is None, 'moveWhy': move_why,
-                             # a standout look: moved only within the indoor spots of standard garages (_move_spot_ok)
-                             'moveStandard': (r['cols'][V_PRESET] & M32) in standout.BY_PRESET,
+                             # kept for older pages: since 1.0.9 a standout moves as an ordinary car does
+                             'moveStandard': False,
                              # the phone app's name (NameOptions1/2, vehiclenames.py): the text and the two words
                              'appName': vn.text(r['cols'][V_B3], r['cols'][V_A5]),
                              'nameWords': [fl.hexid(r['cols'][V_B3] & M32), fl.hexid(r['cols'][V_A5] & M32)],

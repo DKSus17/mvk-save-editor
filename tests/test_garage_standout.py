@@ -76,13 +76,23 @@ class Standout(unittest.TestCase):
         self.assertEqual(standout.RECIPES[DUBSTA]['saved_preset'], DUBSTA[1])
         self.assertIn((0x4f10b237, 0xe5dea054, False), standout.RECIPES[DUBSTA]['children'])
 
-    def test_experimental_and_explicit_spot_are_required(self):
+    def test_experimental_is_required_and_the_spot_follows_an_ordinary_car(self):
+        # since 1.0.9 a standout's spot follows an ordinary car's rules: the first free spot when none is named, the
+        # first free spot of a named garage, as well as a named spot (the page's save failed with bad_spot before)
         pick = self.pick(*GOLD)
         with self.assertRaisesRegex(fl.FeatureError, '^experimental_only$'):
             g.apply(self.base, {'add': [pick]})
-        for spot in (None, self.spot.rsplit(':', 1)[0], self.spot.replace(':', ':ambient:')):
-            with self.subTest(spot=spot), self.assertRaisesRegex(fl.FeatureError, '^bad_spot$'):
-                g.apply(self.base, {'experimental': True, 'add': [dict(pick, spot=spot)]})
+        for spot in (None, self.spot.rsplit(':', 1)[0]):
+            with self.subTest(spot=spot):
+                choice = {'experimental': True, 'add': [dict(pick, spot=spot)]}
+                out, _ = g.apply(self.base, choice)
+                self.assertNotEqual(out, self.base)
+                cars = [x for x in g.read(out)['vehicles'] if x['model'] == pick['model']]
+                self.assertEqual(len(cars), 1)
+                self.assertEqual(cars[0]['standout'], pick['standout'])  # the page shows its own picture by this
+                self.assertEqual(g.apply(out, choice), (out, []))     # applying again changes nothing
+        out, _ = g.apply(self.base, {'add': [{'model': pick['model'], 'spot': self.spot}]})
+        self.assertEqual([x['standout'] for x in g.read(out)['vehicles'] if x['model'] == pick['model']], [None])
         for extra in ({'record': 'none'}, {'police': True}):
             with self.subTest(extra=extra), self.assertRaisesRegex(fl.FeatureError, '^bad_request$'):
                 g.apply(self.base, {'experimental': True, 'add': [dict(pick, **extra)]})
@@ -101,21 +111,24 @@ class Standout(unittest.TestCase):
         with self.assertRaisesRegex(fl.FeatureError, '^spot_taken$'):
             g.apply(out, {'experimental': True, 'add': [royal]})
 
-    def test_only_ordinary_garages_already_in_the_save_are_eligible(self):
+    def test_garages_take_a_standout_as_they_take_an_ordinary_car(self):
+        # a garage given in the same edit (the page's 0-free-spots case that failed with save_bad_spot in 1.0.8), and
+        # an edition property's garage, take a standout as they take an ordinary car
         ordinary = next(p for p in self.garage['properties'] if p['kind'] == 'garage' and not p['owned'])
         edition = next(p for p in self.garage['properties'] if p['kind'] == 'edition' and not p['owned'])
         opts = {'experimental': True}
         grant = {'give': [ordinary['id']]}
         pick = dict(self.pick(*GOLD), spot=ordinary['id'] + ':0')
-        with self.assertRaisesRegex(fl.FeatureError, '^bad_spot$'):
-            g.apply(self.base, dict(opts, properties=grant, add=[pick]))
+        both, _ = g.apply(self.base, dict(opts, properties=grant, add=[pick]))
+        self.assertTrue(any(x['model'] == pick['model'] and str(x.get('spotId', '')).lower() == pick['spot'].lower()
+                            for x in g.read(both)['vehicles']))
+        self.assertEqual(g.apply(both, dict(opts, properties=grant, add=[pick])), (both, []))
         owned, _ = g.apply(self.base, dict(opts, properties=grant))
         self.assertNotEqual(g.apply(owned, dict(opts, add=[pick]))[0], owned)
 
         owned, _ = g.apply(self.base, dict(opts, properties={'give': [edition['id']]}))
         spot = next(s['id'] for s in g.read(owned)['spots'] if s['property'] == edition['id'] and not s['ambient'])
-        with self.assertRaisesRegex(fl.FeatureError, '^bad_spot$'):
-            g.apply(owned, dict(opts, add=[dict(pick, spot=spot)]))
+        self.assertNotEqual(g.apply(owned, dict(opts, add=[dict(pick, spot=spot)]))[0], owned)
         self.assertNotEqual(g.apply(owned, dict(opts, add=[{'model': pick['model'], 'spot': spot}]))[0], owned)
 
     def test_invalid_recipe_fails_before_edits(self):

@@ -128,7 +128,7 @@ class StubGarlic(garlic.Garlic):
 
 class StubRelay:
     """Stands in for relayworker.RelayCrypto, the backup service: idle, one helper of its own."""
-    SERVICE = "Save Garage's backup service"
+    SERVICE = "MVK Studio's backup service"
 
     def __init__(self, worker):
         self.worker, self.calls = worker, 0

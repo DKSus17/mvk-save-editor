@@ -189,7 +189,7 @@ def _choice(choice):
         h = items._hex(e['item'])
         o = OFFER.get(h)
         if o is None or o['who'] != e['owner']:
-            raise fl.FeatureError('not_offered', "0x%08X isn't a tattoo Save Garage offers for %s" % (h, NAME[e['owner']]))
+            raise fl.FeatureError('not_offered', "0x%08X isn't a tattoo MVK Studio offers for %s" % (h, NAME[e['owner']]))
         if (e['owner'], h) not in out:
             out.append((e['owner'], h))
     return out

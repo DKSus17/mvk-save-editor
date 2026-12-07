@@ -1,5 +1,5 @@
 """1.52.0: a damaged decrypted copy from GarlicSaves (its save file not starting with JSAV, GitHub issue #11) goes to
-Save Garage's backup service at once, through garlic.FailoverGarlic's check, instead of only asking GarlicSaves again.
+MVK Studio's backup service at once, through garlic.FailoverGarlic's check, instead of only asking GarlicSaves again.
 The backup's good copy is used and the job says the backup helped; with the backup off the old three decrypts stay; when
 the backup's copy is damaged too the download ends with decrypt_bad_backup. The re-sign check's decrypt does the same.
 GarlicSaves and the backup are faked; nothing goes to the network."""
@@ -20,7 +20,7 @@ import garlic
 from test_retry_decrypt import CONSOLE, make_download_session, make_jsav, make_sfo, write_decrypted_slot
 
 AUTO = 'sdimg_sce_sdmemory'
-SERVICE = "Save Garage's backup service"
+SERVICE = "MVK Studio's backup service"
 
 
 def write_copy(dest, name, good, account_hex='0102030405060708'):
@@ -102,7 +102,7 @@ class DownloadDecrypt(Base):
         self.assertEqual(b.calls, [('decrypt', AUTO)])
         self.assertEqual(self.job['backup'], ['decrypt'])                   # the page says the backup helped
         self.assertIn("GarlicSaves sent back a damaged copy (its save file starts with b'\\x00\\x00\\x00\\x00', not "
-                      "JSAV), so Save Garage's backup service is decrypting it", self.text())
+                      "JSAV), so MVK Studio's backup service is decrypting it", self.text())
         dec = Path(slots[0]['dir'])
         self.assertEqual((dec / 'memory.dat').read_bytes()[:4], b'JSAV')
         self.assertEqual(sorted(p.name for p in dec.parent.iterdir()), [AUTO])     # no try's folder left behind
@@ -140,8 +140,8 @@ class DownloadDecrypt(Base):
         self.assertEqual(g.calls, [('decrypt', AUTO)])
         self.assertEqual(b.calls, [('decrypt', AUTO)])
         self.assertEqual(self.job['backup'], [])
-        self.assertIn("Save Garage's backup service sent back a damaged copy too", self.text())
-        self.assertIn("GarlicSaves and Save Garage's backup service both sent back a damaged copy", self.text())
+        self.assertIn("MVK Studio's backup service sent back a damaged copy too", self.text())
+        self.assertIn("GarlicSaves and MVK Studio's backup service both sent back a damaged copy", self.text())
 
     def test_a_backup_that_fails_leaves_garlicsaves_asked_again(self):
         g = FakeGarlic(good=False)

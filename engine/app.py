@@ -57,7 +57,7 @@ SHELL = SHELL if re.fullmatch(r'[a-z][a-z-]{0,15}/[0-9][0-9.]{0,15}', SHELL) els
 # what a browser without the session cookie gets for a page: an old tab of a desktop app's session, or a copied address
 CLOSED_PAGE = ('<!doctype html><meta charset="utf-8"><meta name="color-scheme" content="dark"><title>MVK Save Editor</title>'
                '<body style="font:16px system-ui,sans-serif;background:#100f27;color:#f8f0e8;margin:3em">'
-               '<h1>This Save Garage page has closed</h1><p>Open Save Garage again from its app.</p></body>').encode('utf-8')
+               '<h1>This MVK Studio page has closed</h1><p>Open MVK Studio again from its app.</p></body>').encode('utf-8')
 # the page's own file types, named here rather than by the system's MIME table (Windows can map .js to text/plain, which
 # a module script with nosniff refuses)
 STATIC_TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
@@ -155,7 +155,7 @@ BACKUP_SETTING = 'backupService'                            # its entry in confi
 
 
 def _backup_service():
-    """Save Garage's backup service for the save crypto (relayworker.RelayCrypto, savegarage.dev's relay running the job
+    """MVK Studio's backup service for the save crypto (relayworker.RelayCrypto, savegarage.dev's relay running the job
     on the maintainer's worker console): only in an official build (it carries the relay token), and only when the user
     has no worker of their own in config.json. It needs a GarlicSaves sign-in and only runs while backup_on().
     None otherwise."""
@@ -177,14 +177,14 @@ def backup_on():
 
 def crypto_failover(op, phase, error):
     """FailoverGarlic's notify: a line in the job log each time the fallback steps in for GarlicSaves, and, when it is
-    Save Garage's backup service, the step marked in state.job.backup so the page can say so. No save content: the
+    MVK Studio's backup service, the step marked in state.job.backup so the page can say so. No save content: the
     operation, the reason GarlicSaves gave (its type and HTTP status) and the fallback's error text, scrubbed by log."""
     service = getattr(W.fallback, 'SERVICE', 'the worker')
     refused = error.error if isinstance(error, garlic.ResultRefused) else None
     if phase == 'start' and isinstance(refused, DamagedCopy):
         log('GarlicSaves sent back a damaged copy (%s), so %s is decrypting it' % (refused, service))
     elif phase == 'start' and refused is not None:
-        log("GarlicSaves sent back a result that failed Save Garage's check, so %s is doing the %s" % (service, op))
+        log("GarlicSaves sent back a result that failed MVK Studio's check, so %s is doing the %s" % (service, op))
     elif phase == 'start' and isinstance(error, garlic.QueueBusy):
         log("GarlicSaves hasn't finished this %s yet (%s), so %s is trying it too; the first good result is used, and "
             "only that one" % (op, error, service))
@@ -215,7 +215,7 @@ def crypto_failover(op, phase, error):
     elif isinstance(refused, DamagedCopy):
         log('%s sent back a damaged copy too (%s)' % (service, refused))
     elif refused is not None:
-        log("%s's result failed Save Garage's check too" % service)
+        log("%s's result failed MVK Studio's check too" % service)
     else:
         log("%s couldn't %s it either: %s" % (service, op, str(error)[:200]))
 
@@ -227,7 +227,7 @@ W = (garlic.FailoverGarlic(G, _FALLBACK, allowed=backup_on if _FALLBACK is BACKU
 
 
 def backup_state():
-    """state.backupService for the page (docs/API.md): whether this build has Save Garage's backup service (an official
+    """state.backupService for the page (docs/API.md): whether this build has MVK Studio's backup service (an official
     build without a worker of the user's own) and whether the user lets it step in."""
     return {'available': BACKUP is not None, 'on': backup_on()}
 
@@ -387,7 +387,7 @@ def log_traceback(e):
 def key_backup_allowed():
     """Whether the key relay may ask its fallback (1.52.0): a worker on the user's own console always; Save Garage's
     relay at savegarage.dev (the backup key service) only while the user lets the backup service step in (backup_on)."""
-    return getattr(LOCAL_WORKER, 'SERVICE', '') != 'the Save Garage relay' or backup_on()
+    return getattr(LOCAL_WORKER, 'SERVICE', '') != 'the MVK Studio relay' or backup_on()
 
 
 def relay():
@@ -789,7 +789,7 @@ def failover_state():
     if LOCAL_WORKER is None:
         return None
     r = RELAY['r']
-    kind = 'relay' if getattr(LOCAL_WORKER, 'SERVICE', '') == 'the Save Garage relay' else 'worker'
+    kind = 'relay' if getattr(LOCAL_WORKER, 'SERVICE', '') == 'the MVK Studio relay' else 'worker'
     out = {'worker': True, 'kind': kind, 'localKeys': getattr(r, 'local_keys', 0) if r else 0,
            'garlic': garlic_health(), 'host': (CFG.get('worker') or {}).get('host') if kind == 'worker' else None}
     if isinstance(W, garlic.FailoverGarlic):            # decrypt/encrypt/resign the worker did because GarlicSaves couldn't
@@ -954,7 +954,7 @@ class Unreadable(Exception):
     """A story slot that can't be read: why is 'damaged' (GarlicSaves kept sending back a copy that isn't a save),
     'decrypt' (the decrypt job itself failed on this file, garlic.JobFailed: 'No saves could be decrypted' for an
     Autosave whose manual saves decrypted fine) or 'layout' (a save, but not laid out the way Save Garage knows).
-    backup: Save Garage's backup service was asked for this slot too and sent back a damaged copy as well (1.52.0)."""
+    backup: MVK Studio's backup service was asked for this slot too and sent back a damaged copy as well (1.52.0)."""
 
     def __init__(self, name, why, detail='', backup=False):
         super().__init__('%s: %s %s' % (name, why, detail))
@@ -997,9 +997,9 @@ def load_slot(sess, name, enc_path, backend=None):
     a GarlicSaves that is down and no connection still end the whole job (they would fail every slot the same way).
     backend: what decrypts it, W unless given (an encrypted save file opened on its own picks its own, enc_backend).
     On W with a fallback the user lets step in (garlic.FailoverGarlic), each copy is checked as it comes back (1.52.0):
-    a damaged one from GarlicSaves has the fallback (Save Garage's backup service, or the user's own worker) asked for
+    a damaged one from GarlicSaves has the fallback (MVK Studio's backup service, or the user's own worker) asked for
     the slot at once, and the first good copy is used. When the fallback's copy is damaged too, the slot is left out
-    without asking again (Unreadable 'damaged', backup=True when it was Save Garage's backup service)."""
+    without asking again (Unreadable 'damaged', backup=True when it was MVK Studio's backup service)."""
     dec_root = sess / 'dec'
     via = backend or W
     for n in range(1, DECRYPT_TRIES + 1):
@@ -1851,7 +1851,7 @@ def _decrypt_download(sess, lib, entry_id, owner, uname, title, imgs, reuse_sour
     reused = 0
     stage('decrypting')
     slots, skipped = [], []
-    backup_bad = False                          # Save Garage's backup service sent back a damaged copy of one too
+    backup_bad = False                          # MVK Studio's backup service sent back a damaged copy of one too
     for f in imgs:
         if SLOT_RE.fullmatch(f.name):
             try:
@@ -3887,7 +3887,7 @@ import xboxsave
 
 XBOX_KEEP = 20                                  # imports kept in the data folder; the oldest go first
 XBOX_ID_RE = re.compile(r'[0-9a-f]{24}')
-XBOX_NOTE = '''GTA VI story save in the Xbox Series format, made by Save Garage {version}.
+XBOX_NOTE = '''GTA VI story save in the Xbox Series format, made by MVK Studio {version}.
 
 EXPERIMENTAL: NOT TESTED ON AN XBOX. Keep a copy of anything you replace with it.
 
@@ -4039,7 +4039,7 @@ PLATFORM_MODES = {'xbox': ('blobs',), 'victory': ('profile', 'alone', 'folder'),
                   'ps5-file': ('file',), 'ps5-container': ('container',)}
 PLATFORM_NAMES = {'ps5': 'PS5', 'xbox': 'Xbox Series', 'victory': 'VIctory', 'whiplash': 'Whiplash'}
 PLATFORM_README = {
-    'victory': '''GTA VI story save for VIctory, made by Save Garage {version}: {what}.
+    'victory': '''GTA VI story save for VIctory, made by MVK Studio {version}: {what}.
 
 EXPERIMENTAL: NOT TESTED ON VICTORY YET. Keep the zip VIctory makes of your saves before an import.
 
@@ -4055,7 +4055,7 @@ Save Garage dates an edited save with the time you made it, so it is the newest 
 
 {keeps}
 ''',
-    'victory-folder': '''GTA VI story save, made by Save Garage {version}: {what}.
+    'victory-folder': '''GTA VI story save, made by MVK Studio {version}: {what}.
 
 EXPERIMENTAL: NOT TESTED ON VICTORY OR WHIPLASH YET. Keep a copy of your saves folder first.
 
@@ -4063,7 +4063,7 @@ The zip holds one slot's folder, {folder}, with a newer version (v{n}) than the
 one you have. With the game closed, copy the 7952987A folder in this zip into the game's data folder (the one that holds
 7952987A), and let it merge with the folders there or replace that slot's folder. The game reads the newest version.
 ''',
-    'whiplash': '''GTA VI story save for Whiplash, made by Save Garage {version}: {what}.
+    'whiplash': '''GTA VI story save for Whiplash, made by MVK Studio {version}: {what}.
 
 EXPERIMENTAL: NOT TESTED ON WHIPLASH YET.
 
@@ -4075,7 +4075,7 @@ This is your backup of the game's 7952987A folder with that one save changed: {k
 
 A build with VIctory's F1 > IMPORT SAVE can import this zip instead: put it in the Saves folder beside the game.
 ''',
-    'xbox': '''GTA VI story save in the Xbox Series format, made by Save Garage {version}: {what}.
+    'xbox': '''GTA VI story save in the Xbox Series format, made by MVK Studio {version}: {what}.
 
 EXPERIMENTAL: NOT TESTED ON AN XBOX.
 
@@ -4321,19 +4321,19 @@ def platform_export(body):
             readme = PLATFORM_README['victory-folder'].format(version=VERSION, what=what, folder=folder,
                                                                n=platforms.folder_version(profile, dest))
             data, summary = platforms.slot_folder_zip(asav, dest, jsav, keys, profile, readme)
-            name = 'Save Garage - %s folder.zip' % dest
+            name = 'MVK Studio - %s folder.zip' % dest
         elif target == 'victory':
             keeps = ('It keeps your other saves and your VIctory profile as they were in the zip you gave Save Garage.'
                      if mode == 'profile' else
                      'It holds only this save: VIctory replaces all your saves with it, and makes a new profile.')
             readme = PLATFORM_README['victory'].format(version=VERSION, what=what, keeps=keeps)
             data, summary = platforms.victory_import(asav, dest, jsav, keys, profile if mode == 'profile' else None, readme)
-            name = 'Save Garage - %s for VIctory.zip' % dest
+            name = 'MVK Studio - %s for VIctory.zip' % dest
         else:
             readme = PLATFORM_README['whiplash'].format(version=VERSION, what=what,
                                                          keeps='every other save, your profile and storage stay as they were in it.')
             data, summary = platforms.whiplash_backup(asav, dest, jsav, keys, profile, readme)
-            name = 'Save Garage - %s for Whiplash.zip' % dest
+            name = 'MVK Studio - %s for Whiplash.zip' % dest
         summary.update(title=h.title, header='container' if container is not None else 'template' if template is not None else 'made',
                        unchanged=unchanged and dest == src['slot'], time=h.time, dated=fresh)
     root = platform_dir() / 'exports'
@@ -5291,7 +5291,7 @@ class H(BaseHTTPRequestHandler):
             if path == '/api/pair/settings':           # {"remember": false} keeps pairings for this session only
                 set_remember_pairing(body.get('remember'))
                 return self._send(200, public_state())
-            if path == '/api/backup/settings':         # {"on": false} keeps Save Garage's backup service from stepping in
+            if path == '/api/backup/settings':         # {"on": false} keeps MVK Studio's backup service from stepping in
                 on = body.get('on')
                 if not isinstance(on, bool):
                     raise ValueError('on must be true or false')
@@ -5561,7 +5561,7 @@ def main():
     load_signin()                               # and a config.json holding a sign-in that others could read is made private
     srv = ThreadingHTTPServer((BIND, PORT), H)
     SRV['s'] = srv
-    print('Save Garage running: ' + url, flush=True)
+    print('MVK Studio running: ' + url, flush=True)
     if DEV_KEY:
         print('Using the worker key in %s (development and tests only).' % garlic.DEV_KEY_ENV, flush=True)
     if os.environ.get('SAVEGARAGE_LIFELINE') == 'stdin':   # a desktop app owns this service: it ends with the app
@@ -5593,7 +5593,7 @@ def main():
         srv.server_close()
         kill_proc()
         cleanup_session_pairings()
-        print('Save Garage is restarting to install %s' % (UPDATER.public().get('latest') or 'the update'), flush=True)
+        print('MVK Studio is restarting to install %s' % (UPDATER.public().get('latest') or 'the update'), flush=True)
         updater.restart_process(chosen=UPDATER.chosen)
 
 

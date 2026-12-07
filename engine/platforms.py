@@ -200,7 +200,7 @@ def zip_members(data):
                 or name.startswith('/') or any(_bad_part(p) for p in parts)
                 or stat.S_ISLNK(info.external_attr >> 16) or info.flag_bits & 1
                 or info.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)):
-            raise PlatformError('platform_bad_zip', 'an entry Save Garage does not open: %r' % name[:120])
+            raise PlatformError('platform_bad_zip', 'an entry MVK Studio does not open: %r' % name[:120])
         key = '/'.join(parts).casefold()
         if key in seen:
             raise PlatformError('platform_bad_zip', 'an entry twice: %r' % name[:120])
@@ -453,7 +453,7 @@ def _inspect_file(name, data):
         raise PlatformError('xbox_header_blob_only', 'the Save Game Header, not the save')
     if data[:1] == b'{' or data[:3] == b'\xef\xbb\xbf':
         raise PlatformError('platform_json_only', 'save data as text, without the JSAV around it')
-    raise PlatformError('xbox_not_a_save', 'not a GTA VI save Save Garage knows')
+    raise PlatformError('xbox_not_a_save', 'not a GTA VI save MVK Studio knows')
 
 
 def _inspect_zip(name, data):

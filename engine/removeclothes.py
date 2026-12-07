@@ -142,7 +142,7 @@ def apply(b, choice):
             if h in offered:
                 continue
             if h in info['keptItems'] or not _clothing(h, who) or 'story' in items.ITEMS[h]['tg']:
-                raise fl.FeatureError('not_offered', '%s is kept: Save Garage never removes story garments, worn ones '
+                raise fl.FeatureError('not_offered', '%s is kept: MVK Studio never removes story garments, worn ones '
                                       "or ones in a saved outfit, and only removes clothing" % items._what(h))
             # else: not owned (gone already, or never had it): nothing to do
         targets[who] = (offered if who in every else set()) | (want.get(who, set()) & offered)

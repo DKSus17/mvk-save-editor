@@ -20,7 +20,7 @@ REMOTE = b'R' * 40
 
 class FakeRelayKeys:
     """Stands in for relayworker.RelayWorker (POST /relay/keys): answers after `delay` seconds, or raises."""
-    SERVICE = 'the Save Garage relay'
+    SERVICE = 'the MVK Studio relay'
 
     def __init__(self, delay=0.0, error=None):
         self.delay, self.error, self.calls, self.at = delay, error, 0, None

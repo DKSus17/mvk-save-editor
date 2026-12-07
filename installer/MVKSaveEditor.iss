@@ -76,8 +76,8 @@ Name: "{autodesktop}\MVK Save Editor"; Filename: "{app}\MVKSaveEditor.exe"; Task
 [Run]
 Filename: "{tmp}\MicrosoftEdgeWebview2Setup.exe"; Parameters: "/silent /install"; StatusMsg: "{cm:WebView2}"; Flags: waituntilterminated; Check: NeedsWebView2
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=all dir=in program=""{app}\MVKSaveEditor.exe"""; Flags: runhidden waituntilterminated; Check: IsAdminInstallMode
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""Save Garage PS5 TCP 1004-1005"" dir=in action=allow program=""{app}\MVKSaveEditor.exe"" profile=private,public remoteip=localsubnet enable=yes protocol=TCP localport=1004-1005"; Flags: runhidden waituntilterminated; Check: IsAdminInstallMode
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""Save Garage PS5 UDP 1006"" dir=in action=allow program=""{app}\MVKSaveEditor.exe"" profile=private,public remoteip=localsubnet enable=yes protocol=UDP localport=1006"; Flags: runhidden waituntilterminated; Check: IsAdminInstallMode
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""MVK Studio PS5 TCP 1004-1005"" dir=in action=allow program=""{app}\MVKSaveEditor.exe"" profile=private,public remoteip=localsubnet enable=yes protocol=TCP localport=1004-1005"; Flags: runhidden waituntilterminated; Check: IsAdminInstallMode
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""MVK Studio PS5 UDP 1006"" dir=in action=allow program=""{app}\MVKSaveEditor.exe"" profile=private,public remoteip=localsubnet enable=yes protocol=UDP localport=1006"; Flags: runhidden waituntilterminated; Check: IsAdminInstallMode
 Filename: "{app}\MVKSaveEditor.exe"; Description: "{cm:LaunchProgram,MVK Save Editor}"; Flags: nowait postinstall runasoriginaluser
 
 [UninstallRun]

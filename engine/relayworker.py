@@ -54,7 +54,7 @@ class RelayWorker:
     """Derives transfer keys through the official relay. Its interface is the subset of Garlic that OracleRelay uses for
     failover: derive(client_hex, server_hex, ...) -> 40 bytes, plus check(). Needs a token (official build), else every
     call raises garlic.NotSignedIn and nothing is sent."""
-    SERVICE = 'the Save Garage relay'
+    SERVICE = 'the MVK Studio relay'
     CONNECT_TIMEOUT = 8
     KEY_TIMEOUT = 20
 
@@ -122,7 +122,7 @@ class RelayWorker:
             return {'ok': False, 'error': type(e).__name__}
 
 
-# ---------------------------------------------------------------- Save Garage's backup service for the save crypto
+# ---------------------------------------------------------------- MVK Studio's backup service for the save crypto
 # When GarlicSaves can't decrypt, encrypt or re-sign a save (busy, down or unreachable), or the job has waited three
 # minutes in its queue, an official build can have the same job done by savegarage.dev's relay instead (POST
 # /relay/crypt), which runs it on the maintainer's worker console.
@@ -149,7 +149,7 @@ def crypt_message(op, name, account, when, digest):
 
 
 class BackupError(garlic.GarlicError):
-    """Save Garage's backup service turned the request down or couldn't finish it. Its text is fixed words, the HTTP
+    """MVK Studio's backup service turned the request down or couldn't finish it. Its text is fixed words, the HTTP
     status and the relay's one-word reason only."""
 
 
@@ -161,7 +161,7 @@ class BackupUnavailable(BackupError, garlic.Unavailable):
     """The backup service is busy (its queue is full, or this computer has asked too often) or its worker is down."""
 
     def __init__(self, status, why='unavailable'):
-        garlic.GarlicError.__init__(self, "Save Garage's backup service is %s (HTTP %d)" % (why, status))
+        garlic.GarlicError.__init__(self, "MVK Studio's backup service is %s (HTTP %d)" % (why, status))
         self.status = status
 
 
@@ -174,7 +174,7 @@ class RelayCrypto:
     localworker.LocalWorker and garlic.Garlic, so garlic.FailoverGarlic can use it as its fallback. Needs the official
     build's relay token; without it every call raises garlic.NotSignedIn and nothing is sent. Uses curl, as garlic.py
     does; the headers (the account ID among them) go to curl on its standard input, never on its command line."""
-    SERVICE = "Save Garage's backup service"
+    SERVICE = "MVK Studio's backup service"
     STOPPABLE = True                # its jobs take stop= (a threading.Event): set, the request is cut at once
     STATUS_TIMEOUT = 5
     CONNECT_TIMEOUT = 10
@@ -296,13 +296,13 @@ class RelayCrypto:
         digest = h.hexdigest()
         for attempt in range(1, tries + 1):
             if on_status:
-                on_status("sent to Save Garage's backup service")
+                on_status("sent to MVK Studio's backup service")
             if stop is not None and stop.is_set():
                 raise garlic.Cancelled()
             status, headers, body = self._post(op, src, ctype, name, account, digest, dest, stop)
             if status == 200:
                 if on_status:
-                    on_status("done by Save Garage's backup service")
+                    on_status("done by MVK Studio's backup service")
                 return
             try:
                 os.remove(dest)
@@ -313,7 +313,7 @@ class RelayCrypto:
             if status in (429, 503) and code in (b'busy', b'rate_limited') and wait is not None \
                     and wait <= self.BUSY_WAIT and attempt < tries:
                 if on_status:
-                    on_status("Save Garage's backup service is busy, trying again in %d s" % wait)
+                    on_status("MVK Studio's backup service is busy, trying again in %d s" % wait)
                 if stop is None or self.sleep is not time.sleep:
                     self.sleep(wait)
                 elif stop.wait(wait):

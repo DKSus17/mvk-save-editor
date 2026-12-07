@@ -22,8 +22,8 @@ from pathlib import Path
 
 # the two rules, by name: the TCP one has the name the Help's PowerShell command used since 1.37.2, so a player who ran
 # that already has it
-RULE_TCP = 'Save Garage PS5 TCP 1004-1005'
-RULE_UDP = 'Save Garage PS5 UDP 1006'
+RULE_TCP = 'MVK Studio PS5 TCP 1004-1005'
+RULE_UDP = 'MVK Studio PS5 UDP 1006'
 NEEDED = (('TCP', 1004), ('TCP', 1005), ('UDP', 1006))
 NOWIN = 0x08000000 if os.name == 'nt' else 0      # CREATE_NO_WINDOW
 CANCELLED = 1223                                  # ERROR_CANCELLED: the UAC prompt was answered No

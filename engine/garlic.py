@@ -16,7 +16,7 @@ NOWIN = 0x08000000 if os.name == 'nt' else 0
 RATE_WINDOW = 60
 
 # The sign-in: GarlicSaves' device authorisation, adapted from GarlicTransfer 0.4.0 (electron/device_auth.cjs, GPL-3.0).
-DEVICE_NAME = 'Save Garage'     # what GarlicSaves calls this installation: the app's name, nothing about the computer
+DEVICE_NAME = 'MVK Studio'     # what GarlicSaves calls this installation: the app's name, nothing about the computer
 SIGNIN_LIMIT = 600              # seconds a sign-in waits for the user at most (less when its code expires sooner)
 SIGNIN_EVERY = 3                # the fewest seconds between two checks, whatever interval GarlicSaves asks for
 SIGNIN_SLOWER = 5               # seconds added to the interval each time GarlicSaves asks to slow down (HTTP 429)
@@ -224,7 +224,7 @@ class Derivation:
         self.retry_after = None                 # the wait GarlicSaves asked for when it rate limited a request, in seconds
         self.held_for = None                    # seconds the relay was to hold it without asking (OracleRelay's pause)
         self.by_local = False                   # the local worker served this derivation (key failover)
-        self.local_name = None                  # who that was: 'the Save Garage relay' or 'the local worker' (its SERVICE)
+        self.local_name = None                  # who that was: 'the MVK Studio relay' or 'the local worker' (its SERVICE)
         self.limited_at = None                  # when it did, a time.monotonic() value
         self.answered = None                    # True: answered, False: gave up, None: still waiting
         self.seconds = None                     # from the start until it answered or gave up
@@ -308,8 +308,8 @@ class Derivation:
         n = count(self.requests)
         secs = self.seconds if self.seconds is not None else time.monotonic() - self.started
         if self.by_local and self.answered:
-            if self.local_name == 'the Save Garage relay':
-                return 'Key service: Save Garage\'s backup key service answered in %.1f s (GarlicSaves was busy or unreachable)' % secs
+            if self.local_name == 'the MVK Studio relay':
+                return 'Key service: MVK Studio\'s backup key service answered in %.1f s (GarlicSaves was busy or unreachable)' % secs
             return 'Key service: your PS5 answered in %.1f s (GarlicSaves was busy)' % secs
         why = self._reason(wait)
         if self.answered:
@@ -331,7 +331,7 @@ class Derivation:
         if why == 'network':
             return 'Key service: could not reach GarlicSaves (no keys after %d s, %s)' % (round(secs), n)
         if why == 'held':
-            return ('Key service: not asked, GarlicSaves was too busy for the last tries (Save Garage pauses its key '
+            return ('Key service: not asked, GarlicSaves was too busy for the last tries (MVK Studio pauses its key '
                     'requests for %d s)' % (self.held_for or 0))
         return 'Key service: no answer after %d s (%s)' % (round(secs), n)
 
@@ -1226,7 +1226,7 @@ class OracleRelay:
                 self._busy += 1
                 if self._busy >= self.BUSY_IN_A_ROW:
                     self._busy, self._paused_until = 0, time.monotonic() + self.PAUSE
-                    self.log('Key service: GarlicSaves was too busy for %d tries in a row, so Save Garage asks it nothing '
+                    self.log('Key service: GarlicSaves was too busy for %d tries in a row, so MVK Studio asks it nothing '
                              'for %d s' % (self.BUSY_IN_A_ROW, self.PAUSE))
 
 

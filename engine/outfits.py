@@ -230,7 +230,7 @@ def _layout(t):
                 if slot in OUTFIT_SLOTS and kits and not named:      # a name without garments is a real outfit: a naked one the player saved
                     raise _bad('%s: outfit slot %08x holds garments without a name' % (who, slot))
                 if slot not in OUTFIT_SLOTS and named:
-                    raise _bad('%s: game slot %08x is named (this save uses a slot Save Garage treats as the game\'s own)' % (who, slot))
+                    raise _bad('%s: game slot %08x is named (this save uses a slot MVK Studio treats as the game\'s own)' % (who, slot))
                 if not kits and not named and m.group(4) != b'0':   # only a named record may carry the flag (1 is seen, 2-3 reported)
                     raise _bad('%s: slot %08x is empty but its flag is set' % (who, slot))
                 spans[slot] = (ra, rz)

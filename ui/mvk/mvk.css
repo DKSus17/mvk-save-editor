@@ -6,7 +6,8 @@
 .app.offline .actionbar .st::after { content: " · sin conexión con el motor"; color: var(--coral); }
 #view { position: relative; }
 #view.fill { display: flex; flex-direction: column; }
-#view.fill > .hero, #view.fill > .xfer, #view.fill > .tp-card { flex: 1 1 auto; min-height: 320px; }
+#view.fill > .hero, #view.fill > .xfer, #view.fill > .tp-card { flex: 1 0 auto; min-height: 320px; }
+#view.fill > .hero { min-height: min-content; }
 #view > h1.big:first-child { margin-top: 0; }
 .mono { font-family: var(--mono); }
 .mt { margin-top: 18px; }

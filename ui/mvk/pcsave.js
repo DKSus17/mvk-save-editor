@@ -37,7 +37,7 @@ async function keysStatus() { try { P.keys = !!(await api('/api/platform/status'
 
 function body() {
   const i = P.info;
-  const head = `<div class="eyebrow t">PC SAVE</div><h3>${L('Partida de PC', 'PC save')}</h3>`;
+  const head = `<div class="eyebrow t">PC SAVE</div><h3>${L('Partida de PC', 'PC Save')}</h3>`;
   if (P.busy) return `${head}<p class="lead">${P.busy === 'open' ? L('Abriendo la partida…', 'Opening the save…') : L('Leyendo los archivos…', 'Reading the files…')}</p>`;
   const close = `<button class="btn" data-m="close">${L('Cerrar', 'Close')}</button>`;
   if (!i) {
@@ -126,7 +126,7 @@ async function open(save) {
     if (XBOX_FORMAT.filter(p => (i.platforms || []).includes(p)).length > 1 && P.from) b.platform = P.from;
     S.st = await api('/api/platform/open', b); S.file = null;
     closeModal(); P = null;
-    toast(L('Partida de PC abierta', 'PC save opened'));
+    toast(L('Partida de PC abierta', 'PC Save opened'));
     window.dispatchEvent(new Event('mvk-opened'));
   } catch (e) { P.busy = null; P.error = e.code || 'request_failed'; if (e.code === 'xbox_keys_missing') await keysStatus(); draw(); }
 }

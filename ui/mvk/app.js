@@ -1,6 +1,6 @@
 // MVK Save Editor V3: the shell (top bar, six-area sidebar, section tabs, action bar, legal footer) and the router over
 // the native screens. Every screen is an object {view, bar, act, input, mount, needSave, live, fill} in its area's module.
-import {S, $, $$, L, esc, nf, api, toast, modal, closeModal, menu, closeMenu, slot, slots, slotName, platform, hasSave, setLang, dirty, pending, saveNow,
+import {S, $, $$, L, LANGS, RTL, esc, nf, api, toast, modal, closeModal, menu, closeMenu, slot, slots, slotName, platform, hasSave, setLang, dirty, pending, saveNow,
   copyDialog, afterWrite, dropDraft, draft, onRefresh, refresh, bump, forget} from './core.js';
 import {screens as A} from './partida.js';
 import {screens as B} from './vehiculos.js';
@@ -32,7 +32,7 @@ const set = (el, h) => { if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.
 
 function chrome() {
   const st = S.st, ar = areaOf(S.tab);
-  document.documentElement.lang = S.lang;
+  document.documentElement.lang = S.lang; document.documentElement.dir = RTL.includes(S.lang) ? 'rtl' : 'ltr';
   set($('#nav'), AREAS.map(([id, n]) => `<button class="nav-item" type="button" data-area="${id}" ${id === ar[0] ? 'aria-current="true"' : ''}><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[id]}"/></svg><span>${L(...n)}</span></button>`).join('') + '<div class="nav-ver">MVK / V3</div>');
   set($('#tabs'), ar[2].map(([id, es, en]) => `<button class="tab" type="button" data-tab="${id}" ${id === S.tab ? 'aria-current="true"' : ''}>${L(es, en)}</button>`).join(''));
   $('#app').className = 'app area-' + ar[0];
@@ -40,7 +40,7 @@ function chrome() {
   const s = slot();
   $('#slot-t').innerHTML = hasSave(st) && s ? `<b>${platform()}</b> · ${esc(slotName(s))}` : esc(L('Sin partida', 'No save'));
   $('#slot').disabled = !hasSave(st);
-  $$('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === S.lang)));
+  $$('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === S.lang))); const ls = $('#langsel'); if (ls && ls.value !== S.lang) ls.value = S.lang;
   $('#mod').textContent = L('Versión modificada no oficial', 'Unofficial modified version');
 }
 
@@ -90,6 +90,7 @@ function go(tab) {
 }
 if (SC[location.hash.slice(1)]) { S.tab = location.hash.slice(1); S.area = areaOf(S.tab)[0]; }
 window.addEventListener('hashchange', () => { const t = location.hash.slice(1); if (SC[t] && t !== S.tab) go(t); });
+{ const ls = $('#langsel'); ls.innerHTML = LANGS.map(([c, n]) => `<option value="${c}">${n}</option>`).join(''); ls.value = S.lang; ls.onchange = () => setLang(ls.value).then(() => { S.vkey = ''; render(); }); }
 window.addEventListener('mvk-go', e => go(e.detail));
 window.addEventListener('mvk-opened', () => { forget(); S.ui = {}; go('resumen'); });
 
@@ -139,7 +140,7 @@ function doAct(a, el) {
 }
 document.addEventListener('click', e => {
   const lg = e.target.closest('[data-lang]');
-  if (lg) { setLang(lg.dataset.lang); S.vkey = ''; render(); return; }
+  if (lg) { setLang(lg.dataset.lang).then(() => { S.vkey = ''; render(); }); return; }
   const ar = e.target.closest('[data-area]'); if (ar) { go(AREAS.find(x => x[0] === ar.dataset.area)[2][0][0]); return; }
   const tb = e.target.closest('.tab[data-tab]'); if (tb) { go(tb.dataset.tab); return; }
   if (e.target.closest('#slot')) { slotMenu($('#slot')); return; }

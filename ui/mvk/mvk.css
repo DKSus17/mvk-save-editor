@@ -440,3 +440,16 @@ button.card:hover:not(.on) { border-color: var(--tx-3); }
 .car-thumb .pill { font-size: 10px; padding: 2px 8px; position: absolute; top: 7px; left: 8px; }
 .car-thumb.on { outline: 2px solid var(--pink); outline-offset: -1px; }
 .car-thumb.add .x { position: absolute; top: 5px; right: 6px; }
+
+/* language picker */
+.lang select { height: 38px; min-width: 130px; border-radius: 19px; border: 1px solid #3a3446; background: #1b1925; color: var(--tx-2); padding: 0 14px; font: 700 15px var(--txt); cursor: pointer; }
+/* right-to-left (Arabic) */
+[dir="rtl"] .eyebrow, [dir="rtl"] .pill { letter-spacing: 0; }
+html[lang="zh"] .eyebrow, html[lang="ja"] .eyebrow, html[lang="ar"] .eyebrow, html[lang="zh"] h1, html[lang="ja"] h1, html[lang="ar"] h1 { letter-spacing: 0; }
+
+/* short windows: the sidebar shrinks instead of overlapping its version label */
+.nav { gap: clamp(8px, 2vh, 22px); overflow: hidden; }
+.nav-item { height: clamp(68px, 11vh, 96px); }
+@media (max-height: 900px) { .nav-ver { display: none; } }
+[dir="rtl"] .nav { border-right: 0; border-left: 1px solid #2c2838; }
+[dir="rtl"] .nav-item[aria-current="true"]::before { left: auto; right: 0; }

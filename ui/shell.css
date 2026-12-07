@@ -3,7 +3,7 @@
 :root {
   --bg: #15141e; --surf: #292635; --surf-2: #211e2a; --tx: #fff4ef; --tx-2: #cbc2cd; --tx-3: #8f8696;
   --pink: #ff86bf; --coral: #ffa18f; --teal: #79e5d7; --violet: #bd9aff; --line: #4b3b4e; --line-2: #554551;
-  --disp: Bahnschrift, "Segoe UI", sans-serif; --txt: "Segoe UI", system-ui, sans-serif; --mono: Consolas, "Cascadia Mono", monospace;
+  --cjk: "Microsoft YaHei UI", "Yu Gothic UI", "Segoe UI Historic", "Segoe UI Symbol", "Noto Sans CJK SC", "Noto Sans Arabic", "Noto Sans CJK JP"; --disp: Bahnschrift, "Segoe UI", var(--cjk), sans-serif; --txt: "Segoe UI", system-ui, var(--cjk), sans-serif; --mono: Consolas, "Cascadia Mono", var(--cjk), monospace;
   --nav-w: 135px; --top-h: 83px; --act-h: 75px; --leg-h: 52px;
 }
 * { box-sizing: border-box; }

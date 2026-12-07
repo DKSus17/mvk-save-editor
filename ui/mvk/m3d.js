@@ -1,6 +1,6 @@
 // The 3D views (the fitting room and the cars) on Save Garage's 3D assets: viewer3d.js and garage3d.js, as the classic
 // page uses them. The canvases are kept between redraws and moved into each new drawing of a screen.
-import {api, L} from './core.js';
+import {api, L, Lv} from './core.js';
 
 let M = null, V3 = null, G3 = null;
 const v3 = () => (V3 ||= import('../viewer3d.js'));
@@ -126,7 +126,7 @@ export async function showChar(kind, w, ids) {
     if (!s.framed) { v.frame(); s.framed = true; } else v.render();
     s.key = key;
     const missing = ids.filter(id => !A.items[w]?.[id]).length;
-    say(s, missing ? L(`${missing} prenda(s) sin modelo 3D todavía.`, `${missing} garment(s) without a 3D model yet.`) : '');
+    say(s, missing ? Lv('{missing} prenda(s) sin modelo 3D todavía.', '{missing} garment(s) without a 3D model yet.', {missing}) : '');
   } catch (e) { if (e?.name !== 'AbortError') { say(s, errMsg(e)); s.key = ''; } }
   finally { if (s.busy === key) s.busy = false; }
 }

@@ -29,6 +29,7 @@ WebView2) y con una interfaz nueva dividida en seis áreas: Partida, Personaje, 
 - **PS5 Save:** conecta tu PS5 por la red local, descarga la partida de GTA VI, la descifra, la edita y la devuelve a la consola.
 - **PC Save:** abre guardados de PC de **VIctory by Bogdy** (también Whiplash y Xbox): la carpeta `7952987A` del juego, la carpeta de una partida, un zip o un archivo. Si están cifrados, ofrece el archivo de claves (solo se descarga si lo pides). Al terminar, **Exportar para PC** devuelve el guardado en el formato de su plataforma. Experimental: sin probar todavía en esas plataformas.
 - **Editor:** personaje y dinero, vehículos y garaje (catálogo con imágenes de GTA VI, pestañas de Limitados/Glitched), equipo y armas, mundo y mapa.
+- **Idiomas:** español, inglés, francés, alemán, ruso, chino, japonés y árabe (se cambia en Sistema › Configuración o en la barra superior).
 - **Seguridad:** abre archivos locales sin tocar los originales, borradores de cambios, copias de seguridad y restaurar originales.
 
 ### Instalación
@@ -78,6 +79,7 @@ six areas: Save, Character, Vehicles, Loadout, World and System.
 - **PS5 Save:** connects to your PS5 on the local network, downloads the GTA VI save, decrypts it, edits it and sends it back to the console.
 - **PC Save:** opens PC saves from **VIctory by Bogdy** (also Whiplash and Xbox): the game's `7952987A` folder, a save folder, a zip or a file. If they are encrypted it offers the key file (downloaded only when you ask). Afterwards **Export for PC** writes the save back in its platform's format. Experimental: not tested on those platforms yet.
 - **Editor:** character and money, vehicles and garage (catalogue with GTA VI pictures, Limited/Glitched tabs), loadout and weapons, world and map.
+- **Languages:** Spanish, English, French, German, Russian, Chinese, Japanese and Arabic (switch in System › Settings or in the top bar).
 - **Safety:** opens local files without touching the originals, draft edits, backups and restore originals.
 
 ### Install

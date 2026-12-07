@@ -4,19 +4,39 @@ export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const LANG_KEY = 'save-garage-language';
+// the interface languages: Spanish and English are written in the code (L(es, en)); the others are looked up by the English text
+// in lang/<code>.js (lang/keys.js lists the English texts in the same order) and fall back to English where one is missing
+export const LANGS = [['es', 'Español'], ['en', 'English'], ['fr', 'Français'], ['de', 'Deutsch'], ['ru', 'Русский'], ['zh', '中文'], ['ja', '日本語'], ['ar', 'العربية']];
+const LOCALE = {es: 'es-ES', en: 'en-US', fr: 'fr-FR', de: 'de-DE', ru: 'ru-RU', zh: 'zh-CN', ja: 'ja-JP', ar: 'ar-EG-u-nu-latn'};
+export const RTL = ['ar'];
 export const S = {
   st: null, area: 'partida', tab: 'inicio', file: null, lang: 'es', ver: 0, vkey: '', ui: {}, err: null,
   consoles: [], searching: false, step: null, saving: null
 };
-try { S.lang = localStorage.getItem(LANG_KEY) === 'en' ? 'en' : 'es'; } catch { /* private mode */ }
-export const setLang = l => { S.lang = l === 'en' ? 'en' : 'es'; try { localStorage.setItem(LANG_KEY, S.lang); } catch { /* private mode */ } };
-// a text in both languages, picked by the current one
-export const L = (es, en) => (S.lang === 'en' ? en : es);
+const pickLang = l => (LANGS.some(x => x[0] === l) ? l : 'es');
+try { S.lang = pickLang(localStorage.getItem(LANG_KEY)); } catch { /* private mode */ }
+const TR = {};
+export async function loadLang(l) {
+  if (l === 'es' || l === 'en' || TR[l]) return;
+  try {
+    const [k, d] = await Promise.all([import('./lang/keys.js'), import('./lang/' + l + '.js')]);
+    const m = new Map(); k.default.forEach((en, i) => { if (d.default[i]) m.set(en, d.default[i]); });
+    TR[l] = m;
+  } catch { TR[l] = new Map(); }
+}
+export const setLang = async l => { l = pickLang(l); await loadLang(l); S.lang = l; try { localStorage.setItem(LANG_KEY, l); } catch { /* private mode */ } };
+export const locale = () => LOCALE[S.lang];
+export const dt = (v, o = {day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'}) => new Date(v).toLocaleString(locale(), o);
+// a text in the current language: Spanish and English are given, any other is found by its English text (and falls back to it)
+export const MISS = new Set();   // English texts shown untranslated in the current language (for checking: window.__miss)
+window.__miss = MISS;
+export const L = (es, en) => { if (S.lang === 'es') return es; if (S.lang === 'en') return en; const t = TR[S.lang]?.get(en); if (t === undefined && /[A-Za-z]{3}/.test(en)) MISS.add(en); return t ?? en; };
+// the same with {name} placeholders filled in
+export const Lv = (es, en, v) => L(es, en).replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m));
 const nfs = {};
-export const nf = (n, d = 0) => (nfs[S.lang + d] ||= new Intl.NumberFormat(S.lang === 'en' ? 'en-US' : 'es-ES', {minimumFractionDigits: d, maximumFractionDigits: d})).format(Number(n) || 0);
-export const money = n => S.lang === 'en' ? '$' + nf(n) : nf(n) + ' $';
+export const nf = (n, d = 0) => (nfs[S.lang + d] ||= new Intl.NumberFormat(locale(), {minimumFractionDigits: d, maximumFractionDigits: d})).format(Number(n) || 0);
+export const money = n => ['es', 'fr', 'de', 'ru'].includes(S.lang) ? nf(n) + ' $' : '$' + nf(n);
 export const who = k => (k === 'jason' ? 'Jason' : 'Lucía');
-
 // ---- the engine
 export async function api(path, body, raw) {
   const post = body !== undefined;
@@ -225,7 +245,7 @@ export function copyDialog() {
       let n = 0;
       for (const [f, r] of Object.entries(out.results || {})) if (!r.error && r.count) { mergeInto(draft(f), r.edits); n++; }
       closeModal(); bump();
-      toast(n ? L(`Copiado a ${n} partida(s). Guarda cada una para aplicarlo.`, `Copied to ${n} save(s). Save each one to apply it.`) : L('Nada que copiar: esas partidas ya tienen estos cambios.', 'Nothing to copy: those saves already have these edits.'));
+      toast(n ? Lv('Copiado a {n} partida(s). Guarda cada una para aplicarlo.', 'Copied to {n} save(s). Save each one to apply it.', {n}) : L('Nada que copiar: esas partidas ya tienen estos cambios.', 'Nothing to copy: those saves already have these edits.'));
     } catch (e) { toast(errText(e)); }
   }, 'dlg-wide');
 }
@@ -260,3 +280,4 @@ let refreshFn = () => {};
 export const onRefresh = fn => { refreshFn = fn; };
 let queued = false;
 export function refresh() { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; refreshFn(); }); }
+await loadLang(S.lang);

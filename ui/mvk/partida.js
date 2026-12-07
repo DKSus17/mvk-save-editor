@@ -1,5 +1,5 @@
 // Partida (Inicio, Resumen) and Personaje (Dinero, Personajes, Vestuario).
-import {S, L, esc, nf, money, who, api, toast, modal, closeModal, slot, slots, slotName, platform, data, dataReady, draft, setValue, kMoney, shownMoney,
+import {S, L, dt, esc, nf, money, who, api, toast, modal, closeModal, slot, slots, slotName, platform, data, dataReady, draft, setValue, kMoney, shownMoney,
   bump, refresh, art, pill, exp, pills, wait, failed, ring, errText, hasSave, fetchOnce, copyDialog} from './core.js';
 import {openPC} from './pcsave.js';
 import {attach, showChar, control, assets, thumbUrl} from './m3d.js';
@@ -40,13 +40,13 @@ export function openFile() {
   };
   inp.click();
 }
-const stamp = s => { const m = String(s || '').match(/^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})/); if (!m) return String(s || ''); const d = new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]); return d.toLocaleString(S.lang === 'en' ? 'en-GB' : 'es-ES', {day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'}); };
+const stamp = s => { const m = String(s || '').match(/^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})/); if (!m) return String(s || ''); const d = new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]); return dt(d); };
 export {stamp};
 export async function openPrev() {
   modal(`<div class="eyebrow t">${L('EN ESTE EQUIPO', 'ON THIS COMPUTER')}</div><h3>${L('Descargas anteriores', 'Previous downloads')}</h3>${wait(L('Buscando copias…', 'Looking for copies…'))}<div class="dlg-acts"><button class="btn" data-m="close">${L('Cerrar', 'Close')}</button></div>`, null, 'dlg-wide');
   let lib = {files: []}, hist = {sessions: []};
   try { [lib, hist] = await Promise.all([api('/api/local-library'), api('/api/local-history').catch(() => ({sessions: []}))]); } catch { /* none */ }
-  const rows = [...(lib.files || []).map(f => ({k: 'f:' + f.id, t: f.name, s: (f.platform ? f.platform.toUpperCase() + ' · ' : 'PC · ') + new Date(f.modified * 1000).toLocaleString(S.lang === 'en' ? 'en-GB' : 'es-ES')})),
+  const rows = [...(lib.files || []).map(f => ({k: 'f:' + f.id, t: f.name, s: (f.platform ? f.platform.toUpperCase() + ' · ' : 'PC · ') + dt(f.modified * 1000, {})})),
     ...(hist.sessions || []).map(x => ({k: 'h:' + x, t: L('Descarga de PS5', 'PS5 download'), s: stamp(x)}))];
   modal(`<div class="eyebrow t">${L('EN ESTE EQUIPO', 'ON THIS COMPUTER')}</div><h3>${L('Descargas anteriores', 'Previous downloads')}</h3>
     ${rows.length ? `<div class="pick-list">${rows.map(r => `<button class="pick-row" data-m="open" data-k="${esc(r.k)}"><b>${esc(r.t)}</b><span>${esc(r.s)}</span></button>`).join('')}</div>` : `<p>${L('No hay copias locales todavía. Descarga una partida de tu PS5 o abre un archivo.', 'No local copies yet. Download a save from your PS5 or open a file.')}</p>`}
@@ -173,10 +173,11 @@ const CAMS = [['front', 'Cuerpo', 'Body'], ['face', 'Cara', 'Face'], ['torso', '
 const BASE_STATE = '44e21c90';
 const oeChar = w => { const o = data('oe'); return dataReady(o) ? o.characters?.find(c => c.key === w) : null; };
 const gmIndex = () => { const g = data('garments'); if (!dataReady(g)) return null; return (g.__by ||= new Map(g.garments.map(x => [x.id, x]))); };
-let GN = null;   // garment names in Spanish (GET /api/garment-names, display only)
-function loadGN() { if (S.lang === 'es' && GN === null) { GN = false; api('/api/garment-names?lang=es').then(r => { GN = r?.names || {}; bump(); }).catch(() => {}); } }
+const GNS = {};   // garment names per language (GET /api/garment-names, display only; the game ships no text in Arabic, so English stays there)
+const GN_API = {es: 'es', fr: 'fr', de: 'de', ru: 'ru', ja: 'ja', zh: 'zh-CN'};
+function loadGN() { const l = S.lang, a = GN_API[l]; if (a && GNS[l] === undefined) { GNS[l] = false; api('/api/garment-names?lang=' + a).then(r => { GNS[l] = r?.names || {}; bump(); }).catch(() => {}); } }
 const enName = id => { const g = gmIndex()?.get(id); return g?.readable || g?.label || id; };
-const gName = id => (S.lang === 'es' && GN && GN[id]) || enName(id);
+const gName = id => (GNS[S.lang] && GNS[S.lang][id]) || enName(id);
 const oeOrig = (c, slotId) => { const x = c.slots.find(z => z.slot === slotId); return !x || x.empty ? null : {kits: x.kits.map(k => [k.id, k.state]), label: x.label, flag: x.flag}; };
 const oeNow = (w, c, slotId) => { const u = S.ui.wd; const st = u.stage?.[w]?.[slotId]; if (st !== undefined) return st; const d = draft().outfitEditor?.[w]?.slots || {}; return slotId in d ? d[slotId] : oeOrig(c, slotId); };
 function catOf(id) { const c = gmIndex()?.get(id)?.cat; return c === 'tops' || c === 'bottoms' || c === 'shoes' ? c : 'more'; }

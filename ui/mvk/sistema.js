@@ -1,6 +1,6 @@
 // Sistema: Datos del guardado (the save browser), Transferencias PS5 (connect, sign in, pair, download, send), Configuración,
 // Copias de seguridad and Créditos.
-import {S, L, esc, nf, api, toast, modal, closeModal, modalOpen, slot, slots, slotName, hasSave, data, dataReady, draft, setValue, kRaw, editOf, bump, refresh,
+import {S, L, Lv, LANGS, dt, esc, nf, api, toast, modal, closeModal, modalOpen, slot, slots, slotName, hasSave, data, dataReady, draft, setValue, kRaw, editOf, bump, refresh,
   art, pill, exp, pills, wait, failed, errText, confirmRestore, setLang} from './core.js';
 import {stamp, openFile, openPrev} from './partida.js';
 import {pcTarget, exportPC} from './pcsave.js';
@@ -175,7 +175,7 @@ export async function discover() {
 const UPD = {d: null, busy: false, t: 0};
 const updRun = async (force, quiet) => {
   UPD.busy = true; if (!quiet) bump();
-  try { const was = UPD.d?.newer; UPD.d = await api('/api/mvk-update' + (force ? '?force=1' : '')); if (UPD.d.newer && !was && quiet) toast(L(`Hay una versión nueva: ${UPD.d.latest}. Ve a Sistema › Configuración para actualizar.`, `A new version is out: ${UPD.d.latest}. Go to System › Settings to update.`)); }
+  try { const was = UPD.d?.newer; UPD.d = await api('/api/mvk-update' + (force ? '?force=1' : '')); if (UPD.d.newer && !was && quiet) toast(Lv('Hay una versión nueva: {v}. Ve a Sistema › Configuración para actualizar.', 'A new version is out: {v}. Go to System › Settings to update.', {v: UPD.d.latest})); }
   catch { UPD.d = {error: 'network', current: UPD.d?.current}; }
   UPD.busy = false; updFoot(); bump();
 };
@@ -187,7 +187,7 @@ function updFoot() {
   const dl = d?.phase === 'downloading' || d?.phase === 'launching';
   b.className = 'upd-btn' + (d?.newer ? ' new' : '');
   b.disabled = !!(UPD.busy || dl);
-  b.textContent = dl ? L('Actualizando…', 'Updating…') : d?.newer ? L(`Actualizar a ${d.latest}`, `Update to ${d.latest}`) : L(`${d?.current ? 'v' + d.current + ' · ' : ''}Buscar actualizaciones`, `${d?.current ? 'v' + d.current + ' · ' : ''}Check for updates`);
+  b.textContent = dl ? L('Actualizando…', 'Updating…') : d?.newer ? Lv('Actualizar a {v}', 'Update to {v}', {v: d.latest}) : (d?.current ? 'v' + d.current + ' · ' : '') + L('Buscar actualizaciones', 'Check for updates');
 }
 document.getElementById('upd')?.addEventListener('click', () => { if (UPD.d?.newer && UPD.d.installable) updInstall(); else if (UPD.d?.newer) window.open(UPD.d.page, '_blank'); else updRun(true).then(() => { if (UPD.d && !UPD.d.newer && !UPD.d.error) toast(L('Estás al día.', 'You are up to date.')); }); });
 document.addEventListener('click', e => { if (e.target.closest?.('[data-lang]')) setTimeout(updFoot, 0); });
@@ -202,7 +202,7 @@ function updBox() {
     const lat = d.latest ? `<div class="kv"><span>${L('Versión publicada en GitHub', 'Version published on GitHub')}</span><b class="${d.newer ? 'c' : 't'} mono">${esc(d.latest)}</b></div>` : '';
     const dl = d.phase === 'downloading' || d.phase === 'launching';
     const pct = d.total ? Math.min(100, Math.round(100 * d.done / d.total)) : 0;
-    const msg = dl ? `<p class="note">${d.phase === 'launching' ? L('Abriendo el instalador… MVK se cerrará y volverá a abrirse solo.', 'Opening the installer… MVK closes and starts again by itself.') : L(`Descargando la actualización… ${pct}%`, `Downloading the update… ${pct}%`)}</p>`
+    const msg = dl ? `<p class="note">${d.phase === 'launching' ? L('Abriendo el instalador… MVK se cerrará y volverá a abrirse solo.', 'Opening the installer… MVK closes and starts again by itself.') : Lv('Descargando la actualización… {p}%', 'Downloading the update… {p}%', {p: pct})}</p>`
       : d.error === 'download' ? `<p class="note">${L('La descarga ha fallado o llegó dañada. Inténtalo de nuevo.', 'The download failed or arrived damaged. Try again.')}</p>`
       : d.error === 'network' ? `<p class="note">${L('No se pudo consultar GitHub. Comprueba tu conexión.', 'Could not reach GitHub. Check your connection.')}</p>`
       : d.error === 'none' ? `<p class="note">${L('Todavía no hay ninguna versión publicada.', 'No version has been published yet.')}</p>`
@@ -219,7 +219,7 @@ const config = {
     const hosts = [...new Set([c?.host, ...S.consoles.map(x => x.host)].filter(Boolean))];
     return `<h1 class="big">${L('Configuración', 'Settings')}</h1>
       <div class="card cfg-lang"><div class="eyebrow">${L('INTERFAZ', 'INTERFACE')}</div><div class="cfg-row"><h2 class="hd xxl">${L('Idioma', 'Language')}</h2><p class="lead">${L('El idioma elegido se conserva al volver a abrir el editor.', 'The chosen language is kept the next time you open the editor.')}</p>
-        <div class="pills"><button class="pl" data-lang="es" aria-pressed="${S.lang === 'es'}">Español</button><button class="pl" data-lang="en" aria-pressed="${S.lang === 'en'}">English</button></div></div></div>
+        <div class="pills">${LANGS.map(([c, n]) => `<button class="pl" data-lang="${c}" aria-pressed="${S.lang === c}">${n}</button>`).join('')}</div></div></div>
       <div class="card"><h2 class="hd">${L('Consola y sesión', 'Console and session')}</h2><div class="cfg-split">
         <div><label class="fld"><span>${L('DIRECCIÓN IP', 'IP ADDRESS')}</span><input class="in" id="host" list="cfg-hosts" value="${esc(c?.host || '')}" placeholder="192.168.1.20"><datalist id="cfg-hosts">${hosts.map(h => `<option value="${esc(h)}">`).join('')}</datalist></label>
           <div class="row-acts"><button class="btn" data-a="discover">${L('Buscar mi PS5', 'Find my PS5')}</button><button class="btn" data-a="use-host">${L('Usar esta dirección', 'Use this address')}</button></div></div>
@@ -239,8 +239,8 @@ const copias = {
     if (!H) { Promise.all([api('/api/local-history').catch(() => ({sessions: []})), api('/api/offline-backups').catch(() => ({backups: []})), api('/api/local-library').catch(() => ({files: []}))]).then(([h, b, l]) => { S.ui.hist = {h, b, l}; bump(); }); S.ui.hist = {loading: true}; return wait(L('Buscando copias…', 'Looking for copies…')); }
     if (H.loading) return wait(L('Buscando copias…', 'Looking for copies…'));
     const rows = [...(H.h.sessions || []).map((x, i) => ({k: 'h:' + x, t: i === 0 ? L('Última descarga', 'Latest download') : L('Descarga anterior', 'Earlier download'), d: stamp(x), p: 'PS5', sent: (H.h.sent || []).includes(x)})),
-      ...(H.h.recoveries || []).map(x => ({k: 'r', t: L('Copia recuperada', 'Recovered copy'), d: new Date(x.created * 1000).toLocaleString(S.lang === 'en' ? 'en-GB' : 'es-ES', {day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'}), p: 'PS5'})),
-      ...(H.l.files || []).map(f => ({k: 'f:' + f.id, t: L('Archivo local', 'Local file') + ' · ' + f.name, d: new Date(f.modified * 1000).toLocaleString(S.lang === 'en' ? 'en-GB' : 'es-ES', {day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'}), p: f.platform ? f.platform.toUpperCase() : 'PC'}))];
+      ...(H.h.recoveries || []).map(x => ({k: 'r', t: L('Copia recuperada', 'Recovered copy'), d: dt(x.created * 1000), p: 'PS5'})),
+      ...(H.l.files || []).map(f => ({k: 'f:' + f.id, t: L('Archivo local', 'Local file') + ' · ' + f.name, d: dt(f.modified * 1000), p: f.platform ? f.platform.toUpperCase() : 'PC'}))];
     const last = rows[0];
     return `<h1 class="big">${L('Copias de seguridad', 'Backups')}</h1>
       <div class="card photo banner" style="${art('texture-night-city-1600.webp')}"><div class="eyebrow c">${L('ÚLTIMA DESCARGA', 'LATEST DOWNLOAD')}</div><div class="banner-row"><span class="banner-n">${esc(last ? last.d.toUpperCase() : '—')}</span>${last && last.k !== 'r' ? `<button class="btn dark" data-a="bk-open" data-k="${esc(last.k)}">${L('Abrir partida', 'Open save')}</button>` : ''}</div></div>
@@ -301,7 +301,7 @@ const datos = {
     }
     return `<h1 class="big">${L('Datos del guardado', 'Save data')}</h1><p class="lead">${L('Secciones y campos del archivo abierto.', 'The open file’s sections and fields.')}</p><div class="sd-grid">${left}${right}</div>`;
   },
-  bar() { const n = (draft().raw || []).length; return {status: n ? L(`${n} campo(s) editado(s) · edición avanzada`, `${n} field(s) edited · advanced editing`) : L('Edición avanzada · los campos protegidos son de solo lectura.', 'Advanced editing · protected fields are read-only.'), dot: n ? 'pend' : 'srv', btns: [{t: L('Guardar cambios', 'Save changes'), a: 'save', pri: !!n, dis: !n && !slot()?.modified}]}; },
+  bar() { const n = (draft().raw || []).length; return {status: n ? Lv('{n} campo(s) editado(s) · edición avanzada', '{n} field(s) edited · advanced editing', {n}) : L('Edición avanzada · los campos protegidos son de solo lectura.', 'Advanced editing · protected fields are read-only.'), dot: n ? 'pend' : 'srv', btns: [{t: L('Guardar cambios', 'Save changes'), a: 'save', pri: !!n, dis: !n && !slot()?.modified}]}; },
   act: {
     'sd-sec': b => { const u = S.ui.sd; u.sec = b.dataset.h; u.open = false; u.path = []; u.items = null; bump(); },
     'sd-open': () => { const u = S.ui.sd; u.open = true; u.path = []; loadItems(); },

@@ -1,5 +1,5 @@
 // Vehículos: Garaje, Taller 3D and Vehículos especiales (engine/garage.py through GET /api/garage and the garage edit).
-import {S, L, esc, nf, toast, modal, closeModal, menu, data, dataReady, draft, garageDraft, bump, api, pill, exp, pills, wait, failed, errText} from './core.js';
+import {S, L, Lv, esc, nf, toast, modal, closeModal, menu, data, dataReady, draft, garageDraft, bump, api, pill, exp, pills, wait, failed, errText} from './core.js';
 import {attach, showCar, control, carInfo, paint, quality, setQuality} from './m3d.js';
 
 const ART = () => window.SG_ART || {vehicles: {}};
@@ -146,7 +146,7 @@ const taller = {
     showCar('car', {model: v.model, mods: {...Object.fromEntries(Object.entries(v.mods?.slots || {}).map(([k, x]) => [k, x?.part])), ...modPicks(v)}, words: v.mods?.words, paint: u.paint});
     if (u.info?.model !== v.model) carInfo(v.model, v.mods?.words).then(i => { if (i) { u.info = {model: v.model, ...i}; bump(); } });
   },
-  bar() { const n = (garageDraft().mods || []).length; return {status: n ? L(`Piezas modificadas · ${n} coche(s) · experimental`, `Parts changed · ${n} car(s) · experimental`) : L('Piezas modificadas · experimental', 'Parts changed · experimental'), dot: 'pend', btns: [{t: L('Deshacer cambios', 'Undo changes'), a: 'mods-undo', dis: !n}, {t: L('Guardar cambios', 'Save changes'), a: 'save', pri: 1}]}; },
+  bar() { const n = (garageDraft().mods || []).length; return {status: n ? Lv('Piezas modificadas · {n} coche(s) · experimental', 'Parts changed · {n} car(s) · experimental', {n}) : L('Piezas modificadas · experimental', 'Parts changed · experimental'), dot: 'pend', btns: [{t: L('Deshacer cambios', 'Undo changes'), a: 'mods-undo', dis: !n}, {t: L('Guardar cambios', 'Save changes'), a: 'save', pri: 1}]}; },
   act: {
     v3: b => control('car', b.dataset.do),
     paint: b => { S.ui.shop.paint = b.dataset.c; paint('car', b.dataset.c); bump(); },

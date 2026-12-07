@@ -35,7 +35,14 @@
 //   setPart(name, src | null)       add, replace or remove a part model
 //   setPaint(rgb | null)            the paint colour, where the materials allow
 //   setLights('studio' | 'room'), setSpin(on), rotate(dx, dy), zoom(f), reset(), resize(), dispose()
-// new Viewer(host, {view, quality, spin}): view is the direction the camera looks from; quality 'hd' or 'web'
+// new Viewer(host, {view, quality, spin}): view is the direction the camera looks from; quality 'hd', 'web' or 'simple'
+//
+// QUALITY (1.54.0, issue #172; ui/quality3d.js keeps the player's pick): 'hd' High, 'web' Normal, 'simple' Simple (the
+// phone profile: no smoothing, a pixel ratio of 1, pictures at most SIMPLE_TEX pixels a side, smaller shadows and no
+// game room behind the model). A graphics driver that draws in software gets Simple unless the player picked a quality.
+// CONTEXT LOSS: when the browser takes a view's WebGL context away (the graphics memory ran out), the view stops
+// drawing, the default (a page that can't get it back) is prevented, and the view's host gets an 'sg-3d-lost' event
+// (bubbling): the page switches to Simple and shows the view again, so nothing ever reloads the page over it.
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -181,6 +188,58 @@ export function lowEnd() {
     || (typeof matchMedia === 'function' && matchMedia('(max-width: 720px), (pointer: coarse)').matches);
 }
 
+// the graphics driver's name, where the browser tells it (for Simple on a driver that draws in software)
+function gpuName(gl) {
+  try {
+    const x = gl.getExtension('WEBGL_debug_renderer_info');
+    return String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || '');
+  } catch { return ''; }
+}
+// a picture made smaller for Simple: at most max pixels a side (the shape kept), drawn into a canvas once loaded
+export function shrinkTexture(tex, max) {
+  const im = tex?.image, w = im?.naturalWidth || im?.width || 0, h = im?.naturalHeight || im?.height || 0;
+  if (!w || !h || Math.max(w, h) <= max || typeof document === 'undefined') return false;
+  const k = max / Math.max(w, h), c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+  try { c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); } catch { return false; }
+  tex.image = c;
+  tex.needsUpdate = true;
+  return true;
+}
+
+// ---- BACKDROPS (1.53.0): the game's own rooms around the subject, from the Save Garage assets (manifest.json
+// "backdrops", tools' web3d export of two interiors, meshopt-compressed like the other files): the Y hotel safehouse's
+// walk-in wardrobe, where the game's outfit menu stands the player, behind a character or a garment, and a mod shop's
+// workshop around a car. Each file is cut into chunks (floor, ceiling, twelve slices around the spot in two rings), and
+// the slices between the camera and the subject are hidden as it turns (a cut-away), so the whole room never blocks
+// the view. The backdrop is fetched only after the model is on show, and anything wrong with it (no entry, offline, a
+// bad file) leaves the plain background, silently. "Simple background" (a button over the view, remembered in
+// localStorage) keeps the plain one: on by default with Data Saver, and on a phone or small screen whose first frames
+// with the room are slow. Nothing in it moves, so reduced motion changes nothing here.
+let backdropsOf = () => null;
+// app.js: before a heavy load (the game room), guard(kind) answers a function to call once it is over (the page keeps
+// its unsaved edits and marks the load, ui/quality3d.js begin())
+let guardOf = () => () => {};
+export function setGuard(f) { guardOf = typeof f === 'function' ? f : () => () => {}; }
+const SIMPLE_TEX = 512;                   // Simple: no picture larger than this a side
+const Q3 = () => (typeof window !== 'undefined' && window.SGQuality3D) || null;
+// app.js: a function giving {wardrobe: src, garage: src} (manifest.json's backdrops), read each time a view is framed
+export function setBackdrops(get) { backdropsOf = typeof get === 'function' ? get : () => get || null; }
+const BD_PREF = 'sg.backdrop';            // '1' simple (picked), '0' the room (picked), 'auto' simple after slow frames
+function bdPref() { try { return localStorage.getItem(BD_PREF) || ''; } catch { return ''; } }
+function bdSetPref(v) { try { localStorage.setItem(BD_PREF, v); } catch { /* private mode: this page only */ } }
+const saveData = () => !!(typeof navigator !== 'undefined' && navigator.connection?.saveData);
+export function simpleBackground() { const p = bdPref(); return p === '1' || p === 'auto' || (!p && saveData()); }
+// per room: the clear colour around it, image-based light, the studio lights' colour and strength, the room's lamps
+// (point lights from the file's own, hd only) and how much the room's materials are toned down, so the subject (lit by
+// the key and a rim light) stays the brightest thing in view
+const BD_LOOK = {
+  wardrobe: {bg: 0x0c0806, env: 0.38, key: [0xffe6cc, 2.3], fill: [0xffd9b0, 0.5], rim: [0xffcf9a, 1.9], lamps: 3, lamp: 2.2, tone: 0.78},
+  garage: {bg: 0x0a0b0d, env: 0.62, key: [0xffffff, 1.25], fill: [0xe4ecff, 0.35], rim: [0xd2deff, 0.8], lamps: 2, lamp: 6, tone: 0.82},
+};
+// where a lone garment's body would stand: the floor under the skeleton's root, in the files' body space
+const BODY_FLOOR = -1.03;
+
 // a body mesh's or a garment's layer mask: 64 hex digits, bit n-1 for region n, highest digit first
 function maskBits(mask) {
   const out = new Uint8Array(256);
@@ -199,17 +258,34 @@ export class Viewer {
   // host: the element the canvas goes in. onChange(): after anything is drawn differently (for the page's status)
   // view: the direction the camera looks from, [x, y, z] (vehicles face -z, so they are looked at from the front)
   // quality: 'hd' (full pixel ratio, sharper shadows) or 'web' (phones). spin: turn slowly on its own (a turntable)
-  constructor(host, {onChange, view = [0.55, 0.28, 1], quality, spin = false, lights = 'studio', floor = true} = {}) {
+  // backdrop: 'wardrobe', 'garage' or null, the game room drawn around the subject (BACKDROPS below); a viewer with a
+  // floor gets the wardrobe unless it says otherwise
+  constructor(host, {onChange, view = [0.55, 0.28, 1], quality, spin = false, lights = 'studio', floor = true, backdrop} = {}) {
     this.host = host;
     this.view = new THREE.Vector3(...view).normalize();
     this.onChange = onChange || (() => {});
-    this.quality = quality === 'web' || (quality !== 'hd' && lowEnd()) ? 'web' : 'hd';
+    this.quality = quality === 'simple' || quality === 'web' ? quality : quality !== 'hd' && lowEnd() ? 'web' : 'hd';
     let renderer;
     try {
-      renderer = new THREE.WebGLRenderer({antialias: true, alpha: true, powerPreference: this.quality === 'hd' ? 'default' : 'low-power'});
+      renderer = new THREE.WebGLRenderer({antialias: this.quality !== 'simple', alpha: true, powerPreference: this.quality === 'hd' ? 'default' : 'low-power'});
     } catch (e) { throw new ModelError('webgl', String(e?.message || e)); }
     if (!renderer.getContext()) throw new ModelError('webgl');
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.quality === 'hd' && !lowEnd() ? 2 : 1.5));
+    // a driver that draws in software: Simple, unless the player picked a quality themselves
+    this.gpu = gpuName(renderer.getContext());
+    this.software = !!Q3()?.softwareGpu(this.gpu);
+    if (this.software && this.quality === 'web' && !Q3()?.picked()) this.quality = 'simple';
+    // the context taken away (graphics memory ran out): stop drawing and tell the page (CONTEXT LOSS above)
+    this.lost = false;
+    this.onLost = e => {
+      e.preventDefault();
+      if (this.disposing || this.lost) return;
+      this.lost = true;
+      cancelAnimationFrame(this.raf); this.raf = 0;
+      if (this.bd) { this.bd.job++; cancelAnimationFrame(this.bd.timer); }
+      try { host.dispatchEvent(new CustomEvent('sg-3d-lost', {bubbles: true, detail: {quality: this.quality}})); } catch { /* no DOM events */ }
+    };
+    renderer.domElement.addEventListener('webglcontextlost', this.onLost);
+    renderer.setPixelRatio(this.quality === 'simple' ? 1 : Math.min(window.devicePixelRatio || 1, this.quality === 'hd' && !lowEnd() ? 2 : 1.5));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.0;
@@ -219,7 +295,7 @@ export class Viewer {
     renderer.domElement.tabIndex = -1;
     host.append(renderer.domElement);
     this.renderer = renderer;
-    this.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy?.() || 1, this.quality === 'hd' ? 8 : 4);
+    this.anisotropy = this.quality === 'simple' ? 1 : Math.min(renderer.capabilities.getMaxAnisotropy?.() || 1, this.quality === 'hd' ? 8 : 4);
     this.scene = new THREE.Scene();
     // image-based light: three.js's room, made here (no picture downloaded), prefiltered once per viewer
     const pmrem = new THREE.PMREMGenerator(renderer);
@@ -234,7 +310,8 @@ export class Viewer {
     this.key = new THREE.DirectionalLight(0xfff4e8, 2.2);
     this.key.position.set(2.2, 4.2, 3.2);
     this.key.castShadow = floor;
-    this.key.shadow.mapSize.set(this.quality === 'hd' ? 2048 : 1024, this.quality === 'hd' ? 2048 : 1024);
+    const sm = {hd: 2048, web: 1024, simple: 512}[this.quality];
+    this.key.shadow.mapSize.set(sm, sm);
     this.key.shadow.bias = -0.0004;
     this.key.shadow.normalBias = 0.02;
     this.key.shadow.radius = 4;
@@ -276,6 +353,7 @@ export class Viewer {
     this.ro.observe(host);
     this.resize();
     if (spin) this.setSpin(true);
+    this.bdInit(backdrop === undefined ? (floor ? 'wardrobe' : null) : backdrop);
   }
 
   // ---- loading. meshopt: the file is one of the Save Garage assets (fetched from the assets address, never from GTA VI
@@ -320,11 +398,13 @@ export class Viewer {
       o.parent.remove(o);
       g.dispose(); [].concat(o.material || []).forEach(m => m.dispose());
     }
+    const small = new Set();
     obj.traverse(o => {
       if (o.isMesh) {
         o.castShadow = true;
         o.receiveShadow = true;
         for (const m of [].concat(o.material || [])) {
+          if (this.quality === 'simple') for (const v of Object.values(m)) if (v?.isTexture && !small.has(v)) { small.add(v); shrinkTexture(v, SIMPLE_TEX); }
           for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'specularIntensityMap', 'specularColorMap']) if (m[k]) m[k].anisotropy = this.anisotropy;
           if ('envMapIntensity' in m) m.envMapIntensity = 1;
         }
@@ -615,6 +695,7 @@ export class Viewer {
     this.fill.visible = this.rim.visible = studio;
     this.key.intensity = studio ? 2.2 : 0.9;
     this.scene.environmentIntensity = studio ? 0.7 : 1.15;
+    if (this.bd?.on) this.bdLook(true, true);
     if (draw) this.render();
   }
   // a slow turn, for a piece on its own; stops for good with dispose()
@@ -666,6 +747,7 @@ export class Viewer {
       sc.near = ext * 0.5; sc.far = ext * 8;
       sc.updateProjectionMatrix();
     }
+    this.bdSchedule();
     this.render();
   }
   reset() {
@@ -698,15 +780,240 @@ export class Viewer {
     this.root.traverse(o => { if (o.isLineSegments2) o.material.resolution.set(w, h); });
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+    this.bd?.btn?.classList.toggle('is-compact', w < 760);
     this.render();
   }
+  // ---- backdrop (BACKDROPS above). kind: 'wardrobe' or 'garage'
+  bdInit(kind) {
+    this.bd = {kind: BD_LOOK[kind] ? kind : null, root: null, chunks: [], lamps: [], on: false, state: 'idle', job: 0, btn: null,
+      saved: null, colours: [this.key.color.clone(), this.fill.color.clone(), this.rim.color.clone()], timer: 0};
+  }
+  get bdSrc() {
+    if (!this.bd?.kind) return null;
+    let all = null;
+    try { all = backdropsOf(); } catch { all = null; }
+    const s = all?.[this.bd.kind];
+    return s && typeof s.url === 'string' ? s : null;
+  }
+  // the toggle over the view, once there is a backdrop to show
+  bdButton() {
+    if (!this.bd?.kind || !this.host || !this.bdSrc) return;
+    let b = this.bd.btn;
+    if (!b) {
+      b = this.bd.btn = document.createElement('button');
+      b.type = 'button';
+      b.className = 'bd3-toggle';
+      b.title = 'Show a plain background instead of the game’s room';
+      const box = document.createElement('span'); box.className = 'bd3-box'; box.setAttribute('aria-hidden', 'true');
+      const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), path = document.createElementNS(NS, 'path');
+      svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('class', 'bd3-icon'); svg.setAttribute('aria-hidden', 'true');
+      path.setAttribute('d', 'M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5');    // a picture: the plain background
+      svg.append(path);
+      const txt = document.createElement('span'); txt.className = 'bd3-label'; txt.textContent = 'Simple background';
+      b.append(box, svg, txt);
+      b.addEventListener('click', () => this.setSimple(!simpleBackground(), true));
+      this.host.append(b);
+    }
+    b.setAttribute('aria-pressed', String(simpleBackground()));
+    b.classList.toggle('is-compact', this.host.clientWidth < 760);   // beside a view's own camera buttons: the icon only
+    b.classList.toggle('is-loading', this.bd.state === 'loading');
+    b.hidden = this.bd.state === 'failed' || this.quality === 'simple';   // no room to switch off (Simple has none): no button
+  }
+  // the plain background (true) or the room (false); byUser: remembered for every 3D view
+  setSimple(simple, byUser = false) {
+    if (!this.bd?.kind) return;
+    if (byUser) bdSetPref(simple ? '1' : '0');
+    if (simple) this.bdShow(false);
+    else if (this.bd.root) this.bdShow(true);
+    else if (this.bd.state !== 'loading') { this.bd.state = 'idle'; this.bdSync(); }
+    this.bdButton();
+    this.render();
+  }
+  // after frame(): place the room under the subject, loading it first (in an idle moment after the model is drawn)
+  // (a microtask: a subclass's frame() finishes setting the camera first)
+  bdSchedule() {
+    if (!this.bd?.kind || this.bd.queued) return;
+    this.bd.queued = true;
+    queueMicrotask(() => { this.bd.queued = false; this.bdSync(); });
+  }
+  bdSync() {
+    if (!this.bd?.kind || !this.renderer) return;
+    this.bdButton();
+    if (this.quality === 'simple' || this.lost || simpleBackground() || !this.bdSrc) { if (this.bd.on) { this.bdShow(false); this.render(); } return; }
+    if (this.bd.root) {
+      this.bdPlace();
+      if (this.bd.on) { this.bd.saved.far = this.controls.maxDistance; this.bdLook(true); } else this.bdShow(true);
+      this.render();
+      return;
+    }
+    if (this.bd.state !== 'idle') return;
+    this.bd.state = 'loading';
+    const job = ++this.bd.job;
+    const later = typeof requestIdleCallback === 'function' ? f => requestIdleCallback(f, {timeout: 1500}) : f => setTimeout(f, 300);
+    later(() => this.bdLoad(job));
+  }
+  async bdLoad(job) {
+    const src = this.bdSrc;
+    let done = () => {};
+    try {
+      if (!src) throw new ModelError('none');
+      if (job !== this.bd.job || !this.renderer) return;
+      try { done = (await guardOf('backdrop', this.quality)) || done; } catch { /* the page's guard: never in the way */ }
+      if (job !== this.bd.job || !this.renderer) return;
+      const obj = await this.parse(await fetchModel(src), {meshopt: true});
+      if (job !== this.bd.job || !this.renderer) { disposeTree(obj); return; }
+      this.bdAdopt(obj);
+      this.bd.state = 'ready';
+      if (simpleBackground()) { this.bdButton(); return; }
+      this.bdPlace();
+      this.bdShow(true);
+      this.render();
+      this.bdButton();
+      this.bdCheckSpeed();
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(() => done()));
+      else done();
+    } catch {
+      done();
+      if (job === this.bd.job) { this.bd.state = 'failed'; this.bdButton(); }   // the plain background stays
+    } finally {
+      if (job !== this.bd.job || !this.renderer) done();
+    }
+  }
+  // the file's chunks: floor and ceiling always drawn (the ceiling not from above it), the slices cut away towards the
+  // camera; nothing in the room casts a shadow or takes the studio's shadow map (the floor shadow is the Viewer's own)
+  bdAdopt(obj) {
+    const L = BD_LOOK[this.bd.kind], root = new THREE.Group();
+    root.name = 'backdrop';
+    root.add(obj);
+    obj.updateMatrixWorld(true);
+    const chunks = [], tone = new THREE.Color(L.tone, L.tone, L.tone);
+    let ceil = Infinity;
+    obj.traverse(o => {
+      if (!o.isMesh) return;
+      o.castShadow = false; o.receiveShadow = false;
+      rgbOnly(o.geometry);
+      for (const m of [].concat(o.material)) {
+        if (m.color) m.color.multiply(tone);
+        if ('envMapIntensity' in m) m.envMapIntensity = 0.6;
+        if (m.emissive && m.emissiveMap) m.emissiveIntensity = 1.4;
+      }
+      let n = ''; for (let p = o; p && !/^bd_/.test(n); p = p.parent) n = p.name || '';
+      const box = new THREE.Box3().setFromObject(o, true), c = box.getCenter(new THREE.Vector3());
+      const kind = /^bd_floor/.test(n) ? 'floor' : /^bd_ceil/.test(n) ? 'ceil' : 'slice';
+      if (kind === 'ceil') ceil = Math.min(ceil, box.min.y);
+      const dx = Math.max(box.min.x, 0, -box.max.x), dz = Math.max(box.min.z, 0, -box.max.z);
+      chunks.push({o, kind, az: Math.atan2(c.x, c.z), r0: Math.hypot(dx, dz)});
+    });
+    this.bd.ceil = ceil;
+    // the room's own lamps near the spot (hd: a few point lights, warm in the wardrobe)
+    const lamps = (this.bdSrc?.lights || []).slice(0, this.quality === 'hd' ? L.lamps : 0);
+    this.bd.lamps = lamps.map(l => {
+      const p = new THREE.PointLight(new THREE.Color(l.colour || '#ffd2a0'), L.lamp, 6, 2);
+      p.position.fromArray(l.p);
+      root.add(p);
+      return p;
+    });
+    root.visible = false;
+    this.scene.add(root);
+    this.bd.root = root; this.bd.chunks = chunks;
+  }
+  // the spot (the backdrop's origin) under the subject: on the floor it stands on, the room's open side towards the
+  // camera's home side (+z for a character, -z for a car, which faces the camera from -z)
+  bdPlace() {
+    const r = this.bd.root;
+    if (!r) return;
+    this.root.updateMatrixWorld(true);
+    const subject = this.base?.root || this.vehicle?.root || this.root, box = new THREE.Box3().setFromObject(subject, true);
+    if (box.isEmpty()) return;
+    const c = box.getCenter(new THREE.Vector3());
+    let y = box.min.y;
+    if (!this.base && !this.vehicle && this.bd.kind === 'wardrobe') y = Math.min(y, BODY_FLOOR);   // a garment on its own
+    r.position.set(c.x, y, c.z);
+    r.rotation.set(0, this.view.z >= 0 ? 0 : Math.PI, 0);
+    r.updateMatrixWorld(true);
+  }
+  bdShow(on) {
+    const B = this.bd;
+    if (!B.root) { B.on = false; return; }
+    B.on = !!on;
+    B.root.visible = B.on;
+    this.bdLook(B.on);
+    this.onBackdrop?.(B.on);
+  }
+  // the room's light over the viewer's: base: the light settings just changed (setLights), take them as the new base
+  bdLook(on, base = false) {
+    const B = this.bd, L = BD_LOOK[B.kind], c = this.controls;
+    if (on) {
+      if (!B.saved || base) B.saved = {bg: B.saved?.bg ?? this.scene.background, env: this.scene.environmentIntensity,
+        key: this.key.intensity, fill: this.fill.intensity, rim: this.rim.intensity, fillOn: this.fill.visible, rimOn: this.rim.visible,
+        polar: B.saved?.polar ?? c.maxPolarAngle, far: B.saved?.far ?? c.maxDistance};
+      this.scene.background = new THREE.Color(L.bg);
+      this.scene.environmentIntensity = L.env;
+      this.key.color.setHex(L.key[0]); this.key.intensity = L.key[1];
+      this.fill.color.setHex(L.fill[0]); this.fill.intensity = L.fill[1]; this.fill.visible = true;
+      this.rim.color.setHex(L.rim[0]); this.rim.intensity = L.rim[1]; this.rim.visible = true;
+      // the camera stays above the floor and inside the room's reach
+      c.maxPolarAngle = Math.min(B.saved.polar, Math.PI / 2 - 0.04);
+      if (this.home) c.maxDistance = Math.min(B.saved.far, Math.max(this.home.position.distanceTo(this.home.target) * 1.6, 4));
+    } else if (B.saved) {
+      const S = B.saved;
+      this.scene.background = S.bg;
+      this.scene.environmentIntensity = S.env;
+      [this.key, this.fill, this.rim].forEach((l, i) => l.color.copy(B.colours[i]));
+      this.key.intensity = S.key; this.fill.intensity = S.fill; this.rim.intensity = S.rim;
+      this.fill.visible = S.fillOn; this.rim.visible = S.rimOn;
+      c.maxPolarAngle = S.polar; c.maxDistance = S.far;
+      B.saved = null;
+    }
+  }
+  // the cut-away: slices within 62 degrees of the camera's side are hidden; the ceiling when the camera is above it
+  bdCull() {
+    const B = this.bd, r = B.root;
+    if (!r?.visible) return;
+    const p = r.worldToLocal(this.camera.position.clone()), az = Math.atan2(p.x, p.z), lim = THREE.MathUtils.degToRad(62);
+    for (const ch of B.chunks) {
+      if (ch.kind === 'floor') continue;
+      if (ch.kind === 'ceil') { ch.o.visible = p.y < B.ceil - 0.05; continue; }
+      let d = Math.abs(ch.az - az) % (Math.PI * 2);
+      if (d > Math.PI) d = Math.PI * 2 - d;
+      ch.o.visible = !(d < lim && ch.r0 < Math.hypot(p.x, p.z) + 0.5);
+    }
+  }
+  // a phone or small screen that draws the room slowly (eight frames, median over 45 ms) goes back to the plain
+  // background, and stays so ('auto') until the toggle is used
+  bdCheckSpeed() {
+    if (bdPref() || !lowEnd() || typeof requestAnimationFrame !== 'function') return;
+    const times = [];
+    let last = 0;
+    const step = now => {
+      if (!this.renderer || !this.bd.on) return;
+      if (last) times.push(now - last);
+      last = now;
+      this.render();
+      if (times.length < 8) { this.bd.timer = requestAnimationFrame(step); return; }
+      times.sort((a, b) => a - b);
+      if (times[4] > 45) { bdSetPref('auto'); this.setSimple(true); }
+    };
+    this.bd.timer = requestAnimationFrame(step);
+  }
+  bdDispose() {
+    const B = this.bd;
+    if (!B) return;
+    B.job++;
+    cancelAnimationFrame(B.timer);
+    B.btn?.remove(); B.btn = null;
+    if (B.root) { this.scene.remove(B.root); disposeTree(B.root); B.lamps.forEach(l => l.dispose?.()); }
+    B.root = null; B.chunks = []; B.lamps = []; B.on = false;
+  }
   render() {
-    if (!this.renderer) return;
+    if (!this.renderer || this.lost) return;
+    if (this.bd?.on) this.bdCull();
     this.renderer.render(this.scene, this.camera);
     this.onChange();
   }
   dispose() {
     cancelAnimationFrame(this.raf);
+    this.bdDispose();
     this.ro?.disconnect();
     this.controls?.dispose();
     this.clear();
@@ -714,8 +1021,10 @@ export class Viewer {
     if (this.ground) { this.ground.geometry.dispose(); this.ground.material.dispose(); }
     this.key?.shadow?.map?.dispose();
     if (this.renderer) {
+      this.disposing = true;                // forceContextLoss() fires webglcontextlost: not a lost context to report
+      this.renderer.domElement.removeEventListener('webglcontextlost', this.onLost);
       this.renderer.dispose();
-      this.renderer.forceContextLoss();
+      if (!this.lost) this.renderer.forceContextLoss();   // a lost one has nothing left to give back
       this.renderer.domElement.remove();
     }
     this.renderer = null;
@@ -791,7 +1100,7 @@ export function unattached(car, margin = 0.15) {
 export class Showroom extends Viewer {
   constructor(host, {quality = 'web', spin, ...o} = {}) {
     // the Viewer's own floor stays off: the showroom has its own (stage()); quality is set below, by setQuality
-    super(host, {view: [-0.62, 0.28, -1], ...o, quality, floor: false});
+    super(host, {view: [-0.62, 0.28, -1], backdrop: 'garage', ...o, quality, floor: false});
     const r = this.renderer;
     r.toneMapping = THREE.ACESFilmicToneMapping;
     r.toneMappingExposure = 1.0;
@@ -805,7 +1114,7 @@ export class Showroom extends Viewer {
     this.scene.add(this.floor);
     this.shadowTex = contactShadow();
     this.fadeTex = floorFade();
-    this.quality = quality === 'hd' ? 'hd' : 'web';
+    this.quality = this.quality === 'hd' && quality === 'hd' ? 'hd' : this.quality === 'simple' ? 'simple' : 'web';
     this.spin = !REDUCED();
     this.sirens = {on: false, pattern: 'patrol', audio: 'off', ac: null, osc: null, lfo: null, gain: null, meshes: [], lights: [], t0: 0};
     this.mirror = null;
@@ -818,13 +1127,17 @@ export class Showroom extends Viewer {
       this.tick();
     };
     document.addEventListener('visibilitychange', this.vis);
+    // the dark studio disc gives way to the garage's own floor while the backdrop shows (the contact shadow stays)
+    this.onBackdrop = on => { for (const c of this.floor.children) if (c.userData.sgDisc) c.visible = !on; };
     this.setQuality(this.quality);
   }
 
   get phone() { return typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches; }
+  // 'simple' keeps a view made on Simple as it is (its smoothing is set when it is made: the page makes a new one)
   setQuality(q) {
-    this.quality = q === 'hd' ? 'hd' : 'web';
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.quality === 'hd' && !this.phone ? 2 : 1.5));
+    this.quality = q === 'hd' ? 'hd' : q === 'simple' || (this.software && !Q3()?.picked()) ? 'simple' : 'web';
+    if (this.lost) return;
+    this.renderer.setPixelRatio(this.quality === 'simple' ? 1 : Math.min(window.devicePixelRatio || 1, this.quality === 'hd' && !this.phone ? 2 : 1.5));
     this.renderer.shadowMap.enabled = this.quality === 'hd';
     if (this.key) {
       this.key.castShadow = this.quality === 'hd';
@@ -836,6 +1149,7 @@ export class Showroom extends Viewer {
     if (this.vehicle) this.filter(this.vehicle.root);
     this.stage();
     this.resize();
+    if (this.vehicle) this.bdSync();        // Simple: the game room goes; Normal and High: it comes back
   }
   // anisotropic filtering on the high-detail setting on a desktop (textures seen at a slant, the side of a car, stay sharp)
   filter(root) {
@@ -990,6 +1304,7 @@ export class Showroom extends Viewer {
       const floor = new THREE.Mesh(new THREE.CircleGeometry(r, 64), new THREE.MeshBasicMaterial({color: 0x101116, transparent: true,
         opacity: 0.9, alphaMap: this.fadeTex, depthWrite: false}));
       floor.rotation.x = -Math.PI / 2; floor.position.set(c.x, y, c.z);
+      floor.userData.sgDisc = true; floor.visible = !this.bd?.on;
       this.floor.add(floor);
       const shade = new THREE.Mesh(new THREE.CircleGeometry(r, 64), new THREE.ShadowMaterial({opacity: 0.45, depthWrite: false}));
       shade.rotation.x = -Math.PI / 2; shade.position.set(c.x, y + 0.002, c.z); shade.receiveShadow = true; shade.renderOrder = 1;
@@ -1000,6 +1315,7 @@ export class Showroom extends Viewer {
         s.updateProjectionMatrix();
       }
     }
+    this.bdSchedule();
     this.render();
   }
 
@@ -1105,7 +1421,7 @@ export class Showroom extends Viewer {
   }
   // the frame loop runs only while something moves (the turntable, flashing lamps) and the page is visible
   tick() {
-    const moving = this.renderer && (this.spin || (this.sirens.on && !REDUCED() && this.sirens.pattern !== 'steady')) && document.visibilityState !== 'hidden';
+    const moving = this.renderer && !this.lost && (this.spin || (this.sirens.on && !REDUCED() && this.sirens.pattern !== 'steady')) && document.visibilityState !== 'hidden';
     this.controls.autoRotate = !!this.spin;
     if (!moving) { if (this.raf) cancelAnimationFrame(this.raf); this.raf = 0; this.render(); return; }
     if (this.raf) return;

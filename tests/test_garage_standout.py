@@ -39,7 +39,8 @@ class Standout(unittest.TestCase):
         return {'model': fl.hexid(model), 'standout': fl.hexid(preset), 'spot': self.spot}
 
     def test_all_recipes_round_trip(self):
-        self.assertEqual(len([r for r in self.garage['standouts'] if not r['look']]), 54)   # and 3 game looks (1.52.0)
+        # and the game configuration looks (1.52.0) and the game's standouts (1.54.0, test_garage_game_variants.py)
+        self.assertEqual(len([r for r in self.garage['standouts'] if not r['look'] and not r['game']]), 54)
         self.assertEqual(len(standout.RECIPES), 54)
         self.assertTrue(all('status' not in row for row in self.garage['standouts']))
         for (model, preset), recipe in standout.RECIPES.items():
@@ -53,7 +54,10 @@ class Standout(unittest.TestCase):
                 self.assertEqual(car['cols'][g.V_PRESET] & g.M32, recipe['saved_preset'])
                 self.assertEqual(car['cols'][g.V_BITS], g.PARKED_BITS)
                 children = tuple((r['item'], r['slot'], r['eq']) for r in view['kids'].get(car['guid'], ()))
-                self.assertEqual(children, recipe['children'])
+                expected = recipe['children']
+                if recipe['name'] in ('Gunrunner Kamacho', 'Black Moth Kamacho', 'Truth & Justice Caracara'):
+                    expected += ((g.TRUNK_ITEM[6], g.S_TRUNK, False),)
+                self.assertEqual(children, expected)
                 record, = fl.payload(save.text(g.SEC_VEH), g.SEC_VEH)[g.K_RECORDS]
                 key = car['cols'][g.V_KEY] & g.M32
                 self.assertEqual(record[g.K_REC_ID], key)
@@ -213,7 +217,7 @@ class Standout(unittest.TestCase):
             'This version adds them the same way but without a tracker, which a PS5 has not shown yet.',
             'Photos by DKSus17.',
             'Standout vehicles are added only with Experimental on.',
-            'Turn it on under Garages and properties to add them.',
+            'Turn on Experimental at the top of this tab.',
             'No free spot in a garage you own.',
             'Search standout vehicles',
             'No garage with a free spot',

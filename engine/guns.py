@@ -65,7 +65,7 @@ KEEPING WHAT THE PLAYER FOUND (1.52.0, corepanic: "I lost some of the legendary 
   characters, every old row kept). The check above makes that a guarantee rather than a property of the code.
 
 LEGENDARY WEAPONS (experimental): LEGENDARY, the reward and ex-con finishes of the guns gunvariants knows a kit slot for.
-  Each is added as the game holds a found one: a kit row under the character's gun in the gun's kit slot, 1, not
+  Each was added (1.52.0) as the game holds a found one: a kit row under the character's gun in the gun's kit slot, 1, not
   equipped, no parts (game-written in the owner's saves for Gutterball Moreland 850, La Polilla Negra KZ-59 and
   Kingfishers W-22, and in the 100% save's own-console rows for 20 more), and its unlock state to 15 (weaponunlocks).
   A character without the gun gets it first by its recipe. The Little Friend W-10 and the Cursed Knife have only been
@@ -83,7 +83,82 @@ NOT WORKING YET (1.52.0, LEGENDARY_WORKING False). PS5 test, 6 Dec 2026, on the 
   empty; legendaryOwned still lists the found ones) and apply() refuses a legendary pick with not_offered. The code
   stays for that fix; the tests run it with LEGENDARY_WORKING switched on.
 
-RISK: experimental. Not tested on a PS5 yet (the Legendary weapons group: not working, see above).
+LEGENDARY WEAPONS EQUIPPED (1.53.1, LEGENDARY_WORKING True again; vyriith's PS5 test, Discord, 7 Dec 2026). With the
+  group switched on, vyriith added Lyle's H&L .38 equipped with its award id, and the Little Friend W-10 equipped with
+  no award id: both showed in the inventory on his PS5. Added not equipped, the gun stayed on its old kit and the
+  reward one didn't show. So what was missing in 1.52.0 is the equipped flag, not AwardIds. _legendary now writes, for
+  the character it is picked for: the kit row equipped, the kit in use on that gun unequipped (in the gun's row, the
+  kit slot: every kit under it is in that slot), the last one in use when several for one gun are picked, and the
+  award id where the award catalogue knows it (the game's pickup writes it; harmless). check_kept lets exactly the
+  kits unequipped here change their equipped flag, and nothing else (the same guarantee, not strict=False). A kit the
+  award catalogue puts under another gun than gunvariants does isn't offered (the Soldier's Combat Knife).
+  PS5_TESTED marks the two vyriith saw in the game; the rest are experimental.
+
+STANDOUT WEAPONS (1.53.1, experimental; vyriith, save-garage #156). vyriith's Xbox saves from just before and just after
+  picking up Lyle's H&L .38 Revolver in the world (weaponkit_revolver_civilian_excon_secreotrcf_01, 0xb45b016e) show the
+  four weapon changes a pickup writes (LEGENDARY in 1.52.0 lacked the equipped kit and the award id; vyriith's PS5 test
+  since shows the equipped kit is what makes it show, see LEGENDARY WEAPONS EQUIPPED):
+  1. the kit row, for BOTH characters, under the gun's row in the kit's slot (0x27608c92), 1. The character the save was
+     made as (Jason there) gets it equipped and the kit it had equipped on that gun unequipped (0xd65874c6 true ->
+     false); the other character gets it not equipped;
+  2. the weapon's award id (0x4d6ecbbf) appended to both characters' AwardIds ($0x767f4a33 / $0x1234eb01), with 1
+     appended to the counts beside them ($0x1085b437);
+  3. the kit appended to the compendium's weapons (NameHashes and Flags, as _discover writes it);
+  4. its unlock state 0 -> 15 (weaponunlocks).
+  WHERE THE AWARD IDS COME FROM: the game's award catalogue (catalog_awards_sp, tools/gen_weaponawards.py ->
+  weaponawards.AWARDS). Each of the 65 reward and ex-con kits the item catalogue names (LEGENDARY, the Little Friend
+  W-10 and the Cursed Knife among them) has exactly one award, and every one has the same shape: the gun with the kit
+  under it, once for each character, and nothing else. 0x4d6ecbbf is Lyle's H&L .38's. The saves agree: in 130 saves on
+  this machine, wherever one of these award ids is in AwardIds (953 times, 61 of the weapons), it is there for both
+  characters with the count 1, and the kit is under that gun for both, save in two saves where Jason holds the gun
+  without those kits (31 times). The award also names the gun and slot, which corrects LEGENDARY's gun for the Soldier's Combat Knife (the
+  Combat Knife, 0x4969611c, not the Hunting Knife).
+  WHAT IS WRITTEN (_standout): for each weapon picked, what a character lacks of the above: the kit row (equipped on the
+  save's character, from teleport's PlayerPed / LastPlayerCharacter, its other kits on that gun unequipped; when several
+  for one gun are picked, the last one is the one in use), the award id (only when it isn't there: never twice); then
+  the compendium and the unlock state as for any added kit. A weapon both characters already have with its award is
+  'owned' and skipped, so applying the result again writes nothing.
+  REFUSED: a character without the kit that has no row of the gun at slotid_owned_weapons_0 (not_offered, naming the
+  gun and the character). The award gives the gun too, but no save shows how the game writes a gun given that way, so
+  the gun has to be there first (bought, or added in the same edit by Add guns, which runs first); a gun row holding
+  anything but kits in the kit's slot (not_offered); a save that doesn't say which character it was made as
+  (standout_character). check_kept allows exactly the kits unequipped here to change their flag.
+  Not tested on a PS5 yet: the recipe is the one vyriith's game wrote on an Xbox.
+
+GUNS WITH ONLY A FINISH (1.53.0; PS5 test of 6 Dec 2026 on the owner's "Garage and guns" save: the Kozlov KVGA-12 and
+  the Hillinger Heathen added by Everything were not in the weapon wheel, which holds no stored gun; see WHERE ADDED
+  GUNS GO). Seven More guns (Kozlov KVGA-12, Hillinger Heathen,
+  Girardi ES18, Scorpio Akulus, Goodwin Comshot 12, Fairview FF-50, Shrewsbury SMS-01) had gunvariants.py's
+  "story-given" recipe: one reward, ex-con, import or featured finish equipped under the gun and no parts. The game
+  kept those rows when it saved again (its autosave of that evening holds them, and it put their finishes in
+  OwnedWeaponsHistory), so the rows were read; the owner looked for them in the weapon wheel, where no stored gun is (WHERE ADDED GUNS GO). No game-written save holds a shop gun that
+  way: wherever one of the seven is held by a game-written save, its default kit with its parts is there, equipped,
+  and any finish sits beside it (gamekits.py has the evidence). They now come from gamekits.RECIPES, the shop's default
+  kit and parts from the item database, as the TMR did in 1.51.0; "Every finish" adds the old finish beside it, not
+  equipped. read() lists a gun a save still holds the old way for each character (finishOnly) so the page can say it
+  may not show in the game; nothing here changes such a gun (no row a character holds is ever changed).
+  The guns written with the shop's shape (gundata.py, 1.32.0) showed up in the loadout on a PS5; the seven with their
+  new recipe and the bare melee and tool rows (gunvariants.RECIPES with no kit) are not tested on a PS5 yet.
+
+WHERE ADDED GUNS GO (1.53.0, PS5 test rounds 1 to 4 of 6 Dec 2026). The weapon wheel holds only what a character
+  carries: weapons-list rows whose Locations is the character's InventoryId (two handguns, AttachPoints 2 and 3; at most
+  one long gun on the back, 9 or 10; melee, thrown weapons, tools). Every other owned gun has Locations 0 (7,538 rows in
+  154 saves) and is kept in the car's trunk; a gun the game sells you lands there too (47 of the 48 bought between
+  A5as_mod and A6a). Save Garage writes an added gun the same way, so in rounds 1 and 2 the owner found none in the
+  wheel. Round 4: Jason's added Duke 1922 and Girardi Super400 were in the car's trunk, and the game's autosave of 21:35
+  shows the Duke taken from the trunk and holstered (AttachPoints 2, Locations his InventoryId), as the game writes a
+  gun the player carries. The added frag grenade and sticky bomb (thrown weapons, which the game writes carried) were in
+  both characters' wheels. A long gun written carried (the Super400 for Jason, the Kozlov KVGA-12 for Lucia, AttachPoints
+  9) was put back in storage by the game (the same autosave: Locations 0, AttachPoints 0xFFFFFFFF), so guns stay written
+  stored, as the game writes a bought one. Lucia's Kozlov KVGA-12 wasn't found in her trunk, though the game kept it
+  exactly as it kept Jason's Super400 (the row, its standard kit and its 11 parts, moved to storage, in
+  OwnedWeaponsHistory); her frag grenade and sticky bomb, written in the same edit with the same GUID prefix, were in her
+  wheel. Nothing in the save says why; the More guns list is not confirmed on a PS5. read() says where added guns go
+  (addedTo 'trunk'); the page keeps adding a gun behind its Experimental switch and says to look in the car's trunk.
+
+RISK: experimental. Added guns go to the car's trunk (PS5-tested for a Duke 1922, round 4; the More guns list not
+confirmed); Legendary weapons (1.53.1, equipped) PS5-tested by vyriith for the Little Friend W-10 and Lyle's H&L .38, the
+rest experimental; Standout weapons (1.53.1) written as an Xbox pickup wrote it.
 """
 import json
 import re
@@ -97,6 +172,7 @@ import gunvariants
 import itemnames
 import money
 import savedit
+import weaponawards
 
 FEATURE = 'guns'
 SEC = money.SEC_INV
@@ -121,7 +197,8 @@ CONTAINER, CONTAINER_SLOT = J('weapon_container'), J('slotid_weapon_container')
 OWNED_SLOT, UNOWNED_SLOT, AMMO_SLOT = J('slotid_owned_weapons_0'), J('slotid_unowned_weapons_0'), J('slotid_ammo')
 OFFERED = {'lucia': gundata.LUCIA, 'jason': gundata.JASON}
 # gunvariants.RECIPES: guns the reference saves add; gamekits.RECIPES: guns the shop sells, from the game's own default
-# kits, over a reward finish the saves showed instead (the Hillinger M306 TMR, 1.51.0)
+# kits, over a reward finish the saves showed instead (the Hillinger M306 TMR, 1.51.0; seven more in 1.53.0, see GUNS WITH
+# ONLY A FINISH)
 ALL_RECIPES = {**gundata.ALL_RECIPES, **gunvariants.RECIPES, **gamekits.RECIPES}
 EXPERIMENTAL = {who: tuple(sorted(set(gundata.EXPERIMENTAL[who]) | set(gunvariants.RECIPES) | set(gamekits.RECIPES)))
                 for who in gundata.EXPERIMENTAL}
@@ -194,48 +271,15 @@ def _legendary_table():
     return out
 
 
-LEGENDARY = _legendary_table()
-LEGENDARY_WORKING = True            # NotHGM/save-garage PR #167 (PS5-tested by its author): the added kit is equipped, the one it replaces unequipped
-
-
-def _equip_legendary_kits(t, plans):
-    """Equip newly added legendary kits in place (unequipping any prior kit in that gun's kit slot)."""
-    _, invs = _inventories(t)
-    for who, (_old_view, plan) in plans.items():
-        leg_rows = [r for r in plan['rows'] if r[3] == 'legendary']
-        if not leg_rows:
-            continue
-        nth = NTH[who]
-        view = _view(invs[nth], who)
-        flags = _column(invs[nth][money.K_MAIN][F], True)
-        by_ps = {}
-        for parent_guid, item, slot, _ in leg_rows:
-            by_ps[(parent_guid, slot)] = item
-        eq_changes = {}
-        for (pg, sl), want_item in by_ps.items():
-            for r in view['rows']:
-                if r['list'] != 1 or r['parent_guid'] != pg or r['slot'] != sl:
-                    continue
-                is_eq = bool(flags[r['pos']])
-                if r['item'] == want_item and not is_eq:
-                    eq_changes[r['pos']] = (b'false', b'true')
-                elif r['item'] != want_item and is_eq:
-                    eq_changes[r['pos']] = (b'true', b'false')
-        if eq_changes:
-            fk = b'"%s":' % F.encode()
-            ms = t.index(b'"%s":' % money.K_MAIN.encode(), money._main(t, nth))
-            fs = t.index(fk, ms) + len(fk)
-            fa = t.index(b'[', fs)
-            fz = t.index(b']', fa)
-            toks = t[fa + 1:fz].split(b',')
-            for pos, (old_tok, new_tok) in eq_changes.items():
-                if toks[pos].strip() != old_tok:
-                    raise fl.FeatureError('verify_failed')
-                toks[pos] = new_tok
-            t = t[:fa + 1] + b','.join(toks) + t[fz:]
-            _, invs = _inventories(t)
-    return t
-
+# the award catalogue names each kit's gun (weaponawards); a kit it puts under another gun isn't offered as legendary
+# (the Soldier's Combat Knife: the Combat Knife's, not the Hunting Knife's)
+LEGENDARY = {k: e for k, e in _legendary_table().items() if k not in weaponawards.AWARDS or weaponawards.AWARDS[k][1] == e['gun']}
+ADD_WORKING = True                  # 1.53.0: an added gun works, from the car's trunk (WHERE ADDED GUNS GO)
+ADDED_TO = 'trunk'                  # where the game keeps an owned gun a character doesn't carry
+LEGENDARY_WORKING = True            # 1.53.1: back, written equipped (vyriith's PS5 test, LEGENDARY WEAPONS EQUIPPED); withdrawn in 1.52.0
+# legendary / standout weapons seen in the game on a PS5 after MVK Studio wrote them: kit -> who tested it
+PS5_TESTED = {0x555e2464: 'vyriith', 0xb45b016e: 'vyriith'}     # the Little Friend W-10 and Lyle's H&L .38 (7 Dec 2026)
+STANDOUT = weaponawards.AWARDS      # 1.53.1: kit -> (award id, gun, kit slot), from the game's award catalogue (STANDOUT WEAPONS)
 
 
 def held_weapons(b):
@@ -424,6 +468,35 @@ def _legendary_states(view, who):
     return out
 
 
+_SHOP_KITS = {J(n): n for n in gamekits.RECIPES}
+
+
+def _finish_only(view):
+    """Guns the character holds (its row at slotid_owned_weapons_0) that the shop sells with a default kit (gamekits.RECIPES)
+    but that have kits and none of them is that default kit: the shape Save Garage's More guns wrote before 1.53.0 (one
+    finish, no parts), which didn't show in the game on a PS5 (gamekits.py). Only read, never changed here:
+    [{'id', 'label', 'kind', 'name', 'finish'}], 'finish' the finish's hash when it is the one the old recipe wrote."""
+    by_parent = {}
+    for r in view['rows']:
+        by_parent.setdefault(r['parent_guid'], []).append(r)
+    out = []
+    for r in view['rows']:
+        if r['list'] != 3 or r['parent_guid'] != view['container'] or r['slot'] != OWNED_SLOT:
+            continue
+        spec = _SHOP_KITS.get(r['item'])
+        if spec is None:
+            continue
+        kits = {c['item'] for c in by_parent.get(r['guid'], ()) if c['list'] == 1}
+        if not kits or _h(gamekits.RECIPES[spec][0]) in kits:
+            continue
+        label, kind = _label(spec)
+        old = gamekits.FINISH_ONLY_BEFORE.get(r['item'])
+        out.append({'id': fl.hexid(r['item']), 'label': label, 'kind': kind, 'name': spec,
+                    'finish': fl.hexid(old) if old in kits else None})
+    out.sort(key=lambda x: (x['label'].lower(), x['id']))
+    return out
+
+
 def _legendary_entry(k, state, who):
     e = LEGENDARY[k]
     spec = _ITEMS_BY_HASH.get(e['gun'])
@@ -431,7 +504,7 @@ def _legendary_entry(k, state, who):
     extra = rows_of(_gun_spec_for(e['gun'], who)[0]) if state == 'with_gun' else 0
     return {'id': fl.hexid(k), 'label': e['label'], 'gun': fl.hexid(e['gun']), 'gunLabel': glabel, 'name': spec,
             'kind': glabel, 'edition': e['edition'], 'gameWritten': e['game'], 'seen': e['seen'],
-            'withGun': state == 'with_gun', 'rows': 1 + extra, 'experimental': True}
+            'withGun': state == 'with_gun', 'rows': 1 + extra, 'experimental': k not in PS5_TESTED, 'ps5Tested': k in PS5_TESTED}
 
 
 def _recipe_plan(spec, mode):
@@ -556,6 +629,7 @@ def read(b):
     for who, name, nth in CHARACTERS:
         c = {'key': who, 'name': name, 'problem': problems.get(who), 'offered': [], 'owned': [], 'left': [],
              'experimental': [], 'experimentalOwned': [], 'experimentalLeft': [], 'copyable': [], 'legendary': [], 'legendaryOwned': [],
+             'finishOnly': [],
              'items': None, 'itemsFree': None}
         if who not in views:
             chars.append(c)
@@ -582,6 +656,7 @@ def read(b):
                      'discovered': None if found is None else J(spec) in found, 'experimental': True}
             state = _state(spec, view)
             c['experimental' if state == 'can_add' else 'experimentalOwned' if state == 'owned' else 'experimentalLeft'].append(entry)
+        c['finishOnly'] = _finish_only(view)
         leg = _legendary_states(view, who)
         c['legendary'] = sorted((_legendary_entry(k, st, who) for k, st in leg.items() if st in ('add', 'with_gun')),
                                 key=lambda x: (x['gunLabel'].lower(), x['label'].lower())) if LEGENDARY_WORKING else []
@@ -608,7 +683,359 @@ def read(b):
     return {'feature': FEATURE, 'characters': chars, 'discover': disc, 'itemLimit': ITEM_LIMIT, 'itemReserve': ITEM_RESERVE, 'itemMax': ITEM_MAX,
             'notOffered': {who: [dict(zip(('label', 'kind'), _label(sp)), id=fl.hexid(J(sp))) for sp in gundata.NOT_OFFERED[who]]
                            for who, _, _ in CHARACTERS},
-            'legendaryWorking': LEGENDARY_WORKING, 'risk': 'experimental'}
+            'legendaryWorking': LEGENDARY_WORKING, 'addWorking': ADD_WORKING, 'addedTo': ADDED_TO, 'risk': 'experimental',
+            'standout': _standout_read(b, views, invs)}
+
+
+# ---------------------------------------------------------------- standout weapons (1.53.1): written the way a pickup is
+K_AWARDS, K_AWARD_IDS, K_AWARD_COUNTS = '$0x767f4a33', '$0x1234eb01', '$0x1085b437'
+
+
+def _catalog_label(h):
+    """The game's name for an item from the Wardrobe catalogue, or ''."""
+    import itemcatalog
+    return next((e.get('t') or '' for e in itemcatalog.ITEMS if int(e['id'], 16) == h), '')
+
+
+def _standout_label(k):
+    return (LEGENDARY.get(k) or {}).get('label') or _catalog_label(k) or _what(k)
+
+
+def _award_ids(inv, missing_ok=False):
+    """(ids, counts) of one inventory's AwardIds, each a list of ints; FeatureError guns_layout when it isn't the
+    two typed arrays of equal length the game writes (missing_ok: None when the inventory has no AwardIds at all)."""
+    if missing_ok and isinstance(inv, dict) and K_AWARDS not in inv:
+        return None
+    aw = inv.get(K_AWARDS) if isinstance(inv, dict) else None
+    if not isinstance(aw, dict) or set(aw) != {K_AWARD_IDS, K_AWARD_COUNTS}:
+        raise fl.FeatureError('guns_layout')
+    ids, counts = _column(aw[K_AWARD_IDS], False), _column(aw[K_AWARD_COUNTS], False)
+    if len(ids) != len(counts):
+        raise fl.FeatureError('guns_layout')
+    return [x & M32 for x in ids], counts
+
+
+def _active_character(b):
+    """'lucia' or 'jason': the character the save was made as (PlayerPed's model, the same as ScriptInitialSpawn's
+    LastPlayerCharacter, as teleport.py reads it). FeatureError standout_character when the save doesn't say."""
+    import teleport
+    try:
+        return teleport._state(fl.Save(b))['character']
+    except (fl.FeatureError, money.SaveError, savedit.SaveError, ValueError, KeyError, TypeError):   # no PlayerPed section, or no player
+        raise fl.FeatureError('standout_character')
+
+
+def _standout_char(view, inv, k):
+    """One character's side of a standout kit: {'gun': its gun row or None, 'kits': its kit rows under that gun, 'have':
+    the kit is under any of its weapons, 'award': the award id is in its AwardIds, 'fits': the gun row only holds kits
+    in the kit's slot (the shape a pickup goes into)}."""
+    award, gun, slot = STANDOUT[k]
+    by_parent = {}
+    for r in view['rows']:
+        by_parent.setdefault(r['parent_guid'], []).append(r)
+    row = next((r for r in view['rows'] if r['list'] == 3 and r['item'] == gun and r['parent_guid'] == view['container']
+                and r['slot'] == OWNED_SLOT), None)
+    kids = [c for c in by_parent.get(row['guid'], ())] if row else []
+    have = any(c['item'] == k for r in view['rows'] if r['list'] == 3 for c in by_parent.get(r['guid'], ()))
+    return {'gun': row, 'kits': [c for c in kids if c['list'] == 1], 'have': have,
+            'fits': row is not None and all(c['list'] == 1 and c['slot'] == slot for c in kids),
+            'award': award in _award_ids(inv)[0]}
+
+
+def _standout_states(views, invs):
+    """{kit: (state, {who: side})}: 'owned' (both characters hold the kit and the award), 'ready' (whatever is missing
+    can be written: each character without the kit has the gun, in the shape a pickup goes into), 'needs_gun' (a
+    character without the kit has no row of the gun at slotid_owned_weapons_0), 'layout' (its gun row holds something
+    other than kits in the kit's slot)."""
+    out = {}
+    for k in STANDOUT:
+        sides = {who: _standout_char(views[who], invs[NTH[who]], k) for who in NTH}
+        if all(s['have'] and s['award'] for s in sides.values()):
+            st = 'owned'
+        elif any(not s['have'] and s['gun'] is None for s in sides.values()):
+            st = 'needs_gun'
+        elif any(not s['have'] and not s['fits'] for s in sides.values()):
+            st = 'layout'
+        else:
+            st = 'ready'
+        out[k] = (st, sides)
+    return out
+
+
+def _standout_read(b, views, invs):
+    """read()'s 'standout': the standout weapons and what adding each would need."""
+    out = {'active': None, 'problem': None, 'weapons': [], 'owned': 0}
+    try:
+        out['active'] = _active_character(b)
+    except fl.FeatureError as e:
+        out['problem'] = str(e)
+    if invs is None or set(views) != set(NTH):
+        out['problem'] = out['problem'] or 'guns_layout'
+        return out
+    try:
+        states = _standout_states(views, invs)
+    except fl.FeatureError as e:
+        out['problem'] = out['problem'] or str(e)
+        return out
+    for k, (st, sides) in states.items():
+        if st == 'owned':
+            out['owned'] += 1
+            continue
+        award, gun, _ = STANDOUT[k]
+        glabel = _label_hash(gun)[0] or _catalog_label(gun)
+        out['weapons'].append({'id': fl.hexid(k), 'label': _standout_label(k), 'gun': fl.hexid(gun), 'gunLabel': glabel,
+                               'name': _ITEMS_BY_HASH.get(gun), 'award': fl.hexid(award), 'state': st, 'ps5Tested': k in PS5_TESTED,
+                               'needs': [NAME[w] for w, s in sides.items() if not s['have'] and s['gun'] is None],
+                               'rows': sum(1 for s in sides.values() if not s['have'])})
+    out['weapons'].sort(key=lambda x: (x['label'].lower(), x['id']))
+    return out
+
+
+def _parse_standout(want):
+    """'all' or [kit hashes] from the choice's 'standout'."""
+    if want is None or want == 'all':
+        return want
+    if not isinstance(want, list) or not all(isinstance(x, str) for x in want):
+        raise fl.FeatureError('bad_request')
+    out = []
+    for x in want:
+        m = _HEX.fullmatch(x)
+        if not m:
+            raise fl.FeatureError('bad_request')
+        h = int(m.group(1), 16)
+        if h not in out:
+            out.append(h)
+    return out
+
+
+def _flag_span(txt, nth):
+    e = money._array_end(txt, nth, F)
+    return txt.rindex(b'[', 0, e) + 1, e
+
+
+def _award_obj(txt, nth, key):
+    """Start of the nth inventory's AwardIds typed array `key` in the section text."""
+    s, _ = fl.walk(txt, fl.CODE, fl.key(SEC), K_INVS)
+    inv = fl.elements(txt, s)[nth][0]
+    aw, _ = fl.member(txt, inv, K_AWARDS)
+    return fl.member(txt, aw, key)[0]
+
+
+def _standout(b, want):
+    """Standout weapons written the way picking one up in the world writes it (vyriith's saves, #156): for both
+    characters the kit under the gun and the award id in AwardIds, the kit equipped on the character the save was made
+    as (the kit it had equipped on that gun unequipped). (new bytes, log, kits added, {who: {guid of an unequipped kit}}).
+    A weapon both characters already have is skipped, so applying the result again changes nothing."""
+    if not want:
+        return b, [], [], {}
+    s = fl.Save(b)
+    t = s.text(SEC)
+    top, invs = _inventories(t)
+    views = {who: _view(invs[NTH[who]], who) for who in NTH}
+    states = _standout_states(views, invs)
+    if want == 'all':
+        kits = [k for k in sorted(STANDOUT) if states[k][0] == 'ready']
+    else:
+        kits = []
+        for k in want:
+            if k not in STANDOUT:
+                raise fl.FeatureError('not_offered', '%s is not a standout weapon' % _what(k))
+            st, sides = states[k]
+            if st == 'needs_gun':
+                gl = _label_hash(STANDOUT[k][1])[0] or _catalog_label(STANDOUT[k][1]) or _what(STANDOUT[k][1])
+                raise fl.FeatureError('not_offered', '%s needs the %s for %s first' % (
+                    _standout_label(k), gl, ' and '.join(NAME[w] for w, sd in sides.items() if not sd['have'] and sd['gun'] is None)))
+            if st == 'layout':
+                raise fl.FeatureError('not_offered', "%s: the gun it goes under isn't laid out the way the game writes it" % _standout_label(k))
+            if st == 'ready':
+                kits.append(k)
+    if not kits:
+        return b, [], [], {}
+    active = _active_character(b)
+    plans = {who: {'rows': [], 'off': [], 'awards': []} for who in NTH}
+    last = {}                                       # several for one gun: the last one is the one in use, as if picked up in turn
+    for k in kits:
+        if not states[k][1][active]['have']:
+            last[STANDOUT[k][1]] = k
+    for k in kits:
+        award, gun, slot = STANDOUT[k]
+        for who, side in states[k][1].items():
+            p = plans[who]
+            if not side['have']:
+                on = who == active and last.get(gun) == k
+                p['rows'].append((side['gun']['guid'], k, slot, on))
+                if on:
+                    p['off'] += [c for c in side['kits'] if c not in p['off']]
+            if not side['award']:
+                p['awards'].append(award)
+    t2, unequipped = _write_kits(t, invs, views, plans)
+    s.set_text(SEC, t2)
+    log = []
+    for who, p in plans.items():
+        if p['rows'] or p['awards']:
+            log.append({'what': 'guns', 'label': 'Standout weapons added (%s)' % NAME[who], 'from': '', 'to': len(p['rows']),
+                        'character': who, 'standout': len(p['rows']), 'awards': len(p['awards']),
+                        'equipped': who == active and bool(p['rows']),
+                        'names': [_standout_label(r[1]) for r in p['rows']],
+                        'rows': len(p['rows']), 'items': [len(views[who]['items']), len(views[who]['items']) + len(p['rows'])]})
+    return s.build(), log, kits, unequipped
+
+
+def _legendary(b, picks):
+    """The legendary kits picked ({who: set of kits}, resolved by _legendary_picks; their guns are there by now), each
+    written for that character the way vyriith's PS5 test (Discord, 7 Dec 2026) showed works: the kit row under the gun
+    in the gun's kit slot, 1, EQUIPPED, the kit in use on that gun unequipped (several for one gun: the last one is in
+    use), and its award id appended to the character's AwardIds when the award catalogue knows it and it isn't there
+    (STANDOUT; a pickup writes it, and it is harmless). (new bytes, log, {who: {guid of an unequipped kit}})."""
+    picks = {who: kits for who, kits in picks.items() if kits}
+    if not picks:
+        return b, [], {}
+    s = fl.Save(b)
+    t = s.text(SEC)
+    _, invs = _inventories(t)
+    views, plans = {}, {}
+    for who in sorted(picks, key=NTH.get):
+        view = views[who] = _view(invs[NTH[who]], who)
+        by_parent = {}
+        for r in view['rows']:
+            by_parent.setdefault(r['parent_guid'], []).append(r)
+        held = {c['item'] for r in view['rows'] if r['list'] == 3 for c in by_parent.get(r['guid'], ())}
+        owned = {}
+        for r in view['rows']:
+            if r['list'] == 3 and r['parent_guid'] == view['container'] and r['slot'] == OWNED_SLOT:
+                owned.setdefault(r['item'], r)
+        aw = _award_ids(invs[NTH[who]], missing_ok=True)   # None: no AwardIds to write to (the award is left out)
+        have_awards = None if aw is None else set(aw[0])
+        kits = sorted(k for k in picks[who] if k not in held)
+        last = {LEGENDARY[k]['gun']: k for k in kits}
+        p = plans[who] = {'rows': [], 'off': [], 'awards': []}
+        for k in kits:
+            e = LEGENDARY[k]
+            row = owned.get(e['gun'])
+            kids = [c for c in by_parent.get(row['guid'], ()) if c['list'] == 1] if row else None
+            if row is None or not all(c['slot'] == e['slot'] for c in kids):
+                raise fl.FeatureError('verify_failed')
+            on = last[e['gun']] == k
+            p['rows'].append((row['guid'], k, e['slot'], on))
+            if on:
+                p['off'] += [c for c in kids if c not in p['off']]
+            award = STANDOUT.get(k)
+            if award and have_awards is not None and award[1] == e['gun'] and award[0] not in have_awards and award[0] not in p['awards']:
+                p['awards'].append(award[0])
+        if not p['rows']:
+            del plans[who]
+    if not plans:
+        return b, [], {}
+    t2, unequipped = _write_kits(t, invs, views, plans)
+    s.set_text(SEC, t2)
+    log = [{'what': 'guns', 'label': 'Legendary weapons added (%s)' % NAME[who], 'from': '', 'to': len(p['rows']),
+            'character': who, 'legendary': len(p['rows']), 'awards': len(p['awards']), 'equipped': True,
+            'names': [LEGENDARY[r[1]]['label'] for r in p['rows']],
+            'rows': len(p['rows']), 'items': [len(views[who]['items']), len(views[who]['items']) + len(p['rows'])]}
+           for who, p in plans.items()]
+    return s.build(), log, unequipped
+
+
+def _write_kits(t, invs, views, plans):
+    """Writes plans {who: {'rows': [(gun row guid, kit, slot, equipped)], 'off': [kit rows to unequip], 'awards': [award
+    ids]}} into the inventory section text t: the kit rows (1, equipped as planned), the planned kits unequipped, the
+    award ids appended to AwardIds with a count of 1, then checks that nothing else changed. (new text, {who: {guid of
+    an unequipped kit}})."""
+    for who, p in plans.items():
+        if len(views[who]['items']) + len(p['rows']) > ITEM_MAX:
+            raise fl.FeatureError('item_limit')
+    t2 = t
+    unequipped = {}
+    for who, p in plans.items():
+        nth = NTH[who]
+        inv = invs[nth]
+        flags = _column(inv[money.K_MAIN][F], True)
+        for c in p['off']:
+            if flags[c['pos']]:
+                t2 = money._set(t2, _flag_span(t2, nth), c['pos'], 'true', 'false')
+                unequipped.setdefault(who, set()).add(c['guid'])
+        if p['rows']:
+            batch = money.RowBatch(t2, nth)
+            for parent_guid, item, slot, on in p['rows']:
+                batch.add_row(batch.parent_index(parent_guid), item, slot, 1, equipped=on)
+            t2 = batch.flush()
+        if p['awards']:
+            t2 = fl.typed_append(t2, _award_obj(t2, nth, K_AWARD_COUNTS), [b'1'] * len(p['awards']))
+            t2 = fl.typed_append(t2, _award_obj(t2, nth, K_AWARD_IDS), [b'%d' % a for a in p['awards']])
+    _verify_standout(t, t2, invs, views, plans, unequipped)
+    return t2, unequipped
+
+
+def _verify_standout(t, t2, invs, views, plans, unequipped):
+    """The new inventory section is the old one plus exactly the planned kit rows (with their Items and ParentGuids
+    entries), the planned flags turned off and the planned award ids appended (with a count of 1); nothing else."""
+    top, invs2 = _inventories(t2)
+    top0, _ = _inventories(t)
+    if len(invs2) != len(invs) or {k: v for k, v in top.items() if k != K_INVS} != {k: v for k, v in top0.items() if k != K_INVS}:
+        raise fl.FeatureError('verify_failed')
+    for i, (a, z) in enumerate(zip(invs, invs2)):
+        who = next((w for w, n in NTH.items() if n == i), None)
+        if who is None:
+            if a != z:
+                raise fl.FeatureError('verify_failed')
+            continue
+        if who not in plans:
+            if a != z:
+                raise fl.FeatureError('verify_failed')
+            continue
+        p, view = plans[who], views[who]
+        if K_AWARDS in a or p['awards']:
+            ids0, cnt0 = _award_ids(a)
+            ids1, cnt1 = _award_ids(z)
+            if ids1 != ids0 + p['awards'] or cnt1 != cnt0 + [1] * len(p['awards']):
+                raise fl.FeatureError('verify_failed')
+        elif K_AWARDS in z:
+            raise fl.FeatureError('verify_failed')
+        a2, z2 = dict(a), dict(z)
+        a2.pop(K_AWARDS, None), z2.pop(K_AWARDS, None)
+        if list(a) != list(z):
+            raise fl.FeatureError('verify_failed')
+        off = {c['pos'] for c in p['off'] if c['guid'] in unequipped.get(who, ())}
+        if off:                                              # the flags turned off: compare as if they hadn't been
+            m = dict(a2[money.K_MAIN])
+            flags = list(_column(m[F], True))
+            for pos in off:
+                flags[pos] = False
+            m[F] = flags
+            a2[money.K_MAIN] = m
+        if not p['rows']:
+            if a2 != z2:
+                raise fl.FeatureError('verify_failed')
+            continue
+        plan = {'rows': [(g, k, sl, 'standout') for g, k, sl, _ in p['rows']]}
+        _verify_rows(a2, z2, view, who, plan, {r[1]: r[3] for r in p['rows']})
+
+
+def _verify_rows(old_inv, new_inv, old_view, who, plan, equipped):
+    """_verify_ext for kit rows that may be added equipped: equipped {kit: flag} gives each added row's flag."""
+    nv = _view(new_inv, who)
+    for k in new_inv:
+        if k not in (money.K_MAIN, money.K_ITEMS, money.K_PARENTS) and new_inv[k] != old_inv[k]:
+            raise fl.FeatureError('verify_failed')
+    for k, v in old_inv[money.K_MAIN].items():
+        nvals = new_inv[money.K_MAIN][k] if isinstance(v, list) else new_inv[money.K_MAIN][k].get('$data', [])
+        ovals = v if isinstance(v, list) else v.get('$data', [])
+        if nvals[:len(ovals)] != ovals or (isinstance(v, dict) and v.get('$content') != new_inv[money.K_MAIN][k].get('$content')):
+            raise fl.FeatureError('verify_failed')
+    if nv['items'][:len(old_view['items'])] != old_view['items'] or nv['parents'][:len(old_view['parents'])] != old_view['parents']:
+        raise fl.FeatureError('verify_failed')
+    old_rows = {(r['list'], r['pos']) for r in old_view['rows']}
+    added = [r for r in nv['rows'] if (r['list'], r['pos']) not in old_rows]
+    if len(added) != len(plan['rows']) or any(r['list'] != 1 for r in added):
+        raise fl.FeatureError('verify_failed')
+    qty = _column(new_inv[money.K_MAIN][Q], False)
+    flag = _column(new_inv[money.K_MAIN][F], True)
+    if any(qty[r['pos']] != 1 or flag[r['pos']] is not equipped[r['item']] for r in added):
+        raise fl.FeatureError('verify_failed')
+    want = Counter((p, i, sl) for p, i, sl, _ in plan['rows'])
+    got = Counter((r['parent_guid'], r['item'], r['slot']) for r in added)
+    if want != got:
+        raise fl.FeatureError('verify_failed')
 
 
 # ---------------------------------------------------------------- apply
@@ -737,27 +1164,29 @@ def _add_history(t, nth, specs):
     return t
 
 
-def _add_planned(t, nth, who, wp, view):
-    """Append one planned gun's rows (verified recipe, experimental recipe, or copy from the other character); returns the text."""
-    t, cidx = money._parent_index(t, nth, view['container'])
-    g = money._fresh_guid(money._inventory(t, nth))
+def _add_planned(batch, who, wp, view):
+    """Append one planned gun's rows (verified recipe, experimental recipe, or copy from the other character) through
+    batch (money.RowBatch of the character's inventory: the rows, Guids and order of _parent_index and _add_row)."""
+    cidx = batch.parent_index(view['container'])
+    g = money._fresh_guid(batch.v)
     thrown = wp['thrown']
-    t, _ = _append_weapon_row(t, nth, {
+    t = batch.flush()                                   # the weapon row is spliced into the text itself
+    batch.txt, _ = _append_weapon_row(t, batch.nth, {
         G: g, P: cidx, I: wp['item'], S: UNOWNED_SLOT if thrown else OWNED_SLOT, Q: 1, F: False, DAMAGE: 0, ATTACH: M32, X73: 0,
         LOCATIONS: INVENTORY_ID[who] if thrown else 0, SOURCES: 0 if thrown else INVENTORY_ID[who],
         FAVOURITE: True, X08: True, X59: False})
+    batch.v['items_n'] += 1                             # its Items entry (its Guid is in .v's used already)
     if thrown:                                          # the grenades or sticky bombs themselves, under the character
         ammo_h, amount = wp['ammo']
-        t, ridx = money._parent_index(t, nth, view['root'])
-        t, _, _ = money._add_row(t, nth, money._inventory(t, nth), ridx, ammo_h, AMMO_SLOT, amount)
-        return t
+        ridx = batch.parent_index(view['root'])
+        batch.add_row(ridx, ammo_h, AMMO_SLOT, amount)
+        return
     node_guids = []
     for pidx, item_h, slot_h, qty, eq in wp['tree']:
         parent_guid = g if pidx < 0 else node_guids[pidx]
-        t, pi = money._parent_index(t, nth, parent_guid)
-        t, _, ng = money._add_row(t, nth, money._inventory(t, nth), pi, item_h, slot_h, qty, equipped=eq)
+        pi = batch.parent_index(parent_guid)
+        _, ng = batch.add_row(pi, item_h, slot_h, qty, equipped=eq)
         node_guids.append(ng)
-    return t
 
 
 def _tree_sig_planned(tree):
@@ -918,8 +1347,10 @@ def _add_guns(b, want):
     history = {}
     for who, (view, add) in plan.items():
         nth = NTH[who]
+        batch = money.RowBatch(t2, nth)
         for wp in add:
-            t2 = _add_planned(t2, nth, who, wp, view)
+            _add_planned(batch, who, wp, view)
+        t2 = batch.flush()
         history[who] = [wp['item'] for wp in add if not wp['thrown'] and wp['item'] not in view['history']]
         if history[who]:
             t2 = _add_history(t2, nth, history[who])
@@ -958,7 +1389,7 @@ def _add_guns(b, want):
 
 
 # ---------------------------------------------------------------- finishes (variants) and extra parts, on guns a character has
-EXTRA_KEYS = ('variants', 'mods', 'named', 'discover', 'complete', 'legendary')
+EXTRA_KEYS = ('variants', 'mods', 'named', 'discover', 'complete', 'legendary', 'standout')
 
 
 def _parse_owned(want):
@@ -1099,10 +1530,10 @@ def _extend(b, extra):
         return b, [], [], []
     t2 = t
     for who, (view, plan) in plans.items():
-        nth = NTH[who]
+        batch = money.RowBatch(t2, NTH[who])            # the rows _parent_index and _add_row would add, one read of the inventory
         for parent_guid, item, slot, _ in plan['rows']:
-            t2, pi = money._parent_index(t2, nth, parent_guid)
-            t2, _, _ = money._add_row(t2, nth, money._inventory(t2, nth), pi, item, slot, 1, equipped=False)
+            batch.add_row(batch.parent_index(parent_guid), item, slot, 1, equipped=False)
+        t2 = batch.flush()
     top2, invs2 = _inventories(t2)
     if len(invs2) != len(invs) or {k: v for k, v in top2.items() if k != K_INVS} != {k: v for k, v in top.items() if k != K_INVS}:
         raise fl.FeatureError('verify_failed')
@@ -1124,7 +1555,6 @@ def _extend(b, extra):
                     'rows': len(plan['rows']), 'items': [len(view['items']), len(view['items']) + len(plan['rows'])]})
         seen += plan['seen']
         named += plan['named']
-    t2 = _equip_legendary_kits(t2, plans)
     s.set_text(SEC, t2)
     return s.build(), log, seen, named
 
@@ -1199,6 +1629,7 @@ def apply(b, choice):
     'variants': {'lucia': 'all' | [gun ids]}, 'mods': {...}, 'named': bool, 'discover': bool, 'complete': bool}
     -> (new bytes, log). Guns a character already has are skipped, so applying the result again changes nothing.
     legendary: {'lucia': 'all' | [kit ids]} adds reward and ex-con finishes (LEGENDARY), with the gun when missing;
+    standout: 'all' | [kit ids] writes standout weapons the way picking one up does, for both characters (STANDOUT WEAPONS);
     variants / mods add the missing finishes / extra parts under guns the character has (after the guns above are added);
     discover marks every weapon and finish the reference saves list as discovered in the compendium; complete is all of it
     for both characters (every gun with a recipe, as experimental, every finish, every extra part, everything discovered)."""
@@ -1208,13 +1639,20 @@ def apply(b, choice):
         for who in NTH:
             want['verified'][who] = _parse_specs('all', OFFERED[who])
             want['experimental'][who] = _parse_specs('all', EXPERIMENTAL[who])
+    standout = _parse_standout(choice.get('standout'))
     before = held_weapons(b)                        # every weapon, kit and part the characters hold, checked again at the end
     _legendary_picks(b, extra, want)
     out, log, discovered, _ = _add_guns(b, want)
-    out, xlog, seen, named = _extend(out, extra)
+    out, llog, unequipped = _legendary(out, extra['legendary'])     # before the finishes, so a legendary kit is the one in use
+    log += llog
+    out, xlog, seen, named = _extend(out, dict(extra, legendary={}))
     log += xlog
+    out, slog, picked_up, s_off = _standout(out, standout)          # after the guns above, so a gun added here can take one
+    log += slog
+    for who, guids in s_off.items():
+        unequipped.setdefault(who, set()).update(guids)
     legend = sorted({k for kits in extra['legendary'].values() for k in kits})
-    out, log = _discover(out, log, list(discovered) + list(seen) + list(named) + legend, extra['discover'], extra['named'])
+    out, log = _discover(out, log, list(discovered) + list(seen) + list(named) + legend + picked_up, extra['discover'], extra['named'])
     if out is not b:                                # the unlock lists: every variant owned at the state of an owned one
         import weaponunlocks                        # (weaponunlocks.py imports this module)
         out, ulog = weaponunlocks.after_edit(out)
@@ -1225,5 +1663,9 @@ def apply(b, choice):
             states = _legendary_states(_view(invs[NTH[who]], who), who)
             if any(states.get(k) != 'owned' for k in kits):
                 raise fl.FeatureError('verify_failed')
-    check_kept(before, held_weapons(out), strict=not any(extra['legendary'].values()))   # nothing a character held is lost, moved or re-slotted (a legendary kit added is equipped, so its slot's old kit is unequipped)
+    for who, guids in unequipped.items():           # a legendary or standout weapon is equipped in place of the kit in use:
+        for g in guids:                             # exactly those kits may change, and only their equipped flag
+            if g in before.get(who, {}):
+                before[who][g] = before[who][g][:5] + (False,)
+    check_kept(before, held_weapons(out))           # nothing a character held is lost, moved, re-slotted or re-equipped
     return out, log

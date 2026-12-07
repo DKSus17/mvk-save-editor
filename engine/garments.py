@@ -35,6 +35,7 @@ import garmentdata as G
 import garmentnames
 import itemcatalog as IC
 import outfitdata as D
+import tryonpieces
 
 FEATURE = 'garments'
 GARMENT = re.compile(r'^garment_s01_([a-z]+)_((?:m|f)[a-z]?[0-9])_([0-9]{3})_([0-9]{3})$')
@@ -203,7 +204,15 @@ EVIDENCE = {
                          '(garment_s01_masksnovelty_fr1_027_001). The game’s name for it is "Caricature Mask". Game-written in the '
                          'owner’s saves from Credit Check on.',
                  'models': ['masksnovelty_fr1_027']},
+    # 1.53.1: another character's piece the Outfit editor offers to try on (items.TRY_ON, experimental)
+    'c98f25b5': {'label': 'Bondage suit (costume)', 'who': 'jason',
+                 'note': 'The game’s “Costume Bondage”: a black one-piece suit covering the head (eye and mouth openings), '
+                         'hands and feet (model costumebondage_mr1_000_compression_ws00_full). Item id and colour from GTA VI '
+                         'Explorer, which lists it for other characters only, none in Jason’s wardrobe; the game '
+                         'drops ids from other characters’ wardrobes, so it may not stay on. Not tested on a PS5.',
+                 'models': ['costumebondage_mr1_000']},
 }
+EVIDENCE.update(tryonpieces.evidence())             # 1.54.0: the other try-on pieces (tryonpieces.py, experimental)
 
 
 def _types():
@@ -234,7 +243,8 @@ def build():
     types, cats = _types(), _type_cat()
     cat = {e['id']: e for e in IC.ITEMS if e['k'] in ('clothing', 'piercing')}
     in_outfits, states = {}, {}
-    for o in D.OUTFITS:
+    bundled = [o for o in D.OUTFITS if not o.get('story')]       # the story outfits (1.53.0) are Saved outfits' own list
+    for o in bundled:
         for g, s in o['kits']:
             in_outfits.setdefault(g, []).append(o['id'])
             st = states.setdefault(g, [])
@@ -243,7 +253,7 @@ def build():
     extra = {'%08x' % h: n for h, n in equip.EXTRA_NAMES.items()}
     hides = {'%08x' % g: [w for w in ('lucia', 'jason') if g in equip.HIDES.get(w, {})] for x in equip.HIDES.values() for g in x}
     ids = sorted(set(cat) | set(in_outfits) | set(G.FOUND) | set(EVIDENCE) | set(hides))
-    who_of = {o['id']: o['who'] for o in D.OUTFITS}
+    who_of = {o['id']: o['who'] for o in bundled}
     out = []
     for h in ids:
         e = cat.get(h)
@@ -282,7 +292,7 @@ def build():
              'states': states.get(h, []), 'note': ev.get('note'),
              'hidesOutfit': hides.get(h, [])}                    # equip.HIDES: never written by the editors
         out.append({k: v for k, v in g.items() if v not in (None, [], False) or k in ('who', 'inCatalogue')})
-    outfits = [{'id': o['id'], 'who': o['who'], 'name': o['name'], 'slot': o['slot'], 'kits': o['kits']} for o in D.OUTFITS]
+    outfits = [{'id': o['id'], 'who': o['who'], 'name': o['name'], 'slot': o['slot'], 'kits': o['kits']} for o in bundled]
     slots = sorted({g['slot'] for g in out if g.get('slot')})
     return {'feature': FEATURE, 'garments': out, 'outfits': outfits, 'states': STATES, 'categories': list(CATEGORIES),
             'slots': {s: equip.SLOT_NAME.get(int(s, 16)) for s in slots},

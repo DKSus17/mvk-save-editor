@@ -3,7 +3,7 @@
 experimental): read what each character wears and holds in its 11 saved-outfit slots, and rewrite one or more of those
 slots with a chosen list of garments, a name label and the flag.
 
-TESTED ON A PS5 (Discord, 5 Dec 2026, Save Garage 1.50.0): PxrpXO added a police belt and gloves to Lucia's bunny
+TESTED ON A PS5 (Discord, 5 Dec 2026, Save Garage 1.50.0): pxrpxo added a police belt and gloves to Lucia's bunny
 pyjamas (Overnight Charges) with the editor and wore the outfit in the game (photo of the TV): "that fit is just default
 pyjamas outfit that was added last update, but i added police belt and gloves", "all within save garages app". Which
 belt and gloves isn't known: if they were the police duty belt ccffceef and the black gloves e91b96f1, an unowned
@@ -93,6 +93,36 @@ UNOWNED: A PIECE THE CHARACTER DOESN'T OWN AND CAN'T BE GIVEN (1.51.0, experimen
   refusals), not_compatible, bad_state and slot_clash are checked as before. Not tested on a PS5: such an outfit is a
   part of a game outfit, which no PS5 has shown yet.
 
+LAYERS: TWO PIECES IN THE BOTTOMS AREA (1.53.1, the page's picker only; nothing above changes)
+  The page's 3D picker files every lower-body garment under one body part ('bottom'), so picking a skirt took the
+  fishnets off, though the engine never refused the pair (pxrpxo, PS5, 1.53.0: a skirt added by code over fishnets was
+  worn in the game). The game's own rule is one garment a wardrobe slot (slot_clash above): the bottoms area is three
+  slots, slotid_wardrobe_lower_layer_02 (trousers, jeans, shorts, skirts, leggings, dresses, rompers),
+  slotid_wardrobe_undergarments_lower (tights, fishnets, briefs, thongs, bikini bottoms) and slotid_wardrobe_footwear_01
+  (sports socks). The game wears a lower_layer_02 piece over an undergarments_lower one in its own outfits and in
+  game-written saves (the owner's 33 saves and backups, 1,709 records, and the 441 bundled and story outfits, Dec 2026):
+  the Cooties romper over the fishnets 5d61ba5b (a game outfit, seen on a PS5), cargo and tube skirts, a mini dress,
+  cargo and track trousers and cargo shorts over briefs, thongs and bikini bottoms; and sports socks under shorts,
+  leggings, jeans, cargo, dress and track trousers. None of those records has two lower_layer_02 pieces (a skirt over
+  leggings) or two undergarments_lower pieces (fishnets with a thong). LAYERS is those slot pairs, sent to the page as
+  'layers'; the page keeps both pieces of such a pair and still replaces a piece at the same slot. check() is
+  unchanged: it already accepts such a pair (two slots).
+
+TRY ON: OTHER CHARACTERS' PIECES (1.53.1, experimental, not tested on a PS5)
+  items.TRY_ON lists pieces of other characters' clothes the page's picker offers to try on (the Costume Bondage suit
+  c98f25b5, made for Jason's body). They are no catalogue item and nothing of this character's shows the game writing
+  them, so they are 'unverified_garment' (refused, the piece in .detail) unless the slot's allowUnwritten lets them through
+  as 'unwritten_garment', as any piece added by code; nothing else about them is relaxed. On the other character they are
+  'not_compatible' (never written): the model is made for the other body. 1.54.0: 76 more, Jason's and Lucia's
+  (tryonpieces.py: the Mascot costume's other colours and heads, animal masks, a mermaid tail, uniforms), the same way.
+
+STORY OUTFITS (1.53.0, experimental, not tested on a PS5)
+  The story outfits (outfitdata rows with 'story', built by tools/gen_gamewardrobe.py from the game's own looks) count
+  as whole outfits and their labels as bundled labels, as the other bundled outfits do, so one written whole (Saved
+  outfits' Story outfits, or the same garments here) keeps its costume pieces. Their garments' states are evidence only
+  for those garments (story_states): a garment in a state a game look wears it in is not 'unverified_garment' or
+  'unknown_state', and nothing else about the other garments' states changes.
+
 WHAT IT CHANGES
   The garments the records will hold that are catalogue wardrobe items the character lacks are added to its wardrobe
   first (items.apply, as outfits.py does: an outfit can't hold a garment the character doesn't own and keep it). Then
@@ -101,7 +131,9 @@ WHAT IT CHANGES
   already holds writes nothing; so the same edit again changes nothing.
 
 REFUSED (FeatureError, nothing written)
-  outfits_layout (with .detail), bad_request, bad_hash, bad_state, bad_label, hides_outfit, slot_clash, not_offered (not an outfit slot), slot_worn (the slot is the
+  outfits_layout (with .detail), bad_request, bad_hash, bad_state, bad_label, hides_outfit, slot_clash, not_offered (not an outfit slot),
+  slot_unknown (1.53.0: a slot Save Garage doesn't know, outfits.py UNKNOWN SLOTS, set to anything but empty; emptying
+  it is allowed, experimental), slot_worn (the slot is the
   character's ActiveOutfitSlot: the game usually wears a copy in its own slot, but can wear a saved outfit directly, as
   Lucia's "Crime Wave" in game-written saves; the outfit being worn is never rewritten), not_compatible, too_many_kits,
   unnamed_outfit, unverified_garment and unowned_garment (unless the slot allows them; with .detail, the garment), garment_dropped, unverified_flag, unknown_state, unknown_label (the last two unless acknowledged;
@@ -141,11 +173,20 @@ BUNDLED_LABELS = {}
 for _o in D.OUTFITS:
     if _o['name']:
         BUNDLED_LABELS.setdefault(int(_o['label'], 16), _o['name'])
-BUNDLED = {w: [o for o in D.OUTFITS if o['who'] == w] for w in WHO}
+BUNDLED = {w: [o for o in D.OUTFITS if o['who'] == w and not o.get('story')] for w in WHO}
+# the story outfits (outfitdata 'story', 1.53.0: the game's own looks, STORY OUTFITS below): whole outfits and labels like
+# the bundled ones, but their states are only evidence for those garments in those states (story_states)
+STORY = {w: [o for o in D.OUTFITS if o['who'] == w and o.get('story')] for w in WHO}
 # garment and StateName pairs seen in a saved outfit on marczukmichal's PS5 (issue #104), kept by the game after a save and load (3 Dec 2026), that the
 # bundled outfits don't have: a tucked long-sleeved top and T-shirt, the black surgical mask, black tactical and sports gloves
 PS5_SEEN = {'jason': {(0xf8511dd0, 0x7374b376), (0xfbb41b17, 0xcf0f312f), (0x6fa0a94b, 0x44e21c90), (0x7b3dc03d, 0x44e21c90),
                       (0xbe0ca13f, 0x44e21c90)}, 'lucia': set()}
+# LAYERS (module docstring): pairs of wardrobe slots the game wears together in the bottoms area, which the page's picker
+# keeps together instead of replacing one piece with the other (tests/test_outfit_layers.py checks the game data)
+SLOT_LOWER = 0x7b3af719                                         # slotid_wardrobe_lower_layer_02
+SLOT_UNDER_LOWER = 0x75eb6957                                   # slotid_wardrobe_undergarments_lower
+SLOT_SOCKS = 0x74b680fb                                         # slotid_wardrobe_footwear_01
+LAYERS = (frozenset((SLOT_LOWER, SLOT_UNDER_LOWER)), frozenset((SLOT_LOWER, SLOT_SOCKS)))
 ACK_CODES = ('unknown_state', 'unknown_label')
 ALLOWED_CODES = ('unwritten_garment', 'untested_state')  # written because the slot allows it (allowUnwritten) or the
                                                           # character's allowUntested (UNTESTED, module docstring)
@@ -195,6 +236,11 @@ def _recs(entry):
     return out
 
 
+# 1.53.0 (speed): the PlayerAppearance text parsed once for the evidence of both characters and every step of a check
+# (read only: nothing changes what it gives)
+_parsed = fl.TextMemo(json.loads, size=3)
+
+
 class _Evidence:
     """What this save (and the bundled outfits) show for one character: each garment's states, the labels in use, the
     records that exist, the wardrobe rows."""
@@ -202,13 +248,19 @@ class _Evidence:
     def __init__(self, t, inv_txt, who):
         self.who = who
         self.t = t
-        doc = json.loads(t)
+        doc = _parsed(t)
         self.entry = _entry(doc, who)
         self.recs = _recs(self.entry)
         self.states = {}
         self.whole = set()                                      # exact (kits, label, flag) records the game or a bundle has
         self.whole_kits = set()                                 # the same, garments only: a whole outfit of the game's
+        # the outfit slots Save Garage doesn't know (outfits.py UNKNOWN SLOTS): no game wrote them as far as anything
+        # shows, so their garments, states and records are no evidence, and only a clear may be written there
+        self.unknown = {slot for slot, (kits, label, flag) in self.recs.items()
+                        if slot in O.OUTFIT_SLOTS and not label and (kits or flag)}
         for slot, (kits, label, flag) in self.recs.items():
+            if slot in self.unknown:
+                continue
             for g, s in kits:
                 self.states.setdefault(g, set()).add(s)
             self.whole.add((tuple(kits), label, flag))
@@ -219,10 +271,18 @@ class _Evidence:
                 self.states.setdefault(g, set()).add(s)
             self.whole.add((tuple(kits), int(o['label'], 16), o['flag']))
             self.whole_kits.add(frozenset(g for g, _ in kits))
+        self.story_states = {}                                  # STORY OUTFITS: the game's own looks
+        for o in STORY[who]:
+            kits = [(int(g, 16), int(s, 16)) for g, s in o['kits']]
+            for g, s in kits:
+                self.story_states.setdefault(g, set()).add(s)
+            self.whole.add((tuple(kits), int(o['label'], 16), o['flag']))
+            self.whole_kits.add(frozenset(g for g, _ in kits))
         # every StateName the game is known to write: the known words, and each state of this character's records, its
         # bundled outfits and the PS5 pairs. A state outside it is bad_state (never written)
         self.known_states = (set(equip.STATES) | {x for v in self.states.values() for x in v} | {st for _, st in PS5_SEEN[who]}
-                             | {x for _, sts in wearstates.GAME[who].values() for x in sts})
+                             | {x for _, sts in wearstates.GAME[who].values() for x in sts}
+                             | {x for v in self.story_states.values() for x in v})
         self.labels = {GENERIC: 'Outfit'}
         for lab, name in BUNDLED_LABELS.items():
             self.labels.setdefault(lab, name)
@@ -265,10 +325,13 @@ class _Evidence:
             return []
         cat = self.catalog(g)
         seen = self.states.get(g)
-        if cat == 'other' and not seen:
+        story = self.story_states.get(g, ())
+        if cat == 'other' and not seen and not story:
             return ['not_compatible']
+        if items.TRY_ON.get(_hex(g), {}).get('who', self.who) != self.who and not seen and not story:
+            return ['not_compatible']                   # TRY ON: another character's piece made for the other body
         out = []
-        if cat is None and not seen:
+        if cat is None and not seen and not story:
             if not allow:
                 return ['unverified_garment']
             if g in HIDES_ANY:
@@ -280,15 +343,17 @@ class _Evidence:
             if not allow:
                 return ['unowned_garment']
             out.append('unwritten_garment')
-        if seen:
-            if s not in seen:
+        if s in story:                                  # a state the game's own look wears it in (STORY OUTFITS)
+            pass
+        elif seen:
+            if s not in seen and s not in self.kind_states(g):  # 1.53.0: a hoodie in BASE in this save may be put hood down
                 out.append('unknown_state')
         else:
             slot = equip._kit_slot(g, self.rowmap)
             st = None
             if slot is not None:
                 st, _ = equip.state_for(self.t, self.who, g, slot, self.rowmap)
-            if st != s and self.family_state(g) != s and s not in self.game_states(g):
+            if st != s and self.family_state(g) != s and s not in self.game_states(g) and s not in self.kind_states(g):
                 out.append('untested_state' if untested and cat == 'mine' and s in (self.guess(g), BASE) else 'unknown_state')
         return out
 
@@ -297,6 +362,11 @@ class _Evidence:
         wears it in) or the other colours of its model, on one drawing, in one state ('model'); () otherwise."""
         k, sts = wearstates.GAME[self.who].get(g, (None, ()))
         return sts if k == 'item' else sts[:1] if k == 'model' else ()
+
+    def kind_states(self, g):
+        """The states the game's outfit definitions give every garment of g's kind, when it never wears that kind in
+        BASE (equip.no_base: a pullover hoodie is worn hood down or up, 1.53.0); () otherwise."""
+        return equip.kind_states(self.who, g) if equip.no_base(self.who, g) else ()
 
     def guess(self, g):
         """The state the page writes for an untested piece (UNTESTED): the one most used by the other colours of its
@@ -310,6 +380,8 @@ class _Evidence:
                 for st in self.states.get(x, ()):
                     c[st] = c.get(st, 0) + 1
         c = {st: n for st, n in c.items() if st in self.known_states}
+        if not c and self.kind_states(g):               # the game never wears this kind in BASE: its usual state
+            return self.kind_states(g)[0]
         return max(sorted(c), key=lambda st: (c[st], st == BASE)) if c else BASE
 
     def untested(self):
@@ -331,7 +403,7 @@ class _Evidence:
                 seen = by_slot.get(slot, set()) | {int(x, 16) for x in equip.STATES_SEEN_BY.get(self.who, {}).get(slot, {})}
                 if seen <= {BASE}:
                     continue
-            if self.family_state(g) is None and not self.game_states(g):
+            if self.family_state(g) is None and not self.game_states(g) and not self.kind_states(g):
                 out.append(_hex(g))
         return sorted(out)
 
@@ -343,13 +415,16 @@ class _Evidence:
     def model_states(self):
         """{garment: StateName}, hex, for this character's catalogue wardrobe items never worn here whose model's other
         colours have one state (family_state), else that the game's outfit definitions give a state (game_states, its
-        first): the state the page writes when one is picked."""
+        first), else, for a kind the game never wears in BASE, that kind's usual state (kind_states, 1.53.0: a hoodie
+        hood down): the state the page writes when one is picked."""
         code, out = items.WHO_CODE[self.who], {}
         for g, e in items.ITEMS.items():
             if e['l'] == 4 and code in e['c'] and g not in self.states:
                 st = self.family_state(g)
                 if st is None and self.game_states(g):
                     st = self.game_states(g)[0]
+                if st is None and self.kind_states(g):      # never worn in BASE by the game (a hoodie): its usual state
+                    st = self.kind_states(g)[0]
                 if st is not None:
                     out[_hex(g)] = _hex(st)
         return out
@@ -413,8 +488,11 @@ def read(b):
     the StateNames the page offers (every one seen for this character and every one with a known word), 'shown' (each
     garment's StateNames in the evidence), 'owned' (the garments in its wardrobe, None when it can't be read) and
     'wholeOutfits' (the garment lists of the game's own outfits, UNOWNED), 'untested' (Evidence.untested),
-    'modelStates' (Evidence.model_states), 'guessStates' (Evidence.guesses), and 'problem'/'problemDetail' when
-    PlayerSavedOutfits can't be edited."""
+    'modelStates' (Evidence.model_states), 'guessStates' (Evidence.guesses), 'unknown' and 'pieces' per slot and
+    'unknownSlots' ([{'slot', 'number', 'pieces'}]: the slots Save Garage doesn't know, outfits.py UNKNOWN SLOTS, which
+    can only be emptied), and 'problem'/'problemDetail' when PlayerSavedOutfits can't be edited at all. 'trunkPieces'
+    (1.53.0): the garments Saved Outfits takes off and a car trunk keeps (outfits.trunk_ids), for the page's tip. 'layers'
+    (1.53.1): LAYERS, the wardrobe slot pairs the picker keeps together."""
     s = fl.Save(b)
     try:
         t = s.text(SEC)
@@ -451,9 +529,12 @@ def read(b):
                 continue
             k, label, flag = ev.recs[slot]
             c['slots'].append({'slot': _hex(slot), 'empty': not k and not label and not flag, 'leftover': not k and label not in (0, GENERIC),
+                               'unknown': slot in ev.unknown, 'pieces': len(k),
                                'label': _hex(label),
                                'labelName': ev.labels.get(label) if label else None, 'flag': flag,
                                'kits': [ev.component(g, st) for g, st in k], 'listed': slot != O.HIDDEN})
+        c['unknownSlots'] = [{'slot': _hex(sl), 'number': n, 'pieces': len(ev.recs[sl][0])}
+                             for n, sl in enumerate((x for x in O.SLOTS if x in O.OUTFIT_SLOTS), 1) if sl in ev.unknown]
         c['labels'] = [{'hash': _hex(h), 'name': n} for h, n in sorted(ev.labels.items(), key=lambda x: (x[1] is None, x[1] or '', x[0]))]
         seen = {s for x in ev.states.values() for s in x} | set(equip.STATES)
         c['states'] = [{'hash': _hex(s), 'name': equip.STATES.get(s)} for s in sorted(seen, key=lambda s: (s != BASE, equip.STATES.get(s) or '~', s))]
@@ -465,7 +546,9 @@ def read(b):
         c['modelStates'] = ev.model_states()
         c['guessStates'] = ev.guesses()
         chars.append(c)
-    return {'feature': FEATURE, 'characters': chars, 'maxKits': MAX_KITS, 'generic': _hex(GENERIC), 'risk': 'experimental'}
+    # the pieces Saved Outfits takes off and a car trunk keeps (outfits.trunk_piece, 1.53.0): the page's trunk tip
+    return {'feature': FEATURE, 'characters': chars, 'maxKits': MAX_KITS, 'generic': _hex(GENERIC), 'trunkPieces': O.trunk_ids(),
+            'layers': [sorted(_hex(x) for x in p) for p in LAYERS], 'risk': 'experimental'}
 
 
 # ---------------------------------------------------------------- export / import
@@ -607,6 +690,8 @@ def check(b, edit):
         for si, (kits, label, flag) in slots.items():
             if si == worn:
                 raise _where(fl.FeatureError('slot_worn'), who, si)
+            if si in ev.unknown and (kits or label or flag):        # outfits.py UNKNOWN SLOTS: emptied at most
+                raise _where(fl.FeatureError('slot_unknown'), who, si)
             probs = []
             whole = _whole(ev, si, kits)
             for g, st in kits:

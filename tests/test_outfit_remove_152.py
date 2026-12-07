@@ -224,16 +224,18 @@ class PageWords(unittest.TestCase):
     def test_both_views_and_the_counts(self):
         self.assertIn("if (r.by === 'clear') return {o: null, kits: [], label: null};", self.app)       # Your outfit slots
         self.assertIn("return slot in d ? d[slot] : oeGone(file, who, slot) ? null : oeOrig(c, slot); };", self.app)   # the editor
-        for f in ("owned: c.outfits.filter(o => ofHas(c, o)).length,", "const ofCan = (c, o) => !ofHas(c, o) &&"):
+        for f in ("owned: ready.filter(o => ofHas(c, o)).length,", "const ofCan = (c, o) => !ofHas(c, o) &&"):
             self.assertIn(f, self.app)
         self.assertNotIn("o.state === 'has' ? 'Already", self.app)
 
     def test_a_refused_outfit_says_which_and_opens_it(self):
-        self.assertIn('${oeErrHtml(err) || esc(ERR[err.code] || ERR.internal)}', self.app)
-        self.assertIn("oeErrHtml({...job.error, slot: job.error?.slot || job.slotFile}) || esc(errMessage(job.error))", self.app)
+        # 1.53.0: the refusal is a problem card, its Why the outfit's own words and its fix the way to it
+        self.assertIn("const oe = oeErrHtml(e);", self.app)
+        self.assertIn("whyHtml: oe, fixHtml: oe ? oeFixButton(e) : ''", self.app)
+        self.assertIn("jobProblem({...job.error, slot: job.error?.slot || job.slotFile", self.app)
         self.assertIn('data-act="oe-goto"', self.app)
-        self.assertIn("if (a === 'oe-goto') {", self.app)
-        self.assertIn("if (d.outfitEditor && !checked) {", self.app)            # the editor's check before Save edits
+        self.assertIn("if (a === 'oe-goto' || a === 'oe-allow-goto') {", self.app)
+        self.assertIn("if (d.outfitEditor && !opts.checked) {", self.app)            # the editor's check before Save edits
         for w in ('Lucia', 'Jason'):
             for t in ('%s’s Outfit {0} can’t be saved yet.' % w, 'Take it off, or put back the rest of the game outfit it comes with.',
                       'Open this outfit in the Outfit editor', 'Its slot is free: dress the character here to make a new outfit in it.'):

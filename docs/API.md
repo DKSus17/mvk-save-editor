@@ -29,6 +29,10 @@ The whole app state, polled about once a second by the UI.
   "network": {"ok": true, "proxy": false} | null,     // set after POST /api/network
   "reuseSummary": {"localGroup": true, "sourceDate": "20261128-120000", "decrypted": 1, "total": 2} | null,   // see Download reuse
   "hasSession": true,                                 // a save has been downloaded
+  "titleCopy": {"title": "PPSA01547", "region": "europe", "several": false} | null,   // the open download's GTA VI copy:
+                                                      // region from the PS5's catalogue (americas, europe, japan, asia,
+                                                      // korea) or null when not known; several: GTA VI saves under
+                                                      // more than one title ID on that PS5 (issue #159)
   "readyToUpload": false,                             // edits are saved and waiting to be sent
   "selectionId": "5f2c0e9a71b84d3c6a0e1f27",          // what is open: see Saves on this computer (absent before anything is)
   "localEdit": false,                                 // a decrypted file is open on its own (absent until one has been)
@@ -55,10 +59,10 @@ The whole app state, polled about once a second by the UI.
   "job": {"id": 3, "kind": "download", "status": "running", "stage": "need_power", "needPower": true,
           "progress": {"files": 2, "total": 5} | null, "hint": null, "error": null, "wait": null, "log": [], "backup": [],
           "crypto": {}},
-  "skipped": [{"file": "sdimg_SAVEDATASARC0003", "subtitle": "Mission name", "why": "damaged", "savedAt": "2026-11-23T16:50:01Z" | null}],   // story saves left out: "damaged" or "layout"
+  "skipped": [{"file": "sdimg_SAVEDATASARC0003", "subtitle": "Mission name", "why": "damaged", "savedAt": "2026-11-23T16:50:01Z" | null}],   // story saves left out: "damaged", "decrypt", "layout" or "empty" (1.53.0)
   "users": [{"id": "1447854d", "name": "Name"}],   // the users of the PS5 the session came from (its transfer data)
   "fileCount": 11,                                    // saves of the downloaded account, all of which go back to the PS5
-  "version": "1.52.0",
+  "version": "1.54.0",
   "canQuit": false,                                   // true in the desktop builds
   "update": {"auto": true, "mode": "install", "why": null, "flavour": "windows", "status": "ready", "current": "1.30.0",
              "latest": "1.30.1", "error": null, "progress": null, "total": null, "checked": 1795651200, "installed": null,
@@ -217,17 +221,53 @@ Each character also has `legendary` (experimental): the reward and ex-con finish
 `weaponkit_*_excon_*`, such as the Little Friend W-10 and the Cursed Knife) that can still be added, and `legendaryOwned`,
 the ones it already has under a gun. An entry is `{"id": "555e2464", "label": "Little Friend W-10", "gun": "241c85a2",
 "gunLabel": "Wortham W-10", "name": "weaponspec_smg_micro_default", "edition": false, "gameWritten": false, "seen": true,
-"withGun": false, "rows": 1, "experimental": true}`: `edition` when it is edition content (the game may only honour it on
+"withGun": false, "rows": 1, "experimental": false, "ps5Tested": true}`: `ps5Tested` when it showed up in the game on a PS5
+after Save Garage added it (1.53.1: the Little Friend W-10 and Lyle's H&L .38, tested by vyriith; `experimental` is
+false for those), `edition` when it is edition content (the game may only honour it on
 that edition), `gameWritten` when a game-written save has shown it (else only edited saves have), `withGun` when the
 character has no row of that gun, so the gun is added first by its recipe, and `rows` the inventory entries it takes.
 `"legendary": {"lucia": "all" | [kit ids], "jason": ...}` in the guns edit adds each as a kit row under the character's
-gun in the gun's kit slot (1, not equipped, the finish in use stays as it is), the way a save holds one found in the
-game, and makes it equippable (state 15, as for any owned variant). A kit the character has is skipped; one that isn't
-offered refuses with `not_offered`.
+gun in the gun's kit slot, 1 and **equipped** (1.53.1): the kit that was in use on that gun is unequipped (several
+picked for one gun: the last one is in use), its award id is appended to that character's AwardIds where the award
+catalogue knows it and the save has AwardIds, and it is made equippable (state 15, as for any owned variant). The final
+check lets exactly the kits unequipped this way change, and only their equipped flag. A kit the character has is
+skipped; one that isn't offered refuses with `not_offered`. A kit the award catalogue puts under another gun (the
+Soldier's Combat Knife) isn't offered.
 **Not working yet (1.52.0):** on a PS5 a Little Friend W-10 added this way didn't show up in the game, so `guns` has
 `"legendaryWorking": false`, every character's `legendary` list is empty (`legendaryOwned` still lists the found ones),
-`"all"` adds nothing and a kit named by id refuses with `not_offered`, until a game-written save shows what else the game
-writes for a picked-up ex-con weapon.
+`"all"` adds nothing and a kit named by id refuses with `not_offered`. **Back in 1.53.1** (`"legendaryWorking": true`):
+vyriith's PS5 test showed the kit has to be the one in use. Written equipped, the Little Friend W-10 (no award id) and
+Lyle's H&L .38 (with its award id) both showed up; written unequipped, the gun stayed on its old kit.
+
+`standout` (1.53.1, experimental): `{"active": "jason", "problem": null, "owned": 3, "weapons": [...]}`, the
+65 reward and ex-con finishes of the game's award catalogue, written the way picking one up in the world writes it (vyriith's Xbox saves before
+and after picking up Lyle's H&L .38, #156). `active` is the character the save was made as (null, with `problem`
+`standout_character`, when the save doesn't say); `owned` counts the weapons both characters already have. An entry is
+`{"id": "b45b016e", "label": "Lyle's H&L .38", "gun": "b0942fb7", "gunLabel": "Hawk & Little .38", "name":
+"weaponspec_revolver_civilian_default", "award": "4d6ecbbf", "state": "ready", "ps5Tested": true, "needs": [], "rows": 2}`: `state` is
+`ready`, `needs_gun` (`needs` names the characters without a row of the gun) or `layout` (the gun row holds something
+other than kits). `"standout": "all" | [kit ids]` in the guns edit writes, for each character that lacks it, the kit row
+under the gun in the kit's slot (equipped on `active`, its other kits on that gun unequipped; not equipped on the other
+character) and the weapon's award id in the inventory's AwardIds (`$0x767f4a33`: the id appended to `$0x1234eb01`, 1 to
+`$0x1085b437`, never twice), then the compendium entry and unlock state 15 as for any added kit. The award ids come from
+the game's award catalogue (`engine/weaponawards.py`, made by `tools/gen_weaponawards.py`). A weapon both characters
+have is skipped; a kit asked for by id whose gun a character lacks refuses with `not_offered`, naming the gun. Copying
+edits to another save (`/api/copy-edits`) keeps the ones `ready` there and names the rest in `skipped`.
+
+`"addWorking": true, "addedTo": "trunk"` (1.53.0): an added gun (a weapons-list row the character didn't have) is written
+stored, as the game writes a gun you buy, and the game keeps stored guns in the car's trunk: in a PS5 test an added Duke
+1922 was in the trunk and Jason took it and carried it. The weapon wheel holds only carried weapons; added grenades and
+sticky bombs are written carried and show there. The page keeps gun adds behind an Experimental switch (the More guns
+list isn't confirmed: a Kozlov KVGA-12 added for Lucia wasn't found in her trunk).
+
+Each character also has `finishOnly` (1.53.0): guns it holds that the gun shop sells with a standard kit but that hold
+only other kits, the way the More guns list added the Kozlov KVGA-12, Hillinger Heathen, Girardi ES18, Scorpio Akulus,
+Goodwin Comshot 12, Fairview FF-50 and Shrewsbury SMS-01 before 1.53.0 (one finish, no parts), a shape no game-written save
+shows. An entry is `{"id": "62315124", "label": "Kozlov KVGA-12",
+"kind": "", "name": "weaponspec_shotgun_auto_default", "finish": "79e5735b"}` (`finish`: the finish the old recipe wrote,
+when the gun holds it). Nothing changes such a gun; the page says it may not work and to look in the car's trunk first. These seven are now added with the
+shop's standard kit and its parts from the game's item database (`engine/gamekits.py`), and "Every finish" puts the old
+finish beside it, not equipped.
 
 Every guns edit, and every save edit as a whole (`/api/patch`, except one with Save data `raw` values), is checked
 afterwards against what the characters held before: every weapon row, kit, part and camo under the weapon container must
@@ -361,9 +401,11 @@ proxy `GET /api/models3d/file`, its setting and `POST /api/models3d/settings`):
   base hair unless strand hair is worn. The 3D editor (an outfit slot in the Outfit editor) lists the manifest's
   garments per `slot` and drawable, each item id a colour (its `preset_rgb` the swatch); a pick is an Outfit editor
   draft change like any other (same Check, refusals and Undo). A body shape is a pose: per bone glTF TRS over the base's rest pose. Saved
-  outfits built from the game's own outfit (`gameOutfit`) show that whole look instead, on High detail. Quality: `hd`
-  files on High detail (the default on a computer), the web tier on Light (the default on a phone, a small screen or a
-  slow connection); the pick is kept in the browser. Colours are baked into the files; `preset_rgb` is applied only
+  outfits built from the game's own outfit (`gameOutfit`) show that whole look instead, on High. Quality (1.54.0,
+  `ui/quality3d.js`, one setting for every 3D view, kept in the browser): `hd` files on High, which is never picked for
+  the player and never loads by itself; the web tier on Normal (the default) and on Simple (no game room behind the
+  model, smaller pictures, no smoothing: the default on a phone, a small screen, a slow connection, 4 GB of memory or
+  less or a software graphics driver, and after a 3D load the page didn't come back from or a lost WebGL context). Colours are baked into the files; `preset_rgb` is applied only
   to a garment marked `"colours_baked": false`. Files use EXT_meshopt_compression, which the page decodes with
   meshoptimizer's plain-JavaScript decoder (no WASM, no worker). The earlier flat layout below is still read:
 
@@ -538,10 +580,19 @@ is about 120 KB, most of it the model catalogue and the 39 properties, which are
 its record holds, for every car whose record can be read since 1.51.0, its 8 positions with the blanks at the end left
 off, such as `EN4  76T` or `AB   C`; `null` for the placeholder or no record), `plateState` (`set`, `placeholder` for
 the game's `BOB  RU`, or `none` without a readable record), `plateEdit` (whether `plates` below can change it),
-`plateTested` (`false` where a change isn't tested on a PS5 yet: a placeholder or a street-form record) and `plateWhy`
+`plateTested` (`false` where a change isn't tested on a PS5 yet: a placeholder or a street-form record), `plateWord`
+(the record's `plate_text` part word as 8 hex, or `null`: the game shows that word's fixed plate and writes it back over
+the plate bytes, so it is removed whenever Save Garage writes a plate; see below) and `plateWhy`
 (`no_record`, `not_parked`, `shared` or `layout` when it can't be changed; `street_record` or `no_plate` for the two
 untested kinds that can). `plates` says how a plate is laid out: `length` 8,
 `half` 3, `gap` 2 (the positions under the state emblem), `chars` (A-Z and 0-9) and `donor` (`SAV  GAR`).
+Each vehicle also has `appName` (its name in the phone's vehicle app, Scooter Bros: the two words of `NameOptions1`
+and `NameOptions2` joined, such as `Dream Car`, or `null`), `nameWords` (those two columns as 8 hex, `00000000` for no
+word), `shareable` and `shareWhy` (whether it can be shared as a vehicle code, and the code why not:
+`share_not_parked`, `read_only`, `vehicle_active`, `share_no_record`, `model_held_back`, `share_edition_car`; see
+[vehicle-share.md](vehicle-share.md)). `appNames` lists the app's 119 name words in the game's order (`{hash, text,
+list}`, `list` `first` or `last`) and `share` says the feature is `experimental` and `tested` (two cars on one PS5;
+[vehicle-share.md](vehicle-share.md), "PS5 test").
 
 ## GET /api/stats?file=…
 
@@ -727,7 +778,15 @@ and `errors` says why:
   for cardio and focus), and `stuck`, true when either copy or the strength progress is past that; strength also has
   `progress`, its progress in quarter levels, and `progressConsistent`, whether that falls inside the level); `max`
   (the game's own tops), `charMax` (the tops per character), `repair` (the `levels` choice that takes every stuck
-  level back to its top, or null) and `problem` (a refusal code).
+  level back to its top and repairs every body whose copies disagree, `{"body": n}`, or null), `weightMax` (3 from
+  1.53.0), `weightOffered` (whether a `weight` choice is taken) and `problem` (a refusal code). Each character also has
+  `weight` (null where the save doesn't hold it): `value` (the weight level, 0 to `weightMax`, brought into that range),
+  `raw` (what the record holds), `stat`, `max`, `inShape` (the weight part of `$0x98a91935`), `consistent`, `bodyShape`
+  and `outOfRange` (the record, its stat or `inShape` past `weightMax`); and, from 1.53.0, `body` (null where the save
+  doesn't hold the weight): `value` (`$0x98a91935`, 4 x strength + weight), `level` (the record's strength), `weight`
+  (the record's weight brought into range), `pick` (the strength the repair keeps: the record's, at most the top),
+  `expected` (4 x `pick` + `weight`), `problems` (`above_top`, `body_value`, `weight_range`, `weight_copies`,
+  `points`: each way the copies differ from a game-written save) and `needsRepair`.
 - `growth`: `characters`, one per character (`key`, `name` and `capacities`: `healthmax`, `staminamax`,
   `meleestaminamax` and `specialabilitymax`, each `{"value", "label", "max", "consistent"}`); `max` (100) and
   `problem` (a refusal code). `consistent` says whether the save's four copies of that capacity agree.
@@ -792,11 +851,11 @@ World tab sets the levels in it).
 | `/api/pair/forget` | none | Removes the saved pairing for the selected console and firmware and returns the updated state |
 | `/api/download` | optional `{"reuse": true}` | Downloads, backs up and decrypts the GTA VI saves (`reuse`: see [Download reuse](#download-reuse)) |
 | `/api/retry-decrypt` | none | Retries GarlicSaves decryption on the latest restorable download for the selected PS5 that still has undecrypted story saves (matching the account recorded in `download-entry.txt`), without reconnecting to the PS5. Refused with `no_pending_download` when none is waiting |
-| `/api/choose-account` | `{"owner": "<account id>"}` | Answers the download's question when several PS5 accounts have a GTA VI save: while the job's stage is `choose_account`, `job.accounts` lists `{id, name, saves}` and only those ids are accepted |
+| `/api/choose-account` | `{"owner": "<account id>", "title": "<title id>"}` | Answers the download's question when the PS5 has more than one GTA VI save folder (several accounts, or one account with GTA VI from two store regions, issue #159): while the job's stage is `choose_account`, `job.accounts` lists one `{id, name, title, region, savedAt}` per account and title ID (`region` as in `state.titleCopy`, `savedAt` when the PS5 last wrote that folder or `null`) and only those pairs are accepted. `title` may be left out when that account has one. Only that one save folder is downloaded, edited and sent back |
 | `/api/stunt-edits` | `{"file": "…", "groups": ["jumps", "base", "bridges"], "options": {"challenges": true, "basePar": true}}` | The stat edits that mark those stunt types found and completed, for the page to add to `stats`. When every stunt of a kind is done, the county counters of Progress > Stunts too (stunt jumps 55 / 17 / 13 / 16 / 29 and under-the-bridge flights 67 / 35 / 32 / 17 / 51 for Vice-Dale, Mariana, Leonard, Lummox and Kelly). `options`, each off unless `true` and not on the page yet: `challenges` (stunt jumps done with their challenge: `completionstate` 3, `stuntjumpchallengescompleted.stuntjumps` and, once all 130 are, its county rows; as the game writes them, not tested on a PS5 through this code) and `basePar` (experimental: base jumps under par time, `completionstate` 3, `partimecompleted` and `partimescompleted.basejumps`; no base jump played in the owner's saves). No best-run times or distances are written. Another key or a value that isn't a boolean is dropped |
 | `/api/preview` | `{"file": "…", "stats": [...], "completion": {...}, "guns": {...}, "items": {...}, "garage": {...}}` | Works out the 100% checklist as it would be after these edits, without writing anything: `{"ok": true, "overall": {...}, "lines": [{key, value, of, percent, done}]}`, or `{"ok": false, "failed": [part names]}` naming the parts that fail on this save (`guns`, `items` and `garage` among them). Garage cars a compendium doesn't list yet are added to it, which can move the figure |
 | `/api/cloud-fix` | `{"files": ["sdimg_…", …], "selectionId": "…"}` | Check my saves for cloud problems (1.51.0): re-packs the named saves of the open download, each one the check (`GET /api/cloud-check`) flags and can fix, for PS Plus cloud (CE-100028-1). Each is encrypted again from its decrypted folder with its save file unchanged, through the send-back's own steps (room to stay packed, 1.49.0; param.sfo declaring the image, 1.50.0), and is then ready to send back like an edit (`readyToUpload`, its `changes` one line, "Re-packed for PS Plus cloud"). A job: `{"job": id}`, stages `repacking`, `encrypting`, `importing`, `ready_to_upload`. Refused with `cloud_not_fixable`, before anything is encrypted, when a save isn't flagged, is already edited or re-packed, or has a problem a re-pack can't fix; `selection_changed` for another download |
-| `/api/patch` | `{"slot": "…", "money": [...], "ammo": [...], "stats": [...], "guns": {...}, "items": {...}, "consumables": {...}, "missingAmmo": {...}, "outfits": {...}, "garage": {...}, "fixVariants": true, "completion": {...}, "world": {...}, "raw": [...]}` | Applies every edit for one save to its original, re-encrypts it and gets it ready to send. `guns` the Ammo tab's guns to add (below), `items` the Wardrobe and gear section's items (below), `consumables` the Ammo tab's consumables to fill (below), `missingAmmo` ordinary ammo types to add at a full load (below), `outfits` the Wardrobe and gear section's saved outfits (below), `garage` the Garage section's cars and properties (below), `fixVariants: true` makes the weapon variants the characters own equippable (their unlock state to 15, as above; for saves an older version added variants to; refused with `save_unlock_layout` when the lists aren't as expected), `completion` holds one choice per part (see the Completion tab, and the cheats below), `world` the World tab's edits (below), `raw` single Save data values. An Autosave edit that would make the save bigger than its `sizeLimit` is refused with `save_autosave_too_big`, whatever it changes |
+| `/api/patch` | `{"slot": "…", "money": [...], "ammo": [...], "stats": [...], "guns": {...}, "items": {...}, "consumables": {...}, "missingAmmo": {...}, "outfits": {...}, "garage": {...}, "fixVariants": true, "completion": {...}, "world": {...}, "raw": [...]}` | Applies every edit for one save to its original, re-encrypts it and gets it ready to send. `guns` the Ammo tab's guns to add (below), `items` the Wardrobe and gear section's items (below), `consumables` the Ammo tab's consumables to fill (below), `missingAmmo` ordinary ammo types to add at a full load (below), `outfits` the Wardrobe and gear section's saved outfits (below), `garage` the Garage section's cars and properties (below), `fixVariants: true` makes the weapon variants the characters own equippable (their unlock state to 15, as above; for saves an older version added variants to; refused with `save_unlock_layout` when the lists aren't as expected), `completion` holds one choice per part (see the Completion tab, and the cheats below), `world` the World tab's edits (below), `raw` single Save data values. An Autosave edit that would make the save bigger than its `sizeLimit` is refused with `save_autosave_too_big`, whatever it changes. A `slot` that isn't open is refused with `bad_slot` before any job starts (1.53.0) |
 | `/api/patch-many` | `{"items": [{"slot": "…", "money": [...], …}, …]}` | Saves several saves' edits in one job, one save after the other (at most 32, each save once). Each item is what `/api/patch` takes. While it runs, `job.slotFile`, `job.slotIndex` and `job.slotCount` say which save it is on. A save whose edits change nothing is passed over; any other refusal stops the job there (its `detail` ends with `(save n of N: file)`), and the saves before it stay saved |
 | `/api/copy-edits` | `{"from": "…", "to": ["…", …], "edits": {"money": [...], …}}` | Matches one save's edits to other saves, without writing anything: `{"results": {"<file>": {"edits": {...}, "count": 3, "skipped": [{part, label, why}]}}}`, or `{"error": "<code>"}` for a save it can't do. Each edit goes to the same thing in the other save: a money edit to the same account or wallet (bank, Family Savings, bed stash or a character's cash), at most that save's `max` (its extra stacks and the BuckMe limit fix only where it has them); an ammo edit to the same ammo type of the same character, at most its full load; a stat edit to the same stat (its base, qualifier and owner hashes). World and Completion choices are copied as they are, guns only the ones that save offers, and items only the entries that save can still take (one it refuses is named in `skipped` with its code and a `count`). A `consumables` edit keeps, per character, the consumables that save's character has fewer of than the most (`"all"` becomes those ids); a character whose inventory that save can't change is named in `skipped` with the reason. A `missingAmmo` edit keeps, per character, the ordinary ammo types that save's character doesn't carry yet (`"all"` becomes those ids). An `outfits` edit keeps, per character, the outfits whose slot is empty in that save (`"all"` becomes those ids); one it has already is dropped, one whose slot holds another outfit there is named in `skipped` (`slot_in_use`, with a `count`), and a save whose saved outfits are laid out otherwise is named with `outfits_layout`. A `garage` edit is copied without any `spot`, since a spot belongs to one save's garages: each car goes to the first free spot of that save's garages, and the properties, edition cars and models that save has already are left out (garage.py would skip them); `experimental` goes along only when a property needs it. A Standout add needs a new explicitly chosen garage spot, so it is left out with `standout_needs_spot`. Its `plates` aren't copied (they name one save's own cars); a car added with a `plate` keeps it. Save data (`raw`) edits are never copied. Each save's edits are tried on a copy of it, the Autosave's within its `sizeLimit` (`autosave_too_big` otherwise), and a part it refuses is left out, named in `skipped` with the reason |
 | `/api/restore` | none, or `{"slot": "…", "selectionId": "…"}` | Puts the original saves back, ready to send. With `slot`, only that save's original goes back and only its edits are forgotten (its `applied` and `changes`); the other saves keep theirs, and `job.slotFile` names it. A `slot` that isn't in the open download is refused with `bad_slot`, and a `selectionId` that isn't the open one's with `selection_changed` |
@@ -908,9 +967,14 @@ user's own), a damaged copy from GarlicSaves goes to it at once, the job log say
 (...), so Save Garage's backup service is decrypting it", and `job.backup` gets `"decrypt"` when its copy is used; when
 its copy is damaged too, the save is left out without asking again (1.52.0). A save that still can't be read is left out and
 listed in `state.skipped` (`why` is `damaged`, or `layout` for a JSAV save the reader can't follow); its file goes back
-to the PS5 unchanged. When no story save can be read the download ends with `decrypt_bad` (a damaged copy among them),
-`decrypt_bad_backup` (1.52.0: the same, and Save Garage's backup service sent back a damaged copy too) or
-`save_layout_changed`. While sending back, a PS5 that asked for its data over IPv6 (a console that sends `01000000` at
+to the PS5 unchanged. A copy whose save file starts with zeros where the game's save header goes (the first 0x170
+bytes), with no save of the game's in its chives.dat either, is a good copy of a slot the game hasn't saved anything in
+yet (1.53.0, GitHub #157): the Autosave's memory.dat is a fixed 2 MiB file of zeros until the game's first Autosave, and
+a PS5 account that opened GTA VI without saving has only that. It isn't asked for again or from the backup; it is left
+out with `why` `empty`, and an already decrypted one isn't decrypted again on a retry. When no story save can be read
+the download ends with `decrypt_bad` (a damaged copy among them), `decrypt_bad_backup` (1.52.0: the same, and Save
+Garage's backup service sent back a damaged copy too), `decrypt_failed`, `save_layout_changed` or, when every story save
+is empty, `story_slots_empty` (1.53.0). An encrypted save opened on its own that is empty ends with `enc_save_empty`. While sending back, a PS5 that asked for its data over IPv6 (a console that sends `01000000` at
 bytes 52-55 of its power request, issue #7) when the computer's network adapter for it has no link-local IPv6 address
 sets `job.hint` to `{"code": "local_ipv6", "adapter": "<adapter name, or empty>", "platform": "win32" | "darwin" | "linux"}`
 (pull request #14); the job keeps waiting (stage `waiting_console`), and the next connection from the PS5 clears it.
@@ -1019,7 +1083,15 @@ Every key may be left out, and every edit is checked against the save before any
   levels (`$0x98a91935` in the same record; the level is that value divided by 4, rounded down, in every game-written
   save) is set to 4 times the level, the start of it, unless it is already inside the level; a save an older version
   left at strength 4 with 0 is put right when strength is set again. Refused when a record or stat isn't where Save
-  Garage expects (`levels_layout`).
+  Garage expects (`levels_layout`). From 1.53.0, in a save whose record and stats hold the weight, `$0x98a91935` is the
+  body value, 4 x strength + weight (0 to 3), which the game only moves when a level moves. Every strength or weight
+  write (`muscle`, `weight` 0 to 3, or `body`: n, "Repair body after an edit" at strength n keeping the record's
+  weight) writes the body as a game-written save holds it: the strength in both copies, the weight in the record and
+  the stats (`numlevelups` so that ups minus downs gives it), `$0x98a91935` = 4 x strength + weight from those levels,
+  the strength and weight points 0, and a level that moves has its sessions counter (`$0x9e5680ec` strength,
+  `$0x62d12a89` cardio) set to 0, as the game does at a level-up. `body` and `muscle` together must be the same level;
+  `body` or `weight` on a save without the weight is refused (`levels_layout`). The result is read back and must agree
+  in every copy (`verify_failed`). `weight_withdrawn` refuses a `weight` choice when `weightOffered` is false.
 - `growth` sets a health, stamina, melee-stamina or focus capacity (0 to 100), the length of the bar rather than the
   level. All four copies are set alike: attribute slots 0-3 and their repeats at 30-33, plus the `points` and `rank`
   rows in the stats. A game save can hold different values in those copies; in that case all four are set to the
@@ -1044,7 +1116,8 @@ line: `garage: add[0]: ... (garage.py line 1533)`. The page names the part in it
   "jason": "all",
   "experimental": {"lucia": ["5dd5e66d"]},        // experimental recipes from guns.characters[].experimental, or "all"
   "copy": {"jason": ["a4c51aae"]},                // guns to copy from the other character (guns.characters[].copyable), or "all"
-  "legendary": {"lucia": ["555e2464"]}            // reward and ex-con finishes (guns.characters[].legendary), or "all"
+  "legendary": {"lucia": ["555e2464"]},           // reward and ex-con finishes (guns.characters[].legendary), or "all"
+  "standout": ["b45b016e"]                        // 1.53.1: standout weapons for both characters (guns.standout.weapons), or "all"
 }
 ```
 
@@ -1126,9 +1199,14 @@ loads again, aren't tested yet.
 Refused, with nothing written: `inventory_damaged` (as for the guns), `items_layout` (the inventory isn't shaped as the
 guns need it, or the wardrobe list's columns, or a container an item goes under, aren't as the game writes them), `item_limit` (an inventory would pass
 5,328 Items entries), `not_offered` (not in the catalogue, not for that character, or not for that gun), `gun_not_owned`
-(a part, camo, finish or kit for a gun the character has not got and isn't added in the same edit), `no_base_kit` (a
-part, camo or finish for a gun without its standard kit), `guid_overflow` (no GUID left in the console's range),
-`bad_request`, `verify_failed`. In the job's error they carry the `save_` prefix.
+(a part, camo, finish or kit for a gun the character has not got and isn't added in the same edit), `guid_overflow`
+(no GUID left in the console's range), `bad_request`, `verify_failed`. In the job's error they carry the `save_` prefix.
+
+Left out, the rest written (1.52.1): a part, camo or finish for a gun without its standard kit (one held with only a
+reward or story kit, or one another tool or an earlier Save Garage wrote that way) is never written, and the log
+gets `{"what": "items", "step": "no_base_kit", "label": "Gun parts left out (Lucia), no standard kit to fit them on:
+Kozlov KVGA-12", "to": 35, "leftOut": 35, "guns": [...], "parts": [{"item", "gun"}]}`. Until 1.52.0 this refused the
+whole save as `no_base_kit`.
 
 ### Consumables to fill (Ammo tab)
 
@@ -1380,6 +1458,8 @@ game delivered when asked; nothing else here is confirmed on a PS5 yet.
   "untag": "all",                                       // experimental: clear the red tag flag on cars an editor added (or a list of record ids)
   "untrack": ["958e300a"],                              // experimental: take the tracker out of parked cars, by record id
   "tracker": true,                                      // experimental: unlock tracker removal before Randy's Mamba mission
+  "shared": [{"code": "SGV1-...", "spot": "3ce76600:1"},  // experimental: a car someone shared, into a free spot
+             {"car": {...}, "replace": "958e300a", "plate": "NEW 123", "name": ["18da80ad", "f476ce8c"]}],  // or in a car's place
   "experimental": false,                                // true to give safehouses, impound lots and the like, or park in a safehouse's parking
   "autosave": true                                      // optional: this file is the Autosave, so keep it within the size limit
 }
@@ -1397,12 +1477,24 @@ model is offered, as the owner chose; the tag and the catalogue's `reason` say w
 that some save holds (53 models: 32 from the owner's saves, 13 from the 100% save, 8 from the mega save), kept in the
 garage form the game writes when it parks a car: the header and the parts word stream as they were, one plate TLV
 (the template's `SGARAGE `, which is never written: the record gets the add's `plate` or Save Garage's own `SAV  GAR`,
-which the game doesn't show yet: see Plates), and
+and a record that carries a `plate_text` part word shows that word's plate instead, so the word is taken out when the
+add names a plate: see Plates), and
 its CRC-32 worked out again. It is written to the Vehicles section under a new id, which becomes the row's
 SaveKey. `"none"` writes SaveKey 0, as the game does for an edition car it hasn't delivered yet; the game makes the
 record when the car first spawns. `"auto"` uses the donor unless it still carries upgrade words (17 donors: game-written
 nitrous or upgrade words in the stream, listed in `upgrades`), and for an edition car means `"none"`. `"donor"` for a
 model without one is refused (`no_donor`).
+
+**Shared cars** (experimental, two cars tested on one PS5; [vehicle-share.md](vehicle-share.md)). A car in a parking
+(`:ambient:`) spot was never listed by the phone's vehicle app on a PS5, so the page offers a garage spot first. Each
+`shared` entry is a car from a vehicle share code (`"code"`) or file (`"car"`, as `/api/garage/import` returns it) with
+a free `"spot"` or a car to `"replace"` (by record id, spot id or `guid:`; neither: the first free spot), and optionally
+a `"plate"` the player writes (as for `plates`: its `plate_text` words go) and an app `"name"` (two 8-hex words of
+`appNames`, `00000000` for none). It needs `"experimental": true` (`experimental_only`). It is refused with the codes
+`/api/garage/import` lists and every add check (`spot_taken`, `no_free_spot`, `vehicle_limit`, `item_limit`, ...); it is
+written the add path's way with fresh identities and read back exactly (`verify_failed` otherwise). Its log line is
+`step: "shared"`, with `key`, `spot`, `property`, `plate`, `appName`, `words`, `rows`, `experimental: true`, `tested:
+false`. The same import into the spot it took changes nothing.
 
 **Standout vehicles** (pull request #92 by DKSus17, 1.51.0). An `add` with `"standout": "<preset hash>"` picks the
 generated recipe for that model and preset (`engine/standoutdata.py`, 54 of them). It requires `"experimental": true`
@@ -1416,6 +1508,35 @@ the request are made. `GET /api/garage` lists them as `standouts`: `[{"model", "
 "registered", "plate", "image", "look", "config"}]` (`image`: the photo's file name in `ui/art/standouts`, or
 null). See [Standout vehicles](standout.md) for recipe sources and PS5 test results.
 
+**Aircraft called with ScooterBrothers** (1.53.0, experimental; tested on a PS5 by a community tester). An `add` of an
+aircraft (a plane or helicopter of the catalogue, or the P-996 LAZER: `callable` in `catalogue`) may carry
+`"slotModel": "<8 hex>"`, a garage_seen road car (`slotCar` in `catalogue`; `slotDefault` is the Banshee, `c1e908d2`).
+Only the inventory row's ItemId becomes the road car's; the `0x7e56d644` record linked by its SaveKey is the aircraft's
+own build (its model hash at offset 20), as are its serial, SaveKey, preset, the rows under it and the compendium.
+ScooterBrothers lists and delivers the car under the road car's name and spawns the aircraft from its record: on a PS5,
+a P-996 LAZER in a Banshee's slot showed as "Banshee" and, called outside in an open area, a flyable P-996 LAZER came.
+Don't open the garage door where it is parked: it clips and can explode. It needs `"experimental": true` (an aircraft
+without it is refused `model_not_garageable`, as before), always takes the aircraft's record (`no_donor` when it has
+none; `"record": "none"` is `bad_request`), and `bad_slot_model` refuses a `slotModel` that isn't a road car, or one on an add that isn't callable
+or is an edition car, police look or standout. Unlike a plain add without a spot, it isn't skipped when the save has the
+model already; the same add into the same spot changes nothing. `read()` shows the car as `modded`, with `slotModel` the
+road car's label; its log line has `slotModel` (8 hex) and `experimental: true`.
+
+Since 1.53.1 the same works for every plain vehicle the garage refuses as not garageable, not only aircraft: the tester
+reported it working with all the helicopters, military vehicles and tanks. `callable` in `catalogue` is true for an
+aircraft or a `garage_unseen` Military-class model (the Buzzard, Cargobob, Valkyrie, P-996 LAZER, Rhino Tank and
+others) that has a record: the classes tested on a PS5. Boats, trailers, trucks and the other vehicles the garage
+refuses stay out until someone tests them (a wheelchair called this way crashed a player's game, 7 Dec 2026).
+
+**Armed builds** (1.54.0, experimental, not tested on a PS5). A call (an `add` with `slotModel`) may carry
+`"armed": true`: the record is then the game's configuration of the model with the most weapon mounts (parts whose
+models are its gun and rocket pods or turret), less the non-spawnable marker and the advanced and integrated tracker
+words. The Buzzard's plain build has no pods; its armed build is its configuration 8 (both pod pairs, the turret mount
+and the searchlight). `armed` in `catalogue` gives `{"config", "weapons"}` for the Buzzard, Valkyrie, Sea Sparrow, APC
+and '92 Patriot, and null for the rest; the P-996 LAZER has no weapon part in any configuration, so it has none.
+`no_armed_build` refuses it on another model, `bad_request` on an add without `slotModel`. The military tracker stays
+in the record as in every call; `untrack` takes it out and keeps the weapon mounts. The log line has `armed: true`.
+
 **Game configuration looks** (1.52.0, not tested on a PS5). The game's own configurations of a car that carry a part
 the Mod shop can't fit, added exactly as a standout is (`"standout": "<key>"`, the same checks and errors): the '88
 Comet's widebody configurations 5, 6 and 7 (`engine/garagelooks.py`, generated by `tools/gen_garagelooks.py` from the
@@ -1428,16 +1549,33 @@ view shows); a standout has `"look": false` and `"config": null`.
 TLV, 8 bytes, which the game draws one position each; on a Leonida plate the state emblem covers positions 4 and 5. So
 the game writes its plates as 3 characters, 2 blanks, 3 characters: `EN4  76T`, its vanity-style `ZR0  FKS`, its
 placeholder `BOB  RU ` (40 of the 47 record/plate pairs in the owner's game-written saves; the other 7 are story and
-special plates). A plate written here is laid out the same way: up to 3 of `A-Z` and `0-9` left of the emblem and up
-to 3 right of it, a half shorter than 3 from its first position with spaces at its end, as the placeholder's `RU` is:
-`"NZT EST"` (or `"NZT  EST"`, as `read()` shows it, or `"NZTEST"`: without a space the first 3 go left) is `NZT  EST`,
-`"AB CDE"` is `AB   CDE`, `"ABC DE"` is `ABC  DE `, `"ABC"` is `ABC     `. Refused: `plate_characters` (anything but
-`A-Z`, `0-9` and the spaces between the halves, lower case too), `plate_too_long` (more than 3 on a side, or more than
-6 without a space, such as 1.37.0's earlier `NZTEST1`), `bad_plate` (nothing left of the emblem, a space at the start
-or the end, a third group, the game's placeholder `BOB  RU`, or not text). An add with a record may name its `plate`;
-without one it gets Save Garage's own `SAV  GAR` (an add without a record has none: `bad_request`). That plate doesn't
-work yet: it goes into the car's record, but on a PS5 after title update 930.087.001 an added car called with the phone
-came with a plate of the game's own. The field stays for a later fix. The log's `plate`,
+special plates). A plate written here is laid out the same way: 1 to 3 of `A-Z` and `0-9` left of the emblem and 1
+to 3 right of it, a short left half from position 1 with spaces at its end, a short right half ending at position 8
+(the game drops a plate whose last position is blank, and its own plates such as the 1010 Cheetah's `10    10` lay a
+short right half out that way; #161): `"NZT EST"` (or `"NZT  EST"`, as `read()` shows it, or `"NZTEST"`: without a
+space the last 3 go right) is `NZT  EST`, `"AB CDE"` is `AB   CDE`, `"ABC DE"` is `ABC   DE`, `"2F 2F"` is `2F    2F`.
+7 or 8 characters without a space are one block across the emblem, ending at position 8, as the game's own
+`47936504` and the GTA+ Elegy's `VBFIGHTR` are: `"PARTYGRL"` is `PARTYGRL`, `"PARTYGR"` is ` PARTYGR` (also accepted
+as `read()` shows it, with the leading space). Tested on a PS5 Pro (14.40.00.05, 6 Dec 2026, nichtlegacy): a Vitello's
+`2F    2F` and a Comet S2's `PARTYGRL` (the emblem behind the T and the Y); a block of 7 isn't tested. Refused:
+`plate_characters` (anything but `A-Z`, `0-9` and the spaces between the halves, lower case too), `plate_too_long`
+(more than 3 on a side, or more than 8 without a space), `bad_plate` (nothing left of the emblem, such as `"ABC"`
+alone, a space at the start or the end, a third group, the game's placeholder `BOB  RU` or its halves `BOB` and `RU`
+in any layout, or not text). An add with a record may name its `plate`;
+without one it gets Save Garage's own `SAV  GAR` (an add without a record has none: `bad_request`). **Plate word.** A
+record's tag-1 word list can hold one of the game's 923 `plate_text` part words (slot `a622a940`, `engine/garageplates.py`,
+taken from the game's item database), each standing for a fixed plate string (`8ef0e7d4` is `BN8  21X`). The game shows
+that plate and writes it back over the tag-7 bytes, so a plate written to tag 7 alone is lost. PS5 Pro (system software
+14.40.00.05), 6 Dec 2026: before the fix, cars whose record held a word (a Comet S2 `8ef0e7d4` "BN8  21X", a Brigade
+`8cb3fb2d` "ID9  16C", a Bison 1800 `99bdf265` "CM3  14L") showed the word's plate and the game wrote it back over tag 7,
+while 8 cars without one kept the custom plate. With the word dropped, a parked Comet S2 showed GT3 RSS when called with
+the phone and the game's own re-save kept `GT3  RSS` with no plate word; a Comet S2 configuration look added with a plate
+(word dropped) and a car carried over with a plate kept theirs too. 20 of the 56 donor records carry a word (the Banshee
+`e725da1f`, for one), and so do the '88 Comet widebody looks (`8cb3fb2d`). Whenever a plate you chose is written (an
+in-place `plates` edit, or an `add` or `replace` with a `plate`: donor, stock, standout, configuration-look and police
+builds), the record's plate words are taken out and its lengths and CRC-32 worked out again; an `add` without a `plate`
+keeps the build's word, and a record whose plate isn't set is left as it is. The log entries carry `plateWordDropped`
+(the word as 8 hex, or `null`), and `read()` gives each car's `plateWord`. The log's `plate`,
 `to` and `from` are plates as `read()` shows them. `plates` changes the plate of a car the save has, named by its record id (`key`) with
 the plate `read()` gave (`from`, `""` for the placeholder): only the 8 plate bytes and the record's CRC-32 change. Only
 a car parked in a garage spot is changed (`read_only` otherwise). A record in the garage form (the plate TLV alone)
@@ -1605,7 +1743,8 @@ engine checks the same limit itself.
 Refused, with nothing written: `bad_request`, `bad_plate`, `plate_too_long`, `plate_characters` (a plate, as above),
 `read_only` (a plate the save doesn't hold as above),
 `stale_item` (a plate or upgrade edit whose car or old plate isn't in the save), `slot_in_use` (an upgrade slot that already holds another part), `unknown_model`, `unknown_property`, `experimental_only`,
-`not_supported_yet`, `no_edition_car`, `no_donor`, `no_police_build`, `model_not_garageable` (a `garage_unseen` model,
+`not_supported_yet`, `no_edition_car`, `no_donor`, `no_police_build`, `bad_slot_model` (Aircraft called with
+ScooterBrothers above), `model_not_garageable` (a `garage_unseen` model,
 added or as a replacement, without `"experimental": true`), `model_held_back` (a model Save Garage no longer adds at
 all, even with `experimental`: the CR5013, `5e2e6cb6`, which crashed the game when called on a PS5), `no_parts_record` (a car that would go in without a record, which
 spawns without wheels: a model no save or stock build has a record for, such as the Jugular, or `"record": "none"`,
@@ -1635,7 +1774,8 @@ its record names the model's own spec with the patrol car's police parts), `trac
 `properties` (all 39: `id`, `kind`, `label`, `name`, `owned`, `layoutOk`, `experimental`, `layout`, `garages`, `catalog`
 (the unlock state), `counted`, `sold`, `storyGiven`), `catalogue` (all 334: `model`, `name`, `label`, `class`, `tag`,
 `seen`, `trunk`, `edition`, `reason`, `owned` (less the held-back CR5013), `donor` with `source`, `words`, `bytes`, `upgrades` and `note`,
-`noRecord` (added on its own it would have no record, so only with `experimental`) and `editionCar`), `editionCars`
+`noRecord` (added on its own it would have no record, so only with `experimental`), `editionCar`, `callable` (an
+aircraft or other not-garageable vehicle with a record) and `slotCar` (Aircraft called with ScooterBrothers above)), `slotDefault`, `editionCars`
 (each with `experimental`: added only with `experimental`, the GTA+ Elegy; and `garageOnly`: its one-spot edition
 garage holds only that car, the Dominator Buggy and the '55 Stanier), `tracker` (Tracker removal above), `propertiesOwned` (`value`, the game's `rule` and whether they agree), `items`, `itemsFree`,
 `itemLimit`, `itemReserve`, `itemMax`, `maxVehicles`, `size`, `autosaveMax`, `upgrades` and `trunks` (`supported` and
@@ -2035,6 +2175,23 @@ folder, written with mode 600 (a `config.json` holding a sign-in that others can
 (engine/bootstrap.py) never write to the data folder's `config.json`. The `workerKey` setting of versions before 1.30.0
 is no longer read.
 
+## Unsaved edits kept across a restart (1.53.0)
+
+Each slot in `GET /api/state` carries `draftKey`: 32 hex characters, a hash of the slot's file name and the bytes its
+edits are made against (`read_slot`). The page keeps each save's draft (its edits before **Save edits**) under that key,
+so it never comes back for another save, or for a newer download or copy of the same save.
+
+- `GET /api/drafts?keys=k1,k2` returns `{"drafts": {key: {"key", "file", "at", "count", "stunts", "draft"}}}` for the
+  keys of saves open now that have a draft kept.
+- `POST /api/drafts` with `{"key", "file", "count", "stunts", "draft"}` keeps one save's draft; `"draft": null` drops it.
+  A key that isn't a save open now is refused with `bad_slot`; a draft over 1 MB with `draft_too_big`; a data folder that
+  can't be written with `draft_not_kept`.
+
+Drafts live in `<data>/drafts/<key>.json` (engine/drafts.py): at most 40 files and 16 MB, none older than 30 days. A key
+in a draft that names a credential (token, password, secret, cookie, auth) is left out. The page also keeps a copy in
+localStorage (`save-garage-drafts`, at most 12) and offers a kept draft back with Keep them or Discard; it drops one
+once nothing in it is left unsaved, since the save holds what was saved.
+
 ## Saves on this computer
 
 Every download stays on this computer, so it can be opened again, and a decrypted save file can be edited without the PS5
@@ -2169,6 +2326,26 @@ then writes only that row's flag. An equip is refused with `kept_elsewhere` as b
 
 - `GET /api/outfit-editor?file=` returns `outfiteditor.read`: per character the outfit worn (with `wornElsewhere`, the wardrobe rows worn outside its kits, and `takeOff`, those Take off can clear), the 11 outfit slots, the labels it may use, the StateNames (`states`: hash and word, where known), `shown` (each garment's StateNames in the evidence), `owned` (the garments in the character's wardrobe, `null` when it can't be read), `wholeOutfits` (the garment lists of the game's own outfits: a piece the character can't own is written only inside its whole outfit, `unowned_garment` otherwise), `untested` (catalogue garments no state is known for, `unknown_state` whatever the page picks) and `modelStates` (the state of a never-worn colour, from its model's other colours) and `problem`/`problemDetail`.
 - `GET /api/outfit-editor/export?file=&who=&slot=` returns one slot as `{"format": "save-garage-outfit", "version": 1, "character", "slot", "label", "labelName", "flag", "kits": [[garment, state]]}`.
+- `POST /api/garage/share {"file", "key": "<record id>"}` or `{"file", "keys": [...]}` (1 to 40) makes vehicle share codes of
+  parked cars of that save (engine/vehicleshare.py; [vehicle-share.md](vehicle-share.md)). It returns `{"cars": [{car, code,
+  key, model, label, plate, appName, length, tablesLength, plainLength, base, dropped, spot}], "file": "<the text of a
+  .sgvehicle.json holding them all>", "fileExt", "experimental": true, "tested": true}` or `{refused, detail}` (`stale_item`,
+  `share_not_parked`, `read_only`, `vehicle_active`, `share_no_record`, `record_shared`, `model_held_back`,
+  `share_edition_car`, `share_unsupported`, `bad_request`). `dropped` counts what was left out (`trackerWords`,
+  `trackerRows`, `marker`, `plateWords`, `cargoRows`). Nothing is written.
+- `POST /api/garage/import {"file", "code": "SGV1-..."}`, `{"file", "text": "<the text of a .sgvehicle.json>"}` or
+  `{"file", "car": {...}}` reads a shared car or file and holds each car against that save (`file` names the save, as
+  everywhere). It returns `{"cars": [{car, code, summary, check, refused, detail, trial, sent, experimental, tested}]}`
+  or `{refused, detail}` for what can't be read (`share_empty`, `share_too_long`, `share_not_code`,
+  `share_outfit_code`, `share_version`, `share_checksum`, `share_bad_code`, `share_bad_file`, `share_too_big`,
+  `share_base_changed`, `share_unknown_model`). Per car, `summary` is what the page shows (`plate`, `placeholder`,
+  `appName`, `name`, `words`, `rows`, `parts` (mod slots the parts fill), `installed`, `upgrades`, `trunk`), `check` the
+  catalogue's view (`label`, `class`, `tag`, `variant` (a standout or look the preset names), `edition`) and `refused`
+  what Save Garage refuses it with against this save (`share_edition_missing`, `share_tracker`, `share_wrong_part`,
+  `share_foreign_row`,
+  `model_held_back`, `share_edition_car`, ...). With `"target": {"spot": "<spot id>"}` or `{"replace": "<car>"}` (and
+  optionally `"plate"` and `"name"`) and one car, `trial` is the whole Garage edit tried on the save, `{log}` or
+  `{refused, detail}`; nothing is kept. The page then sends the car as a `shared` Garage edit (below).
 - `POST /api/outfit-editor/import {"code": "SG1-L-..."}` or `{"file": "<the text of a .sgoutfit.json>"}` reads a share code or an outfit file (engine/outfitshare.py; the format is in [outfit-share.md](outfit-share.md)) and returns `{"outfits": [{character, label, flag, kits, name?, pieces?}]}` or `{refused, detail}` (`share_empty`, `share_too_long`, `share_not_code`, `share_version`, `share_checksum`, `share_bad_code`, `share_bad_file`, `share_too_big`). Nothing is checked against a save there: the page puts the outfit into a slot of the Outfit editor's draft, and `check` and the save job check it as any outfit. The older `{"data": <export>}` returns `{character, slot, target}` or `{refused}`. `POST /api/outfit-editor/check {"file", "edit"}` returns `{problems, preview, pieces}` or `{refused, detail, pieces}` (`detail`: the garment, for a garment's refusal; `pieces`: each garment's own codes, `{who: {slot: {garment: [codes]}}}`, for the page's status of each piece). Neither writes anything.
 - The change is the `outfitEditor` edit of the save job: `{"outfitEditor": {"lucia": {"slots": {"563e915a": {"kits": [["51a1206f", "44e21c90"]], "label": "cbe62f7c", "flag": 0}}, "acknowledgeUnverified": false}}}` (a slot set to `null` is emptied).
   `flag` is 0-999 in shape, and must be 0 on a record without garments. `acknowledgeUnverified` lets through only `unknown_state` (a known

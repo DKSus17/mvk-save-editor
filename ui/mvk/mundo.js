@@ -143,7 +143,7 @@ const progreso = {
       body = `<div class="ck-list">${fx.map(f => `<label class="ck"><input type="checkbox" data-in="sf" data-k="${f.key}" ${comp().storyFixes?.[f.key] ? 'checked' : ''} ${f.canFix ? '' : 'disabled'}><span class="box"></span><span class="ck-t"><b>${esc(f.name)}</b> <small class="expt">EXP</small></span><span class="ck-v">${f.canFix ? L('Disponible', 'Available') : L('No hace falta', 'Not needed')}</span></label>`).join('') || `<p class="note">${L('No hay correcciones de historia para esta partida.', 'No story fixes for this save.')}</p>`}</div>`;
     } else {
       const T = data('trophies');
-      body = T === undefined ? wait() : T.failed ? failed(T) : `<div class="ck-list">${T.trophies.map(t => {
+      body = T === undefined ? wait() : T.failed ? failed(T) : `<div class="ck-list">${(T.trophies || []).map(t => {
         const on = t.settable && t.plan && trophyPicked(t), done = t.state === 'done';
         return `<label class="ck ${done ? 'done' : ''}"><input type="checkbox" data-in="tro" data-id="${esc(t.id)}" ${on || done ? 'checked' : ''} ${t.settable && !done ? '' : 'disabled'}><span class="box"></span>
           <span class="ck-t"><b>${esc(t.name)}</b> <small class="grade ${t.grade}">${esc(t.grade)}</small></span><span class="ck-v">${done ? L('Hecho', 'Done') : t.settable ? L('Se puede marcar', 'Can be set') : L('Se juega', 'Play it')}</span></label>`; }).join('')}</div>`;
@@ -157,7 +157,7 @@ const progreso = {
     sf: b => { const d = compW(), m = d.storyFixes ||= {}; if (m[b.dataset.k]) delete m[b.dataset.k]; else m[b.dataset.k] = true; if (!Object.keys(m).length) delete d.storyFixes; tidyComp(); bump(); },
     'pg-all': async () => {
       const c = C(); if (!dataReady(c)) return;
-      if ((S.ui.pg || {}).tab === 'tro') { const T = data('trophies'); if (dataReady(T)) for (const t of T.trophies) if (t.settable && t.plan && t.state !== 'done' && !trophyPicked(t)) await setTrophy(t, true); return; }
+      if ((S.ui.pg || {}).tab === 'tro') { const T = data('trophies'); if (dataReady(T)) for (const t of T.trophies || []) if (t.settable && t.plan && t.state !== 'done' && !trophyPicked(t)) await setTrophy(t, true); return; }
       let stunts = false;
       for (const l of c.checklist?.lines || []) { if (lineDone(l) || linePicked(l.key) || EXP_LINES.has(l.key) || !lineReady(l.key)) continue; if (LINE_PICK[l.key][0] === 'stunts') stunts = true; else setLine(l.key, true); }
       if (stunts) await setStunts(true);
@@ -166,7 +166,7 @@ const progreso = {
   input(el) {
     if (el.dataset.in === 'line') setLine(el.dataset.k, el.checked);
     if (el.dataset.in === 'sf') progreso.act.sf(el);
-    if (el.dataset.in === 'tro') { const T = data('trophies'), t = dataReady(T) && T.trophies.find(x => x.id === el.dataset.id); if (t) setTrophy(t, el.checked); }
+    if (el.dataset.in === 'tro') { const T = data('trophies'), t = dataReady(T) && T.trophies?.find(x => x.id === el.dataset.id); if (t) setTrophy(t, el.checked); }
   }
 };
 function trophyPicked(t) {
@@ -215,7 +215,7 @@ const mundo = {
             <div class="row-acts"><button class="btn ${fogOn ? 'pri' : ''}" data-a="fog" ${fog && !fog.problem && (fog.missing > 0 || fogOn) ? '' : 'disabled'}>${fogOn ? L('Se revelará', 'Will be revealed') : fog?.missing === 0 ? L('Mapa completo', 'Map complete') : L('Revelar mapa', 'Reveal map')}</button></div></div></div>`;
     }
     const P = w.teleport, t = world().teleport, m = u.marker;
-    if (!P || P.problem) return `<div class="panel"><p class="lead">${L('El teletransporte no está disponible para esta partida.', 'Teleport isn’t available for this save.')}</p></div>`;
+    if (!P || P.problem || !Array.isArray(P.spots)) return `<div class="panel"><p class="lead">${L('El teletransporte no está disponible para esta partida.', 'Teleport isn’t available for this save.')}</p></div>`;
     const spot = t?.spot ? P.spots.find(x => x.id === t.spot) : null;
     const xyz = t?.custom || (m && u.res ? {x: m.x, y: m.y, z: u.res.z} : spot ? {x: spot.x, y: spot.y, z: spot.z} : P.position);
     const areas = [...new Set(P.spots.map(x => x.area))];
@@ -242,9 +242,9 @@ const mundo = {
   input(el) {
     const w = W(), u = S.ui.wo, ww = worldW();
     if (el.dataset.in === 'hour' || el.dataset.in === 'minute') {
-      const cur = ww.time || {hour: w.clock.hour, minute: w.clock.minute}, v = Math.max(0, Math.min(el.dataset.in === 'hour' ? 23 : 59, Math.round(Number(el.value) || 0)));
+      const ck = w.clock || {hour: 0, minute: 0}, cur = ww.time || {hour: ck.hour, minute: ck.minute}, v = Math.max(0, Math.min(el.dataset.in === 'hour' ? 23 : 59, Math.round(Number(el.value) || 0)));
       const nt = {...cur, [el.dataset.in]: v};
-      if (nt.hour === w.clock.hour && nt.minute === w.clock.minute) delete ww.time; else ww.time = nt;
+      if (nt.hour === ck.hour && nt.minute === ck.minute) delete ww.time; else ww.time = nt;
       tidyWorld(); bump(); return;
     }
     const P = w.teleport;
@@ -252,7 +252,7 @@ const mundo = {
     if (el.dataset.in === 'level') { u.level = el.value; if (u.marker) placeMarker(u.marker.x, u.marker.y); return; }
     if (el.dataset.in === 'xyz') {
       const vals = Object.fromEntries([...document.querySelectorAll('[data-in="xyz"]')].map(i => [i.dataset.k, Number(i.value)]));
-      if ([vals.x, vals.y, vals.z].every(Number.isFinite)) { const B = P.bounds; if (vals.x < B.x[0] || vals.x > B.x[1] || vals.y < B.y[0] || vals.y > B.y[1]) { u.problem = L('Fuera del mapa.', 'Outside the map.'); bump(); return; }
+      if ([vals.x, vals.y, vals.z].every(Number.isFinite)) { const B = P?.bounds; if (!B) return; if (vals.x < B.x[0] || vals.x > B.x[1] || vals.y < B.y[0] || vals.y > B.y[1]) { u.problem = L('Fuera del mapa.', 'Outside the map.'); bump(); return; }
         ww.teleport = {custom: {x: vals.x, y: vals.y, z: vals.z}}; u.marker = {x: vals.x, y: vals.y}; u.res = {z: vals.z}; u.problem = ''; marks(); bump(); }
     }
   },
@@ -315,7 +315,7 @@ const estadisticas = {
   view() {
     const d = data('slot'); if (d === undefined) return wait(); if (d.failed) return failed(d);
     const u = S.ui.stx ||= {tab: 'sum', q: ''};
-    const F = d.featured, byId = id => F.find(f => f.id === id);
+    const F = d.featured || [], byId = id => F.find(f => f.id === id);
     const head = `<h1 class="big">${L('Estadísticas', 'Stats')}</h1>${pills([['sum', L('Resumen', 'Summary')], ['all', L('Todas las estadísticas', 'All stats')], ['tro', L('Contadores de trofeos', 'Trophy counters')]], u.tab, 'sttab')}`;
     if (u.tab === 'sum') {
       const rows = SUMMARY.map(byId).filter(Boolean);
@@ -332,11 +332,11 @@ const estadisticas = {
   bar() { return null; },
   act: {
     sttab: b => { S.ui.stx.tab = b.dataset.sttab; bump(); },
-    'st-max': () => { const d = data('slot'); if (!dataReady(d)) return; for (const f of d.featured) { if (f.max == null || f.unit === 'percent' || f.category === 'progress') continue; for (const e of f.entries) if (!(f.autoTotal && e.owner === 0) && e.type !== 'bool') setStat(f, e, f.max); } toast(L('Estadísticas al máximo. Guarda para aplicarlo.', 'Stats maxed. Save to apply it.')); }
+    'st-max': () => { const d = data('slot'); if (!dataReady(d)) return; for (const f of d.featured || []) { if (f.max == null || f.unit === 'percent' || f.category === 'progress') continue; for (const e of f.entries) if (!(f.autoTotal && e.owner === 0) && e.type !== 'bool') setStat(f, e, f.max); } toast(L('Estadísticas al máximo. Guarda para aplicarlo.', 'Stats maxed. Save to apply it.')); }
   },
   input(el) {
     if (el.dataset.in === 'stq') { S.ui.stx.q = el.value; bump(); return; }
-    if (el.dataset.in === 'stat') { const d = data('slot'), f = d.featured.find(x => x.id === el.dataset.f), e = f?.entries.find(x => kStat(x) === el.dataset.k); if (e) setStat(f, e, Number(el.value) || 0); }
+    if (el.dataset.in === 'stat') { const d = data('slot'), f = d.featured?.find(x => x.id === el.dataset.f), e = f?.entries.find(x => kStat(x) === el.dataset.k); if (e) setStat(f, e, Number(el.value) || 0); }
   },
   keepFocus: true
 };

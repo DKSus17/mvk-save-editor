@@ -52,7 +52,7 @@ const armas = {
     who: b => { const u = u0('wp'); u.who = b.dataset.who; u.sel = null; bump(); },
     wview: b => { u0('wp').view = b.dataset.wview; bump(); },
     wsel: b => { u0('wp').sel = b.dataset.id; bump(); },
-    'add-guns': () => { const u = u0('wp'), c = gunsOf(u.who); for (const x of [...(c.offered || []), ...(c.left || [])]) if (!gunPicked(u.who, x.id, false)) toggleGun(u.who, x.id, false); toast(L('Armas marcadas para añadir.', 'Guns marked to add.')); }
+    'add-guns': () => { const u = u0('wp'), c = gunsOf(u.who); if (!c) return; for (const x of [...(c.offered || []), ...(c.left || [])]) if (!gunPicked(u.who, x.id, false)) toggleGun(u.who, x.id, false); toast(L('Armas marcadas para añadir.', 'Guns marked to add.')); }
   },
   input(el) {
     const u = u0('wp');
@@ -110,7 +110,7 @@ const inventario = {
     const u = u0('inv'), d = data('slot'); if (d === undefined) return wait(); if (d.failed) return failed(d);
     const c = consOf(u.who); if (!c || c.problem) return `<div class="panel"><p class="lead">${L('El inventario de este personaje no se puede leer.', 'This character’s inventory can’t be read.')}</p></div>`;
     return `<div class="side-h"><h1 class="big">${L('Inventario', 'Inventory')}</h1>${whoPills(u.who)}</div>
-      <div class="inv-grid">${c.consumables.map((x, i) => { const on = picked('consumables', u.who, x.id), v = on ? x.max : x.value, col = AMMO_COL[i % 4];
+      <div class="inv-grid">${(c.consumables || []).map((x, i) => { const on = picked('consumables', u.who, x.id), v = on ? x.max : x.value, col = AMMO_COL[i % 4];
         return `<div class="card inv"><div class="eyebrow">${L('CONSUMIBLE', 'CONSUMABLE')}</div><h3>${esc(L(CONS_ES[x.key] || x.label, x.label))}</h3>${ring(x.max ? v / x.max : 0, col, 110, 8, nf(v))}
           <div class="inv-f"><span class="note">${L('Capacidad', 'Capacity')} ${nf(x.max)}</span><button class="btn sm ${on ? 'pri' : ''}" data-a="cmax" data-id="${x.id}" ${x.state === 'full' && !on ? 'disabled' : ''}>${x.state === 'full' && !on ? L('Lleno', 'Full') : on ? L('Al máximo', 'Maxed') : L('Máximo', 'Max')}</button></div></div>`; }).join('')}</div>`;
   },
@@ -118,7 +118,7 @@ const inventario = {
   act: {
     who: b => { u0('inv').who = b.dataset.who; bump(); },
     cmax: b => { const w = u0('inv').who; togglePick('consumables', w, b.dataset.id, !picked('consumables', w, b.dataset.id)); },
-    call: () => { for (const w of ['lucia', 'jason']) { const c = consOf(w); if (!c || c.problem) continue; for (const x of c.consumables) if (x.state !== 'full' && !picked('consumables', w, x.id)) togglePick('consumables', w, x.id, true); } }
+    call: () => { for (const w of ['lucia', 'jason']) { const c = consOf(w); if (!c || c.problem) continue; for (const x of c.consumables || []) if (x.state !== 'full' && !picked('consumables', w, x.id)) togglePick('consumables', w, x.id, true); } }
   }
 };
 

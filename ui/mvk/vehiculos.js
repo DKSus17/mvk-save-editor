@@ -22,6 +22,9 @@ const plannedSpots = () => { const gv = new Set(gives()), out = [];
   return out; };
 const freeSpots = () => { const g = G(); if (!dataReady(g) || !g.spots) return []; const taken = new Set((garageDraft().add || []).map(a => a.spot).filter(Boolean));
   return [...g.spots, ...plannedSpots()].filter(x => x.free && !taken.has(x.id)).sort((a, b) => (+!!a.experimental - +!!b.experimental)); };
+// what the engine only takes with the experimental switch (model_not_garageable, no_parts_record, experimental_only), as the classic page's gaNeedsExp
+const needsExp = m => !!m && !m.special && (m.tag === 'garage_unseen' || !!m.noRecord || !!m.gameBuild);
+const freeSpotExp = id => { const g = G(); return !!id && dataReady(g) && [...(g.spots || []), ...plannedSpots()].some(s => s.id === id && s.experimental); };
 const pic = v => v.preset ? standoutArt(v) : carArt(v.model) || standoutArt({model: v.model});
 const total = () => { const g = G(); const gd = garageDraft(); return dataReady(g) && g.vehicles ? g.vehicles.length + (gd.add || []).length - (gd.remove || []).length : 0; };
 function tidy() { const gd = garageDraft(); for (const k of Object.keys(gd)) if (Array.isArray(gd[k]) && !gd[k].length) delete gd[k]; if (gd.properties && !gd.properties.give?.length) delete gd.properties; const d = draft(); if (!Object.keys(gd).filter(k => k !== 'experimental').length) delete d.garage; }
@@ -74,7 +77,7 @@ const garaje = {
 };
 function carAction(v, k) {
   const gd = garageDraft();
-  if (k === '3d') { S.ui.shop = {sel: v.key}; window.dispatchEvent(new CustomEvent('mvk-go', {detail: 'taller'})); return; }
+  if (k === '3d') { S.ui.shop = {sel: vid(v)}; window.dispatchEvent(new CustomEvent('mvk-go', {detail: 'taller'})); return; }
   if (k === 'track') { const s = new Set(gd.untrack || []); s.has(v.key) ? s.delete(v.key) : s.add(v.key); gd.untrack = [...s]; tidy(); bump(); return; }
   if (k === 'rm') {
     modal(`<div class="eyebrow c">${L('GARAJE', 'GARAGE')}</div><h3>${L('¿Quitar vehículo?', 'Remove vehicle?')}</h3><p>${esc(label(v.model))} · ${esc(spotLabel(v))}. ${L('Se quitará de la partida al guardar.', 'It is removed from the save when you save.')}</p>
@@ -99,7 +102,7 @@ function carAction(v, k) {
 function addCarDialog() {
   const g = G(); if (!dataReady(g)) return;
   const spots = freeSpots();
-  const list = g.catalogue.filter(m => !m.noRecord && !m.edition && m.label && shown(m)).sort((a, b) => a.label.localeCompare(b.label));
+  const list = (g.catalogue || []).filter(m => !m.noRecord && !m.edition && m.label && shown(m)).sort((a, b) => a.label.localeCompare(b.label));
   const draw = q => `<div class="eyebrow t">${L('GARAJE', 'GARAGE')}</div><h3>${L('Añadir vehículo', 'Add vehicle')}</h3>
     <label class="fld"><span>${L('PLAZA DE DESTINO', 'TARGET SPOT')}</span><select class="in" id="add-spot">${spots.map(s => `<option value="${esc(s.id)}">${esc(s.label)} · ${L('Plaza', 'Spot')} ${s.index + 1}${s.experimental ? ' · exp.' : ''}</option>`).join('') || `<option value="">${L('Sin plazas libres', 'No free spots')}</option>`}</select></label>
     <input class="in" id="add-q" placeholder="${L('Buscar modelo', 'Search model')}" value="${esc(q)}" autocomplete="off">
@@ -109,8 +112,8 @@ function addCarDialog() {
     if (a !== 'pick') return;
     const spot = document.getElementById('add-spot')?.value;
     if (!spot) { toast(L('No hay plazas libres.', 'No free spots.')); return; }
-    const gd = garageDraft(); (gd.add ||= []).push({model: b.dataset.model, spot, record: 'donor', plate: randomPlate()});
-    if (spots.find(s => s.id === spot)?.experimental) gd.experimental = true;
+    const gd = garageDraft(); (gd.add ||= []).push({model: b.dataset.model, spot, plate: randomPlate()});   // record: the engine's own choice (auto)
+    if (spots.find(s => s.id === spot)?.experimental || needsExp(cat().get(b.dataset.model))) gd.experimental = true;
     closeModal(); toast(L('Se añadirá al guardar.', 'It is added when you save.')); bump();
   }, 'dlg-wide');
   const q = document.getElementById('add-q');
@@ -144,7 +147,8 @@ function garagesPanel(g) {
     <div class="gar-grid">${norm.map(card).join('')}</div>${u.more ? `<div class="gar-grid">${more.map(card).join('')}</div>` : ''}`;
 }
 
-// ---- Taller 3Dconst modsCache = {};
+// ---- Taller 3D
+const modsCache = {};
 function slotsFor(model) {
   const g = G(); const own = dataReady(g) && g.mods?.models?.[model]; if (own) return own;
   if (modsCache[model]) return modsCache[model];
@@ -218,27 +222,27 @@ const especiales = {
     const g = G(); if (g === undefined) return wait(); if (g.failed) return failed(g); if (g.problem && !g.vehicles) return cantRead();
     const u = S.ui.sp ||= {tab: 'stand', group: 'police'};
     const gd = garageDraft(), adds = gd.add || [], expOn = !!gd.experimental;
-    const spots = freeSpots();
+    const spots = freeSpots(), standouts = g.standouts || [], editionCars = g.editionCars || [], policeLooks = g.policeLooks || [];
+    if (!spots.some(s => s.id === u.spot)) u.spot = spots[0]?.id;
     const head = `<h1 class="big">${L('Vehículos especiales', 'Special vehicles')}</h1>${pills([['stand', L('Destacados', 'Standouts')], ['ed', L('Edición', 'Edition')], ['pol', L('Policía y emergencias', 'Police and emergency')]], u.tab, 'sptab')}`;
     const target = `<div class="card dest"><div><div class="eyebrow">${L('PLAZA DE DESTINO', 'TARGET SPOT')}</div><select class="in" data-in="spot">${spots.map(s => `<option value="${esc(s.id)}" ${s.id === u.spot ? 'selected' : ''}>${esc(s.label)} · ${L('Plaza libre', 'Free spot')} ${s.index + 1}</option>`).join('') || `<option value="">${L('Sin plazas libres', 'No free spots')}</option>`}</select></div>
       <div class="dest-r">${exp()}<span class="note">${L('Las variantes destacadas se activan solas al añadirlas.', 'Standout variants turn this on by themselves when added.')}</span><label class="switch"><input type="checkbox" data-in="exp" ${expOn ? 'checked' : ''}><span></span></label></div></div>`;
-    if (!spots.some(s => s.id === u.spot)) u.spot = spots[0]?.id;
     const inCls = x => { const m = cat().get(x.model); return shown(m) && inCat(m || {}, u.cls); };
-    const spModels = tab => (tab === 'stand' ? g.standouts.filter(s => s.image) : g.editionCars).filter(x => shown(cat().get(x.model))).map(x => cat().get(x.model) || {});
+    const spModels = tab => (tab === 'stand' ? standouts.filter(s => s.image) : editionCars).filter(x => shown(cat().get(x.model))).map(x => cat().get(x.model) || {});
     const catRow = tab => `<div class="cat-bar">${catBtn(spModels(tab), u.cls, 'spcls')}</div>`;
     if (u.tab === 'stand') {
-      return head + catRow('stand') + `<div class="stand-row">${g.standouts.filter(s => s.image && inCls(s)).slice(0, 60).map(s => { const on = adds.some(a => a.standout === s.preset && a.model === s.model);
+      return head + catRow('stand') + `<div class="stand-row">${standouts.filter(s => s.image && inCls(s)).slice(0, 60).map(s => { const on = adds.some(a => a.standout === s.preset && a.model === s.model);
         return `<button class="card photo stand ${on ? 'on' : ''}" style="background-image:url('art/standouts/${esc(s.image)}')" data-a="stand" data-model="${s.model}" data-preset="${s.preset}"><b>${esc(s.name)}</b>${on ? pill(L('SE AÑADIRÁ', 'TO ADD')) : ''}</button>`; }).join('')}</div>` + target;
     }
     if (u.tab === 'ed') {
-      return head + catRow('ed') + `<div class="ed-grid">${g.editionCars.filter(inCls).map(e => { const on = adds.some(a => a.edition && a.model === e.model);
+      return head + catRow('ed') + `<div class="ed-grid">${editionCars.filter(inCls).map(e => { const on = adds.some(a => a.edition && a.model === e.model);
         return `<div class="card ed"><div class="ed-pic" style="${carArt(e.model) ? `background-image:url('${carArt(e.model)}')` : ''}"></div><div class="eyebrow">${esc(e.edition || '')}</div><h3>${esc(e.label || e.name)}</h3>
           <p class="note">${esc(e.garageLabel || '')}${e.experimental ? ' · ' + L('experimental', 'experimental') : ''}</p>
           ${e.owned ? pill(L('EN TU GARAJE', 'IN YOUR GARAGE')) : `<button class="btn sm ${on ? 'pri' : ''}" data-a="ed" data-model="${e.model}">${on ? L('Se añadirá', 'Will be added') : L('Añadir', 'Add')}</button>`}</div>`; }).join('') || `<p class="note">${L('No hay coches de edición en esta partida.', 'No edition cars in this save.')}</p>`}</div>` + target;
     }
-    const groups = [...new Set(g.policeLooks.map(x => x.group))];
+    const groups = [...new Set(policeLooks.map(x => x.group))];
     if (!groups.includes(u.group)) u.group = groups[0];
-    const looks = g.policeLooks.filter(x => x.group === u.group);
+    const looks = policeLooks.filter(x => x.group === u.group);
     if (!looks.some(x => x.id === u.look)) u.look = looks[0]?.id;
     const look = looks.find(x => x.id === u.look);
     const GN = {police: ['Policía', 'Police'], fire: ['Bomberos', 'Fire'], ems: ['Emergencias', 'Ambulance'], ambulance: ['Ambulancia', 'Ambulance'], other: ['Otros', 'Other']};
@@ -260,26 +264,38 @@ const especiales = {
   bar() { return {extra: [{t: L('Añadir vehículo', 'Add vehicle'), a: 'sp-add'}]}; },
   act: {
     sptab: b => { S.ui.sp.tab = b.dataset.sptab; S.ui.sp.cls = ''; bump(); },
-    spcls: b => { const g = G(), u = S.ui.sp; catOpen(b, (u.tab === 'stand' ? g.standouts.filter(s => s.image) : g.editionCars).filter(x => shown(cat().get(x.model))).map(x => cat().get(x.model) || {}), u.cls, k => { u.cls = k; bump(); }); },
+    spcls: b => { const g = G(), u = S.ui.sp; catOpen(b, (u.tab === 'stand' ? (g.standouts || []).filter(s => s.image) : g.editionCars || []).filter(x => shown(cat().get(x.model))).map(x => cat().get(x.model) || {}), u.cls, k => { u.cls = k; bump(); }); },
     stand: b => { const u = S.ui.sp; u.pick = {standout: b.dataset.preset, model: b.dataset.model}; addSpecial(); },
     ed: b => { const gd = garageDraft(), m = b.dataset.model; const on = (gd.add || []).some(a => a.edition && a.model === m);
-      gd.add = on ? gd.add.filter(a => !(a.edition && a.model === m)) : [...(gd.add || []), {model: m, edition: true}]; tidy(); bump(); },
+      gd.add = on ? gd.add.filter(a => !(a.edition && a.model === m)) : [...(gd.add || []), {model: m, edition: true}];
+      if (!on && (G().editionCars || []).find(e => e.model === m)?.experimental) gd.experimental = true; tidy(); bump(); },
     look: b => { S.ui.sp.look = b.dataset.id; bump(); },
-    'sp-add': () => { const u = S.ui.sp; if (u.tab === 'pol') { const g = G(), x = g.policeLooks.find(l => l.id === u.look); if (x) { u.pick = {police: true, model: x.model, variant: x.variant}; addSpecial(); } } else toast(L('Elige un vehículo de la lista.', 'Pick a vehicle from the list.')); }
+    'sp-add': () => { const u = S.ui.sp; if (u.tab === 'pol') { const g = G(), x = (g.policeLooks || []).find(l => l.id === u.look); if (x) { u.pick = {police: true, model: x.model, variant: x.variant}; addSpecial(); } } else toast(L('Elige un vehículo de la lista.', 'Pick a vehicle from the list.')); }
   },
   input(el) {
     const u = S.ui.sp;
     if (el.dataset.in === 'spot') u.spot = el.value;
     if (el.dataset.in === 'group') { u.group = el.value; u.look = null; bump(); }
-    if (el.dataset.in === 'exp') { const gd = garageDraft(); if (el.checked) gd.experimental = true; else { delete gd.experimental; gd.add = (gd.add || []).filter(a => !a.standout); } tidy(); bump(); }
+    if (el.dataset.in === 'exp') {
+      const gd = garageDraft();
+      if (el.checked) gd.experimental = true;
+      else {
+        gd.add = (gd.add || []).filter(a => !a.standout);
+        // other picks that only save with it on keep it on (a model the engine takes only as experimental, a given safehouse, changed parts)
+        const still = (gd.add || []).some(a => !a.edition && (needsExp(cat().get(a.model)) || /:ambient:/.test(a.spot || '') || freeSpotExp(a.spot)))
+          || (gd.mods || []).length || props().some(p => p.experimental && gives().includes(p.id.toLowerCase()));
+        if (still) { gd.experimental = true; toast(L('Sigue activado: otros cambios lo necesitan para guardarse.', 'It stays on: other edits need it to save.')); } else delete gd.experimental;
+      }
+      tidy(); bump();
+    }
   }
 };
 function addSpecial() {
   const u = S.ui.sp, p = u.pick, gd = garageDraft();
+  const same = a => a.model === p.model && (p.standout ? a.standout === p.standout : a.police && (a.variant || null) === (p.variant || null));
+  if ((gd.add || []).some(same)) { gd.add = gd.add.filter(a => !same(a)); tidy(); bump(); return; }   // taking one back needs no free spot
   if (!u.spot) { toast(L('No hay plazas libres para añadirlo.', 'No free spot to add it to.')); return; }
   if (p.standout) gd.experimental = true;   // standouts need the experimental flag; it is turned on by itself
-  const same = a => a.model === p.model && (p.standout ? a.standout === p.standout : a.police && (a.variant || null) === (p.variant || null));
-  if ((gd.add || []).some(same)) { gd.add = gd.add.filter(a => !same(a)); tidy(); bump(); return; }
   (gd.add ||= []).push({model: p.model, spot: u.spot, record: 'donor', ...(p.standout ? {} : {plate: randomPlate()}), ...(p.standout ? {standout: p.standout} : {}), ...(p.police ? {police: true} : {}), ...(p.police && p.variant ? {variant: p.variant} : {})});
   toast(L('Se añadirá al guardar.', 'It is added when you save.')); bump();
 }
@@ -322,7 +338,7 @@ const mkCat = (key, title, pred) => ({
     const u = S.ui[key] ||= {q: '', cls: ''};
     const gd = garageDraft(), adds = gd.add || [], spots = freeSpots();
     if (!spots.some(s => s.id === u.spot)) u.spot = spots[0]?.id;
-    const all = g.catalogue.filter(m => m.label && shown(m) && pred(m));
+    const all = (g.catalogue || []).filter(m => m.label && shown(m) && pred(m));
     const q = (u.q || '').toLowerCase();
     const list = all.filter(m => inCat(m, u.cls) && (!q || (m.label + ' ' + m.name + ' ' + m.class).toLowerCase().includes(q)))
       .sort((a, b) => (+!!a.noRecord - +!!b.noRecord) || ordIx(a.class) - ordIx(b.class) || a.label.localeCompare(b.label));
@@ -336,14 +352,15 @@ const mkCat = (key, title, pred) => ({
       <div class="cat-grid">${list.map(card).join('')}</div>`;
   },
   act: {
-    ccls: b => catOpen(b, G().catalogue.filter(m => m.label && shown(m) && pred(m)), S.ui[key].cls, k => { S.ui[key].cls = k; bump(); }),
+    ccls: b => catOpen(b, (G().catalogue || []).filter(m => m.label && shown(m) && pred(m)), S.ui[key].cls, k => { S.ui[key].cls = k; bump(); }),
     'cat-add': b => {
       const g = G(), u = S.ui[key], gd = garageDraft(), model = b.dataset.model, m = cat().get(model);
       const same = a => a.model === model && !a.standout && !a.police;
       if ((gd.add || []).some(same)) { gd.add = gd.add.filter(a => !same(a)); tidy(); bump(); return; }
-      if (m.noRecord) gd.experimental = true;
+      if (!m) return;
       if (!u.spot && !m.edition) { toast(L('No hay plazas libres para añadirlo.', 'No free spot to add it to.')); return; }
-      (gd.add ||= []).push(m.edition ? {model, edition: true} : {model, spot: u.spot, record: 'donor', plate: randomPlate()});
+      if (needsExp(m) || (!m.edition && freeSpots().find(s => s.id === u.spot)?.experimental)) gd.experimental = true;
+      (gd.add ||= []).push(m.edition ? {model, edition: true} : {model, spot: u.spot, ...(m.noRecord ? {} : {plate: randomPlate()})});   // a car with no record has no plate
       toast(L('Se añadirá al guardar.', 'It is added when you save.')); bump();
     }
   },

@@ -296,8 +296,8 @@ const datos = {
     } else {
       const I = u.items;
       const crumbs = [`<button class="lnk" data-a="sd-up" data-n="0">${esc(s?.name || '')}</button>`, ...u.path.map((p, i) => `<button class="lnk" data-a="sd-up" data-n="${i + 1}">${esc(String(p))}</button>`)].join(' / ');
-      right = `<div class="card sd-right"><div class="sd-crumbs">${crumbs}</div>${!I ? wait() : I.failed ? `<p class="note">${esc(errText(I.failed))}</p>` : `<div class="sd-fields">${I.items.map(x => sdRow(s, u.path, x, I.readOnly)).join('')}</div>
-        ${I.total > I.offset + I.items.length ? `<button class="btn sm" data-a="sd-more">${L('Más', 'More')} (${nf(I.total - I.offset - I.items.length)})</button>` : ''}`}
+      right = `<div class="card sd-right"><div class="sd-crumbs">${crumbs}</div>${!I ? wait() : I.failed ? `<p class="note">${esc(errText(I.failed))}</p>` : `<div class="sd-fields">${(I.items || []).map(x => sdRow(s, u.path, x, I.readOnly)).join('')}</div>
+        ${I.total > I.offset + (I.items || []).length ? `<button class="btn sm" data-a="sd-more">${L('Más', 'More')} (${nf(I.total - I.offset - (I.items || []).length)})</button>` : ''}`}
         <div class="row-acts"><button class="btn sm" data-a="sd-close">${L('Cerrar sección', 'Close section')}</button></div></div>`;
     }
     return `<h1 class="big">${L('Datos del guardado', 'Save data')}</h1><p class="lead">${L('Secciones y campos del archivo abierto.', 'The open file’s sections and fields.')}</p><div class="sd-grid">${left}${right}</div>`;
@@ -330,11 +330,11 @@ function sdRow(s, path, x, ro) {
 }
 async function loadItems(more) {
   const u = S.ui.sd, f = slot()?.file; if (!f) return;
-  const off = more && u.items ? u.items.offset + u.items.items.length : 0;
+  const off = more && u.items?.items ? u.items.offset + u.items.items.length : 0;
   if (!more) u.items = null; bump();
   try {
     const r = await api(`/api/savedata?file=${encodeURIComponent(f)}&section=${u.sec}&path=${encodeURIComponent(JSON.stringify(u.path))}&offset=${off}`);
-    u.items = more && u.items ? {...r, offset: u.items.offset, items: [...u.items.items, ...r.items]} : r;
+    u.items = more && u.items?.items ? {...r, offset: u.items.offset, items: [...u.items.items, ...(r.items || [])]} : r;
   } catch (e) { u.items = {failed: e.code || 'request_failed'}; }
   bump();
 }

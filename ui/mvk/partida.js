@@ -8,7 +8,7 @@ const statusSave = () => { const s = slot(); return s ? `${L('Guardado', 'Save')
 export {statusSave};
 const itemsOf = () => slot()?.items || [];
 const cashOf = w => itemsOf().find(x => x.kind === 'cash' && x.inv === (w === 'jason' ? 1 : 0));
-const featured = (id, file) => { const d = data('slot', file); return dataReady(d) ? d.featured.find(f => f.id === id) : null; };
+const featured = (id, file) => { const d = data('slot', file); return dataReady(d) ? d.featured?.find(f => f.id === id) : null; };
 export const playtime = () => {
   const f = featured('time_played'); const e = f && (f.entries.find(x => x.owner === 0) || f.entries[0]);
   if (!e) return ''; const m = Math.floor(e.value / 60000); return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min`;

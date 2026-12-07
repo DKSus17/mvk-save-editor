@@ -2,7 +2,7 @@
 // the native screens. Every screen is an object {view, bar, act, input, mount, needSave, live, fill} in its area's module.
 import {afterSave} from './pcsave.js';
 import {S, $, $$, L, LANGS, RTL, esc, nf, api, toast, modal, closeModal, menu, closeMenu, slot, slots, slotName, platform, hasSave, setLang, dirty, pending, saveNow,
-  copyDialog, afterWrite, dropDraft, draft, onRefresh, refresh, bump, forget} from './core.js';
+  copyDialog, afterWrite, dropDraft, draft, onRefresh, refresh, bump, forget, errText} from './core.js';
 import {screens as A} from './partida.js';
 import {screens as B} from './vehiculos.js';
 import {screens as Cq} from './equipo.js';
@@ -66,13 +66,48 @@ function view() {
   if (key === S.vkey) return;
   S.vkey = key;
   const v = $('#view'), a = document.activeElement, keep = a && v.contains(a) && a.dataset?.in ? {sel: `[data-in="${a.dataset.in}"]${a.dataset.k ? `[data-k="${CSS.escape(a.dataset.k)}"]` : ''}${a.dataset.key ? `[data-key="${CSS.escape(a.dataset.key)}"]` : ''}`, s: a.selectionStart, e: a.selectionEnd} : null;
-  const scroll = v.scrollTop;
+  const scroll = v.scrollTop, page = document.scrollingElement, pageY = page?.scrollTop || 0, inner = keepScroll(v), tall = v.scrollHeight;
   const gated = sc.needSave && !hasSave(st);
-  v.className = (sc.fill && !gated ? 'fill ' : '') + 'v-' + S.tab;
+  const cls = (sc.fill && !gated ? 'fill ' : '') + 'v-' + S.tab, same = v.className === cls;
+  v.className = cls;
   v.innerHTML = gated ? gate() : sc.view();
+  // the same screen drawn again keeps its place: pictures and lists drawn anew start with no height, so the view is held
+  // at its old height until they have loaded (otherwise the browser pulls the scroll up and it stays there)
+  if (same && !sc.fill && (scroll || pageY)) holdHeight(v, tall);
   v.scrollTop = scroll;
+  if (page) page.scrollTop = pageY;
+  if (same) inner();                                  // its lists stay where they were
   if (keep) { const n = v.querySelector(keep.sel); if (n) { n.focus({preventScroll: true}); try { if (keep.s != null) n.setSelectionRange(keep.s, keep.e); } catch { /* number inputs */ } } }
   if (!gated) sc.mount?.();
+}
+// the scrolled lists inside the view (thumbnails, the arsenal, the catalogue, checklists…), found again in the new drawing
+// by their tag and classes and their place among the elements with the same ones
+function keepScroll(v) {
+  const sig = el => el.tagName + '.' + [...el.classList].filter(c => c !== 'on').sort().join('.');
+  const saved = [], seen = {};
+  for (const el of v.querySelectorAll('*')) {
+    const k = sig(el), i = seen[k] = (seen[k] ?? -1) + 1;
+    if (el.scrollTop || el.scrollLeft) saved.push([k, i, el.scrollTop, el.scrollLeft]);
+  }
+  return () => {
+    if (!saved.length) return;
+    const now = {};
+    for (const el of v.querySelectorAll('*')) { const k = sig(el); (now[k] ||= []).push(el); }
+    for (const [k, i, t, l] of saved) { const el = now[k]?.[i]; if (el) { el.scrollTop = t; el.scrollLeft = l; } }
+  };
+}
+let holdT = 0;
+function holdHeight(v, tall) {
+  v.querySelector(':scope > .scroll-hold')?.remove();
+  const gap = tall - v.scrollHeight; if (gap <= 0) return;
+  const h = document.createElement('div'); h.className = 'scroll-hold'; h.setAttribute('aria-hidden', 'true'); h.style.cssText = `height:${gap}px;pointer-events:none`;
+  v.append(h);
+  const imgs = [...v.querySelectorAll('img')].filter(i => !i.complete);
+  clearTimeout(holdT);
+  const done = () => { clearTimeout(holdT); if (h.isConnected) h.remove(); };
+  if (!imgs.length) { holdT = setTimeout(done, 120); return; }
+  let left = imgs.length; for (const i of imgs) { const f = () => { if (--left <= 0) done(); }; i.addEventListener('load', f, {once: true}); i.addEventListener('error', f, {once: true}); }
+  holdT = setTimeout(done, 1500);
 }
 function gate() {
   return `<div class="card photo gate" style="background-image:url('art/texture-night-city-1600.webp')"><div class="eyebrow c">${L('SIN PARTIDA', 'NO SAVE')}</div><h1 class="big">${L('Primero necesitas una partida', 'You need a save first')}</h1>
@@ -108,8 +143,10 @@ async function poll() {
     const mine = S.saving && j.status !== 'running' && ['patch', 'restore'].includes(j.kind);
     if (mine || (was && was.status === 'running' && j.status !== 'running' && ['patch', 'restore', 'download'].includes(was.kind))) {
       const kind = mine ? j.kind : was.kind;
-      afterWrite((st.slots || []).map(x => x.file));
-      if (j.error) toast(L('No se pudo completar: ', 'Couldn’t finish: ') + j.error);
+      const files = (st.slots || []).map(x => x.file);
+      // a failed write keeps the unsaved edits: only the data is read again
+      if (j.error) { for (const f of files) forget(f); bump(); } else afterWrite(files);
+      if (j.error) { const e = j.error; toast(L('No se pudo completar: ', 'Couldn’t finish: ') + errText(e) + (e.part ? ` (${e.part}${e.field ? ' · ' + e.field : ''})` : '')); }
       else toast(kind === 'patch' ? L('Cambios guardados.', 'Edits saved.') : kind === 'restore' ? L('Originales restaurados.', 'Originals restored.') : L('Partida descargada.', 'Save downloaded.'));
       S.saving = null;
       if (kind === 'patch' && !j.error && mine) afterSave(st);

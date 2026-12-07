@@ -66,9 +66,9 @@ export function modal(html, handler, cls = '') {
   const m = $('#modal'); opener = document.activeElement;
   m.innerHTML = `<div class="dlg ${cls}" role="dialog" aria-modal="true">${html}</div>`; m.hidden = false; onM = handler || null;
   document.body.classList.add('has-modal');
-  (m.querySelector('[data-focus]') || m.querySelector('button, input, select'))?.focus();
+  (m.querySelector('[data-focus]') || m.querySelector('button, input, select'))?.focus({preventScroll: true});
 }
-export function closeModal() { const m = $('#modal'); if (m.hidden) return; m.hidden = true; m.innerHTML = ''; onM = null; document.body.classList.remove('has-modal'); opener?.focus?.(); }
+export function closeModal() { const m = $('#modal'); if (m.hidden) return; m.hidden = true; m.innerHTML = ''; onM = null; document.body.classList.remove('has-modal'); opener?.isConnected && opener.focus?.({preventScroll: true}); }
 export const modalOpen = () => !$('#modal').hidden;
 document.addEventListener('click', e => {
   const m = $('#modal'); if (m.hidden) return;
@@ -91,7 +91,7 @@ export function menu(anchor, items, onPick, {align = 'left', head = ''} = {}) {
   const w = m.offsetWidth;
   m.style.top = Math.min(r.bottom + 6, innerHeight - m.offsetHeight - 8) + 'px';
   m.style.left = Math.max(8, align === 'right' ? r.right - w : r.left) + 'px';
-  m.querySelector('button')?.focus();
+  m.querySelector('button')?.focus({preventScroll: true});
   m.onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; closeMenu(); onPick(items[+b.dataset.i].k); };
   setTimeout(() => document.addEventListener('pointerdown', function h(e) { if (!m.contains(e.target) && e.target !== anchor) { if (menuEl === m) closeMenu(); document.removeEventListener('pointerdown', h); } }), 0);
 }

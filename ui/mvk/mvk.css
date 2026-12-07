@@ -453,3 +453,11 @@ html[lang="zh"] .eyebrow, html[lang="ja"] .eyebrow, html[lang="ar"] .eyebrow, ht
 @media (max-height: 900px) { .nav-ver { display: none; } }
 [dir="rtl"] .nav { border-right: 0; border-left: 1px solid #2c2838; }
 [dir="rtl"] .nav-item[aria-current="true"]::before { left: auto; right: 0; }
+
+/* Tus garajes (Garaje tab): give garages so there is room for more cars */
+.gar-head { display: flex; justify-content: space-between; align-items: end; gap: 12px; flex-wrap: wrap; padding: 26px 2px 10px; }
+.gar-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; padding: 4px 2px 10px; }
+.gar-card { padding: 14px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.gar-card.own { opacity: .7; }
+.gar-card.on { border-color: var(--pink); }
+.gar-h { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }

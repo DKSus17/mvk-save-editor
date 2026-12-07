@@ -310,7 +310,9 @@ const mkCat = (key, title, pred) => ({
   }
 });
 const catalogo = mkCat('cat', ['Vehículos', 'Vehicles'], () => true);
-// limited (edition cars) and glitched (models that never appear in a garage of a game-written save, so they spawn without a record)
-const limitados = mkCat('lim', ['Limitados / Glitched', 'Limited / Glitched'], m => m.noRecord || m.edition);
+// Limitados / Glitched: an empty tab for now (reserved for other vehicles)
+const limitados = {
+  view: () => `<h1 class="big">${L('Limitados / Glitched', 'Limited / Glitched')}</h1><div class="card"><p class="lead">${L('Aquí no hay vehículos todavía.', 'There are no vehicles here yet.')}</p></div>`
+};
 
 export const screens = {garaje, taller, catalogo, especiales, limitados};

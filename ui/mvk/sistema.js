@@ -85,7 +85,7 @@ const FLOW = {
   },
   pair(st) {
     return `<h1 class="big">${L('Emparejar la PS5', 'Pair the PS5')}</h1><div class="card conn"><div class="eyebrow t">DATA TRANSFER</div><p class="lead">${L('El emparejamiento permite que este equipo hable con la consola. Se hace una vez por versión del sistema.', 'Pairing lets this computer talk to the console. It is done once per system software version.')}</p>
-      <ol class="steps"><li>${L('Inicia el emparejamiento abajo.', 'Start pairing below.')}</li><li>${L('En la PS5 abre Ajustes › Sistema › Software del sistema › Data Transfer.', 'On the PS5 open Settings › System › System Software › Data Transfer.')}</li><li>${L('Elige “Save Garage Pairing”. La PS5 dirá que no puede transferir datos; es lo esperado.', 'Pick “Save Garage Pairing”. The PS5 then says it can’t transfer data; that is expected.')}</li></ol>
+      <ol class="steps"><li>${L('Inicia el emparejamiento abajo.', 'Start pairing below.')}</li><li>${L('En la PS5 abre Ajustes › Sistema › Software del sistema › Data Transfer.', 'On the PS5 open Settings › System › System Software › Data Transfer.')}</li><li>${L('Elige “MVK Studio Pairing”. La PS5 dirá que no puede transferir datos; es lo esperado.', 'Pick “MVK Studio Pairing”. The PS5 then says it can’t transfer data; that is expected.')}</li></ol>
       <div class="row-acts"><button class="btn pri" data-a="pair" ${running(st) ? 'disabled' : ''}>${L('Iniciar emparejamiento', 'Start pairing')}</button>${st.paired ? `<button class="btn" data-a="pair-forget" ${running(st) ? 'disabled' : ''}>${L('Olvidar emparejamiento', 'Forget pairing')}</button>` : ''}</div>${fwBox()}${jobBox(st, ['pair'])}</div>`;
   },
   download(st) {

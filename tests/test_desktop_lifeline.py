@@ -1,4 +1,4 @@
-"""SAVEGARAGE_LIFELINE=stdin (docs/API.md, the desktop apps): the engine ends when the app that started it is gone, which
+"""SAVEGARAGE_LIFELINE=stdin (docs/engine/API.md, the desktop apps): the engine ends when the app that started it is gone, which
 closes the other end of the engine's standard input. Runs the real lifeline_watch in a child process; no network."""
 import os
 from pathlib import Path

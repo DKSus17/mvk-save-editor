@@ -52,7 +52,7 @@ THE 10-OUTFIT LIMIT
   11 outfit slots. So an edit never leaves more than LIMIT (10) of a character's outfit slots filled: an outfit that
   would fill an 11th is skipped ('slot_in_use', as when no slot is empty).
   The slot the game leaves out is a1205245, the sixth in the save's order (HIDDEN): on a PS5 it isn't listed at the
-  wardrobe for either character (docs/outfit-notes.md: Jason's Soldier and Lucia's Waitress there, the Leonida test's
+  wardrobe for either character (docs/engine/outfit-notes.md: Jason's Soldier and Lucia's Waitress there, the Leonida test's
   Cartel Heist copy there hidden while its twin in e251a9c6 showed), and none of the game-written saves checked has an
   outfit in it. 1.48.0 took the last slot, fefd631d, for the one left out and filled from the first, so once the first
   five were in use the next outfit added went into a1205245 and never showed ("slot 6 doesn't work, slot 11 does", vitriolzz, for both

@@ -68,7 +68,7 @@ WHAT apply() WRITES
              1.52.0 (#121, sauronshotdogs, a pickup between two PS5 saves): picking up a card the edit had marked
              wrote (pickup time, 5, 2, 0), both counters + 1 and one pocket row of the card item (dacfae14 ->
              aed8c9f4) under the picker's character row; no set, trophy or map record. Item ids stay pinned for 4 of
-             480 cards, so no card items are given (dev_notes/cards_121.md).
+             480 cards, so no card items are given (docs/engine/notes/cards_121.md).
   watches    (proven, needs choice['watch_items'] == 'skip')  (save time, 5), the shape of all four game examples;
              numcollected.collectibles += n (A4 -> A5 12 -> 13, A5 -> A5as 13 -> 16 with two cards);
              totalprogressmade.styles = pct32(line + n, 70) (A4 -> A5 2.857143 -> 4.285715, A5 -> A5as -> 5.714286).
@@ -148,7 +148,7 @@ THE SCAN FAMILY AND THE MISSIONS (1.52.0; Discord, aliamin2006, Save Garage 1.50
   Key Lento, Southwind and Shoeless Keys, WAiNK offered no scan, and the chain never moved again: Wyman's shells are
   scan targets, the sweep marked them scanned, and the chain only moves on the game's own scan. So the family holds
   mission-gated scans as well as the underwater discoveries and WAiNK locations, and nothing in a save says which
-  numbers they are (dev_notes/wyman_chain.md: no save here is from inside the chain, and the chain stage, BuckMe
+  numbers they are (docs/engine/notes/wyman_chain.md: no save here is from inside the chain, and the chain stage, BuckMe
   request and scrapyard delivery are not located).
   So the sweep is held back (code mission_scans; read() reports scanGate) until a save shows both:
     * the story at 100 % (totalprogressmade.story): no story mission is left to wait for a scan;
@@ -158,7 +158,7 @@ THE SCAN FAMILY AND THE MISSIONS (1.52.0; Discord, aliamin2006, Save Garage 1.50
   for a played save this stays shut until a save shows how the game marks a car collected. The 'everything' pick
   leaves the family out and logs scantargets_left_out; naming scantargets, waink or underwater raises mission_scans.
   No repair is offered yet: which family numbers are Wyman's shells, and where the chain keeps its stage, are unknown.
-  1.53.0, the reporter's own saves (dev_notes/wyman_chain.md): his stuck save shows one sweep (one timestamp on 386
+  1.53.0, the reporter's own saves (docs/engine/notes/wyman_chain.md): his stuck save shows one sweep (one timestamp on 386
   unique and 460 infinite entries), and it was not the WAiNK pick alone: it also marked the flamingos and 100 of the
   112 unnamed keys (the flamingos and playlists pick, or Pick everything with experiments). The Wyman shells are
   most likely among those 112, not in the 146 family:
@@ -173,7 +173,7 @@ THE SCAN FAMILY AND THE MISSIONS (1.52.0; Discord, aliamin2006, Save Garage 1.50
   writes. Still no repair: the chain had moved on (the Riata 'wrapped') on the swept keys, and where the script keeps
   that stage is not located, so putting the keys back to (0, 0) alone would not give a state any game-written save
   holds.
-  1.54.0 (GitHub #166, the Mamba GT step; dev_notes/wyman_chain.md): the owner's own save, swept and then played,
+  1.54.0 (GitHub #166, the Mamba GT step; docs/engine/notes/wyman_chain.md): the owner's own save, swept and then played,
   shows how it happens. At the next real scan (one Riata) the script counted the Riata and Kit Car shells from this
   table, found them all marked and declared both cars complete, with no first-shell text. The Mamba GT shell keys are
   not pinned (4 candidates in the one save inside that step), and where the script remembers a car as complete is not

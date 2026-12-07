@@ -1641,7 +1641,7 @@
 "The PS5 connected, but the IPv6 data connection has not reached TCP port {0}.": "PS5は接続しましたが、IPv6のデータ接続がTCPポート{0}に届いていません。",
 "Use the same home network on both devices.": "両方の機器を同じ家庭内ネットワークにつないでください。",
 "Check for guest Wi-Fi or client isolation.": "ゲスト用Wi-Fiやクライアント分離が有効になっていないか確認してください。",
-"On Windows, see app/docs/transfer-network.md for the private-network firewall repair.": "Windowsでは、プライベートネットワークのファイアウォールの直し方をapp/docs/transfer-network.mdで確認してください。",
+"On Windows, see app/docs/engine/transfer-network.md for the private-network firewall repair.": "Windowsでは、プライベートネットワークのファイアウォールの直し方をapp/docs/engine/transfer-network.mdで確認してください。",
 "The game keeps a capacity in four places, and all four are set together. {0} is the highest value the game writes; the bars are separate from the levels above and from the special meter.": "ゲームは各キャパシティを4か所に保存しているため、4か所すべてをまとめて設定します。{0}はゲームが書き込む最大値です。バーは上のレベルやスペシャルメーターとは別のものです。",
 "Use the same home network on both devices. Check for guest Wi-Fi or client isolation.": "両方の機器を同じ家庭内ネットワークにつないでください。ゲスト用Wi-Fiやクライアント分離が有効になっていないか確認してください。",
 "BuckMe shows a limit ${0} higher than the game gives you, because an older version of Save Garage put Family Savings boxes under the bank.": "旧バージョンのSave Garageが家族の貯金用ボックスを銀行の下に入れたため、BuckMeの上限がゲーム本来より${0}高く表示されています。",

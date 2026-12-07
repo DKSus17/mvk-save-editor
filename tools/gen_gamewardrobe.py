@@ -78,7 +78,7 @@ MARK_ITEMS = 'GAME DATA ITEMS:'
 OUTFITS = (
     # Lucia's bunny pyjamas: her outfit 217 (fe59f3f4), the T-shirt 0db60faf and shorts eb09bc87 with the socks, the
     # chain bracelet and the hoop earrings. Labelled as the four hidden builds were (Overnight Charges, the label of the
-    # game's preset outfit captured with the Leonida mod menu); docs/outfit-notes.md says what is different. Tested on
+    # game's preset outfit captured with the Leonida mod menu); docs/engine/outfit-notes.md says what is different. Tested on
     # the owner's PS5 (5 Dec 2026, the 1.50.0 build): listed as Overnight Charges and wearable.
     ('l-bunny-pyjamas-game', 'lucia', 'fe59f3f4', 217, 'e5de4b4d', 'bunny_pyjamas', 'e251a9c6',
      ['Built from the game’s own outfit, without the hair'], True),

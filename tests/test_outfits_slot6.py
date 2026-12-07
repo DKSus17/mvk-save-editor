@@ -1,5 +1,5 @@
 """outfits: a1205245, the sixth outfit slot in the save's order, is the one the game's wardrobe doesn't list (Jason's
-Soldier and Lucia's Waitress there didn't show on a PS5, docs/outfit-notes.md). 1.48.0 filled from the first empty slot
+Soldier and Lucia's Waitress there didn't show on a PS5, docs/engine/outfit-notes.md). 1.48.0 filled from the first empty slot
 and kept the last one, fefd631d, for the slot left out, so with the first five in use an added outfit went into
 a1205245 and never showed, for both characters ("slot 6 doesn't work, slot 11 does", vitriolzz). Now an outfit never
 goes there: not by the first-empty fill, not by a place or a replace; it can still be emptied. On test_outfits' small

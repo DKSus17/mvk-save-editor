@@ -10,7 +10,7 @@ fat and low muscle, Weight 2 max muscle and low fat, and medium or max weight ca
 - vitherenegade's Save Garage session (6 Dec, private, not in the repo): two manual saves from before and after a gym
   session in his current playthrough, an earlier save and the Autosave of it, and his stuck end-of-story save.
 
-Details in `docs/physique-notes.md` ("The body value and its copies") and `engine/levels.py` (THE BODY, BODY STUCK).
+Details in `docs/engine/physique-notes.md` ("The body value and its copies") and `engine/levels.py` (THE BODY, BODY STUCK).
 
 ## The body model
 

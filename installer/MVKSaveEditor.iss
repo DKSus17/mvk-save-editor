@@ -2,7 +2,7 @@
 ; MVK Save Editor is a modified version of Save Garage (Copyright (C) 2026 NotHGM), GNU GPL v3 with the terms in NOTICE.
 
 #ifndef AppVersion
-  #define AppVersion "1.0.7"
+  #define AppVersion "1.0.8"
 #endif
 
 [Setup]

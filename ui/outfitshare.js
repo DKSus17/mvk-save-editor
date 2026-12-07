@@ -2,7 +2,7 @@
 'use strict';
 // Outfit share codes and outfit files (the Outfit editor's and Saved outfits' Share, 1.52.0): one outfit as a short
 // code to paste in a chat (SG1-L-... for Lucia, SG1-J-... for Jason), or one or more as a small .sgoutfit.json file.
-// The same format as engine/outfitshare.py, whose docstring and docs/outfit-share.md describe it: base64url of a small
+// The same format as engine/outfitshare.py, whose docstring and docs/engine/outfit-share.md describe it: base64url of a small
 // binary (the name label, the flag, the StateNames once each, the garments with an index into them) and a CRC-32 over
 // the version, the character and all of it, so a typo is caught. Codes and files are someone else's input: read
 // strictly (size limits, only known fields, 8-hex-digit hashes, no zeros, each garment once, at most 60), and display

@@ -10,7 +10,7 @@ belt and gloves isn't known: if they were the police duty belt ccffceef and the 
 piece doesn't hide an outfit by itself (UNOWNED below). The 1.51.0 checks added since then aren't tested on a PS5.
 Still experimental: one player's test.
 
-WHAT A SAVED OUTFIT IS (outfits.py's docstring has the full layout; docs/outfit-notes.md the evidence)
+WHAT A SAVED OUTFIT IS (outfits.py's docstring has the full layout; docs/engine/outfit-notes.md the evidence)
   One SavedOutfits record a slot: {"$key": slot, IncludedKits [{KitName: garment, StateName: state}], KitPedDefinitions
   [], WardrobeName {label}, flag (a small number)}. The editor only ever writes that exact shape (outfits.record_text), into one of
   the 11 outfit slots (outfitdata.OUTFIT_SLOTS), never the game's 20 own slots, never the outfit being worn, never
@@ -77,7 +77,7 @@ UNOWNED: A PIECE THE CHARACTER DOESN'T OWN AND CAN'T BE GIVEN (1.51.0, experimen
   A player's 7-garment Lucia outfit (Discord, 1.50.0) was hidden in the game. Three of its pieces were costume pieces
   she didn't own and that have no wardrobe item to give her: the Cartel Heist neck gaiter 796bab68 (from the bundled
   The Cartel Heist), the black gloves e91b96f1 (Colossus, Police) and the police duty belt ccffceef (Police). On a PS5
-  such pieces showed inside the game's own outfits they come from (docs/outfit-notes.md, garments.py: 'Part of
+  such pieces showed inside the game's own outfits they come from (docs/engine/outfit-notes.md, garments.py: 'Part of
   Lucia's Police (PS5 test)'), never mixed into another outfit. So a garment that isn't in the character's wardrobe
   and isn't a catalogue item for it (Evidence.ownable) is 'unowned_garment', never written, unless the record holds the
   whole game outfit it comes from (every garment of one of this save's records or of a bundled outfit:

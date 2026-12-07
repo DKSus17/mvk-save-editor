@@ -1,6 +1,6 @@
 # Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
 """Encrypted PS5 save images, for a PS5 that can't use Data Transfer (a jailbroken console, or one that won't pair).
-EXPERIMENTAL. engine/app.py drives it (docs/API.md, "Encrypted PS5 saves"); this module holds the parts that need no
+EXPERIMENTAL. engine/app.py drives it (docs/engine/API.md, "Encrypted PS5 saves"); this module holds the parts that need no
 network, so the tests can check each of them on its own.
 
 The player copies a GTA VI save off the PS5 over FTP, from /user/home/<user>/savedata_prospero/<TITLE>/: one encrypted

@@ -325,7 +325,7 @@ console.log(JSON.stringify({mPol, mAll, mSlick, r1, mAfter, r2, picked: Object.k
                 self.assertEqual(sorted(re.findall(r'\{\d\}', s)), sorted(re.findall(r'\{\d\}', d[s])), (f.name, s))
 
     def test_readme(self):
-        readme = (ROOT / 'docs' / 'UPSTREAM-README.md').read_text(encoding='utf-8')
+        readme = (ROOT / 'docs' / 'engine' / 'ENGINE-README.md').read_text(encoding='utf-8')
         row = next(l for l in readme.splitlines() if l.startswith('| **Garage** |'))
         self.assertIn('**Police & emergency**', row)
         self.assertIn('3D', row)

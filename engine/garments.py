@@ -13,7 +13,7 @@ READABLE NAMES (garmentnames.py, DISPLAY ONLY)
 
 WHAT A GARMENT HASH IS
   The garment's item hash: joaat('garment_s01_<type>_<body>_<model>_<colour>'), body mr1 (Jason's rig) or fr1 (Lucia's),
-  model and colour three digits each (docs/outfit-notes.md). The game's 3D files are per model, named
+  model and colour three digits each (docs/engine/outfit-notes.md). The game's 3D files are per model, named
   '<type>_<body>_<model>_<fit and state words>', so a named garment gives its model exactly, and its colour as a number
   only: no source with a licence gives the colours themselves.
 
@@ -56,7 +56,7 @@ TYPE_RULES = (('piercing', 'piercings'), ('basebottoms', 'bottoms'), ('basetops'
               ('hoodie', 'tops'), ('sweatshirt', 'tops'), ('gilet', 'tops'), ('armor', 'tops'))
 CATEGORIES = ('tops', 'bottoms', 'shoes', 'hats', 'glasses', 'jewellery', 'underwear', 'bags', 'other', 'piercings', 'costume')
 
-# What is known of particular garments beyond their name (docs/outfit-notes.md). 'label' replaces
+# What is known of particular garments beyond their name (docs/engine/outfit-notes.md). 'label' replaces
 # the type words on the page; 'models' are candidate 3D models (type_body_number), never shown as the garment's own.
 # 'candidate' only where the label is a guess; a costume piece nobody has a reading for has a note only.
 EVIDENCE = {

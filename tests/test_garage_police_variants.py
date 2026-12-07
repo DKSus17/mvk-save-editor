@@ -379,7 +379,7 @@ console.log(JSON.stringify({rows, inList: X.models.filter(m => m.policeRow).leng
 
 class TheWords(unittest.TestCase):
     def test_readme_and_credits(self):
-        readme = (ROOT / 'docs' / 'UPSTREAM-README.md').read_text(encoding='utf-8')
+        readme = (ROOT / 'docs' / 'engine' / 'ENGINE-README.md').read_text(encoding='utf-8')
         credits = (ROOT / 'CREDITS.md').read_text(encoding='utf-8')
         self.assertIn('the Enforcer Coquette, the Valiant Tempesta and the Alpha Bison (research by someasshole)', readme)
         self.assertIn('The Enforcer Coquette tested on a PS5 by someasshole', readme)

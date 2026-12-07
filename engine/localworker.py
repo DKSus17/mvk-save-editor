@@ -567,7 +567,7 @@ class LocalWorker:
         self.connect_timeout, self.job_timeout = CONNECT_TIMEOUT, JOB_TIMEOUT      # seconds, as run_job takes them
 
     def public(self):
-        """state.worker for the page (docs/API.md)."""
+        """state.worker for the page (docs/engine/API.md)."""
         return {'mode': 'local', 'host': self.host, 'keyPort': self.key_port, 'jobPort': self.job_port, 'error': self.problem}
 
     def _usable(self):

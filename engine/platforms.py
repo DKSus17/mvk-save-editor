@@ -80,7 +80,7 @@ DEVICE_RE = re.compile(r'(?i)(CON|PRN|AUX|NUL|COM[0-9¹²³]|LPT[0-9¹²³])')
 
 
 class PlatformError(X.XboxSaveError):
-    """code: for the page to translate (docs/API.md); detail: more, in English."""
+    """code: for the page to translate (docs/engine/API.md); detail: more, in English."""
 
 
 # ---------------------------------------------------------------- VIctory's container folders and manifests

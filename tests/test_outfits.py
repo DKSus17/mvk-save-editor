@@ -656,7 +656,7 @@ class GameOutfits(unittest.TestCase):
     def test_bunny_pyjamas(self):
         o = next(o for o in self.GAME if o['id'] == 'l-bunny-pyjamas-game')
         # the game's outfit 217 (fe59f3f4): bracelet, earrings, shorts, socks, T-shirt, all worn in the base state; not
-        # the hair c3705dc9 every hidden Outfit Studio build had (docs/outfit-notes.md), nor its hair colour or the bra
+        # the hair c3705dc9 every hidden Outfit Studio build had (docs/engine/outfit-notes.md), nor its hair colour or the bra
         self.assertEqual((o['who'], o['gameOutfit'], o['label'], o['name'], o['variant']),
                          ('lucia', 'fe59f3f4', 'e5de4b4d', 'Overnight Charges', 'bunny_pyjamas'))
         self.assertEqual(o['kits'], [['6539db49', '44e21c90'], ['4f4a1246', '44e21c90'], ['eb09bc87', '44e21c90'],

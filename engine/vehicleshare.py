@@ -1,7 +1,7 @@
 # Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
 """Vehicle share codes and vehicle files (Save Garage feature module, the Garage's Share and Import a shared car;
 EXPERIMENTAL, two cars tested on one PS5: see TESTED): one parked car as a text code to paste in a chat, or several as a
-.sgvehicle.json file. Modelled on the outfit share codes (outfitshare.py, docs/outfit-share.md); docs/vehicle-share.md has the format
+.sgvehicle.json file. Modelled on the outfit share codes (outfitshare.py, docs/engine/outfit-share.md); docs/engine/vehicle-share.md has the format
 for other tools. Nothing here writes a save: a shared car goes in through the Garage's normal edit (garage.apply,
 "shared"), with the add path's checks, fresh identities, and the read-back check of every other Garage edit.
 
@@ -23,7 +23,7 @@ WHAT A SHARED CAR IS (the car dict, the same in a code, a file and the API)
 
 THE CODE: SGV1-<base64url>
   base64url (RFC 4648 section 5, no padding) of a big-endian bit string, zero-padded to a byte, then the CRC-32 (zlib)
-  of b'SGV1' + those bytes, 4 bytes. docs/vehicle-share.md has the bit layout. Known part words, items and slot suffixes
+  of b'SGV1' + those bytes, 4 bytes. docs/engine/vehicle-share.md has the bit layout. Known part words, items and slot suffixes
   are indices into the frozen tables of vehicleshare_data.py; unknown ones are written whole (raw 32 bits), so every car
   has a code, known parts only make it shorter. The words can be written as the changes from a build Save Garage has
   (a stock build, a donor record, a standout or look: BASES), with a 16-bit fingerprint of that build, when that is
@@ -78,7 +78,7 @@ FILE_FORMAT, FILE_VERSION, FILE_EXT = 'save-garage-vehicles', 1, '.sgvehicle.jso
 MAX_CODE = 8000                       # characters, after taking out spaces and line breaks (the longest real car: ~1,300)
 MAX_FILE = 1024 * 1024                # bytes
 MAX_CARS = 40                         # a whole garage (garage.MAX_VEHICLES)
-# tested on a PS5 (docs/vehicle-share.md, "PS5 test"): two cars shared from one save and imported into another loaded,
+# tested on a PS5 (docs/engine/vehicle-share.md, "PS5 test"): two cars shared from one save and imported into another loaded,
 # were called with the phone app under their names and plates, and stayed through the game's own save. Still experimental.
 TESTED = True
 MAX_WORDS = 1024
@@ -389,7 +389,7 @@ def encode(car, use_base=True):
 
 def plain_length(car):
     """The length a code would have as plain bytes (every hash whole, no tables, no bits): the "before" of
-    docs/vehicle-share.md's measurements."""
+    docs/engine/vehicle-share.md's measurements."""
     n = 4 + 4 + 2 + 8 + 2 + 4 * len(car['words']) + 2 + 9 * len(car['rows']) + 4
     return len(PREFIX) + 1 + (4 * n + 2) // 3
 

@@ -38,7 +38,7 @@ class RangeRewards(unittest.TestCase):
             self.assertFalse([k for k in d if k.startswith('{0} of {1}. Wins gold') and k not in KEYS], f.name)
 
     def test_readme_credits(self):
-        row = next(x for x in (ROOT / 'docs' / 'UPSTREAM-README.md').read_text('utf-8').splitlines() if x.startswith('| **Completion** |'))
+        row = next(x for x in (ROOT / 'docs' / 'engine' / 'ENGINE-README.md').read_text('utf-8').splitlines() if x.startswith('| **Completion** |'))
         self.assertIn('tested on a PS5 by sauronshotdogs and .88888: the map shows gold', row)
         self.assertIn(".88888 saw gold medal icons on every course on the map on a PS5", row)
         self.assertIn('unlock in the game once you start a challenge at each range, even if you fail it', row)

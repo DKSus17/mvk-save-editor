@@ -5,29 +5,29 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time to report this. Please check the README first. This is an unofficial modified version: do not report its problems to the original MVK Save Editor project.
+        Thanks for taking the time to report this. Please check the README first, or ask on the MVK Studio Discord.
 
         **Never attach a save file or a backup.** A GTA VI save contains your PlayStation account ID. If a save is needed, we'll ask for it privately.
   - type: input
     id: version
     attributes:
       label: MVK Save Editor version
-      description: Shown at the bottom right of the page, for example 1.37.0.
-      placeholder: "1.37.0"
+      description: Shown in the bottom bar of the app, for example 1.0.7.
+      placeholder: "1.0.7"
     validations:
       required: true
   - type: dropdown
     id: os
     attributes:
       label: Your computer
-      options: [Windows 10 or 11, macOS, Linux]
+      options: [Windows 11, Windows 10]
     validations:
       required: true
   - type: dropdown
     id: runs
     attributes:
       label: How you run MVK Save Editor
-      options: [In the browser (the zip or tar.gz), Windows desktop app (the installer), Mac desktop app (the .dmg), From source]
+      options: [The installer (MVKSaveEditor-Setup.exe), From source]
     validations:
       required: true
   - type: dropdown

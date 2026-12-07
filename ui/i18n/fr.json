@@ -1641,7 +1641,7 @@
 "The PS5 connected, but the IPv6 data connection has not reached TCP port {0}.": "La PS5 s’est connectée, mais la connexion de données IPv6 n’a pas atteint le port TCP {0}.",
 "Use the same home network on both devices.": "Utilise le même réseau domestique sur les deux appareils.",
 "Check for guest Wi-Fi or client isolation.": "Vérifie s’il y a un Wi-Fi invité ou une isolation des clients.",
-"On Windows, see app/docs/transfer-network.md for the private-network firewall repair.": "Sous Windows, consulte app/docs/transfer-network.md pour réparer le pare-feu du réseau privé.",
+"On Windows, see app/docs/engine/transfer-network.md for the private-network firewall repair.": "Sous Windows, consulte app/docs/engine/transfer-network.md pour réparer le pare-feu du réseau privé.",
 "The game keeps a capacity in four places, and all four are set together. {0} is the highest value the game writes; the bars are separate from the levels above and from the special meter.": "Le jeu garde une capacité à quatre endroits, et les quatre sont réglées ensemble. {0} est la valeur la plus haute que le jeu écrit ; les barres sont indépendantes des niveaux ci-dessus et de la jauge spéciale.",
 "Use the same home network on both devices. Check for guest Wi-Fi or client isolation.": "Utilise le même réseau domestique sur les deux appareils. Vérifie s’il y a un Wi-Fi invité ou une isolation des clients.",
 "BuckMe shows a limit ${0} higher than the game gives you, because an older version of Save Garage put Family Savings boxes under the bank.": "BuckMe affiche une limite supérieure de ${0} à celle que le jeu te donne, car une ancienne version de Save Garage a placé des compartiments Family Savings sous la banque.",

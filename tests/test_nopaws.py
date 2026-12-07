@@ -440,7 +440,7 @@ class TheWords(unittest.TestCase):
                     self.assertIn('No Paws Clause', d[s])
 
     def test_readme(self):
-        readme = (self.REPO / 'docs' / 'UPSTREAM-README.md').read_text(encoding='utf-8')
+        readme = (self.REPO / 'docs' / 'engine' / 'ENGINE-README.md').read_text(encoding='utf-8')
         self.assertIn('can re-offer it (experimental, not tested on a PS5 yet)', readme)
         self.assertIn("1.52.0's re-offer clears that too; it needs a PS5 test", readme)
         self.assertNotIn('its re-offer is withdrawn', readme)

@@ -297,7 +297,7 @@
     save_no_parts_record: 'No game save has a parts record for that car yet, so it would arrive without wheels. Turn on Experimental to add it anyway.',
     save_edition_not_delivered: 'The game delivers the GTA+ Elegy itself. One added here showed on the map but not in its garage. Turn on Experimental to add it anyway.',
     save_model_held_back: GA_HELD_ADD,
-    // a shared car (engine/vehicleshare.py, docs/vehicle-share.md): what the save path refuses an imported code or file with
+    // a shared car (engine/vehicleshare.py, docs/engine/vehicle-share.md): what the save path refuses an imported code or file with
     save_share_empty: 'A shared car in this edit has no code or car in it.',
     save_share_too_long: 'A shared car’s code is too long to be a vehicle code.',
     save_share_not_code: 'A shared car’s code isn’t a vehicle code (they start with SGV1-).',
@@ -408,7 +408,7 @@
     enc_no_export: 'There’s no encrypted file to download yet. Encrypt the save first.',
     upload_failed: 'Sending failed. Check the PS5 and the network, then try again.',
     download_failed: 'The download failed. Go back to the PS5 home screen and try again.',
-    // saves from other platforms, and the key file the Xbox format needs (docs/API.md, "Saves from other platforms")
+    // saves from other platforms, and the key file the Xbox format needs (docs/engine/API.md, "Saves from other platforms")
     platform_no_saves: PLAT_NONE, xbox_not_a_save: PLAT_NONE, platform_too_big: PLAT_BIG, xbox_too_big: PLAT_BIG, xbox_bad_upload: PLAT_BIG,
     xbox_bad_header: PLAT_DAMAGED, xbox_bad_checksum: PLAT_DAMAGED, xbox_truncated: PLAT_DAMAGED, xbox_bad_tag: PLAT_DAMAGED,
     xbox_bad_padding: PLAT_DAMAGED, xbox_bad_lz4: PLAT_DAMAGED, xbox_bad_header_blob: PLAT_DAMAGED, xbox_size_mismatch: PLAT_DAMAGED, xbox_not_jsav: PLAT_DAMAGED,
@@ -475,7 +475,7 @@
   // amber (Save Garage stopped to keep the save safe, or something needs doing first) state with its sign, a one-line
   // title that says what went wrong in plain words, "Why this happened", "How to fix it" as numbered steps, a button that
   // does the fix or opens the right place, More help, and the raw text under Show details with Copy details for support.
-  // The API (documented in dev_notes/redesign_153_errors.md):
+  // The API (documented in docs/engine/notes/redesign_153_errors.md):
   //   problemOf(err, ctx)     the card's content for an engine error {code, detail, part, field, until, log} (or a bare
   //                           code), ctx {kind, step, os, firmware, perm}: {code, tone, title, why, steps, fix, help, raw}
   //   problemCard(err, opts)  the card's HTML; opts {ctx, compact, level, close, fixHtml, whyHtml, title, steps}
@@ -1121,7 +1121,7 @@
     renderUpdate();
   }
 
-  // the update row of the footer: what the updater is doing (state.update, see docs/API.md) and its controls; the
+  // the update row of the footer: what the updater is doing (state.update, see docs/engine/API.md) and its controls; the
   // masthead's version pill; and the update prompt (openUpdate), which this opens by itself for a new version
   function renderUpdate() {
     const box = $('#update'), u = S.state?.update;
@@ -1702,7 +1702,7 @@
       main.focus({preventScroll: true});
     } catch (e) { pickError(e); }
   }
-  // ---- saves from other platforms (engine/platforms.py; docs/API.md, "Saves from other platforms"). EXPERIMENTAL: none
+  // ---- saves from other platforms (engine/platforms.py; docs/engine/API.md, "Saves from other platforms"). EXPERIMENTAL: none
   // of it is tested on an Xbox, VIctory or Whiplash yet, nor a save from one of them on a PS5. Open a save file takes a
   // decrypted PS5 save and what a player has from the others: an Xbox save or the folder a cloud save download made, a
   // VIctory save or the zip F1 > EXPORT SAVE makes, a Whiplash save or a backup of its 7952987A folder. A folder goes up
@@ -2190,7 +2190,7 @@
       <div data-pick-msg>${pickNote()}</div></div></details></section>`;
   };
 
-  // ---- encrypted PS5 saves (engine/encsave.py; docs/API.md, "Encrypted PS5 saves"). EXPERIMENTAL. For a PS5 that can't
+  // ---- encrypted PS5 saves (engine/encsave.py; docs/engine/API.md, "Encrypted PS5 saves"). EXPERIMENTAL. For a PS5 that can't
   // pair or use Data Transfer, a jailbroken one above all: the player copies a save image off the PS5 over FTP and
   // chooses it here (the file, its folder or a zip). /api/local-enc/inspect keeps it and says which saves it holds;
   // /api/local-enc/open decrypts one with the GarlicSaves sign-in (or the local worker) and opens it as a file on this
@@ -2392,7 +2392,7 @@
   new MutationObserver(() => { for (const el of $$('[data-when]')) el.textContent = dateOf(el.dataset.when); })
     .observe(document.documentElement, {attributes: true, attributeFilter: ['lang']});
 
-  // when the PS5 last wrote a save (its savedAt: ISO 8601 in UTC, docs/API.md), as "30 Nov 2026, 14:32" in the page's
+  // when the PS5 last wrote a save (its savedAt: ISO 8601 in UTC, docs/engine/API.md), as "30 Nov 2026, 14:32" in the page's
   // language and this computer's time zone; '' when it isn't known
   function savedOf(iso) {
     const d = new Date(typeof iso === 'string' ? iso : NaN);
@@ -2896,7 +2896,7 @@
   const riskTag = r => ({tested: `<span class="risk tested">${sign('tested')}Tested on PS5</span>`, caution: `<span class="risk caution">${sign('caution')}Not tested yet</span>`,
                          danger: `<span class="risk danger">${sign('danger')}Can break your save</span>`, untested: `<span class="risk caution">${sign('caution')}Not tested on a PS5 yet</span>`,
                          experimental: `<span class="risk caution">${sign('caution')}Experimental, not tested on a PS5 yet</span>`,
-                         share: `<span class="risk caution">${sign('caution')}Experimental: two shared cars loaded on a PS5</span>`,   // vehicleshare.py (docs/vehicle-share.md, PS5 test)
+                         share: `<span class="risk caution">${sign('caution')}Experimental: two shared cars loaded on a PS5</span>`,   // vehicleshare.py (docs/engine/vehicle-share.md, PS5 test)
                          fogLeave: `<span class="risk caution">${sign('caution')}Trophy tested on a PS5, the fog fix not yet</span>`,   // fog.py leave one region (1.50.0)
                          reported: `<span class="risk caution">${sign('caution')}Experimental: reported working on PS5 by players</span>`,
                          nexus: `<span class="risk caution">${sign('caution')}Experimental: the save loads on a PS5 (tested by NexusRisen)</span>`,   // sidemissions.py
@@ -6258,7 +6258,7 @@
   // and tattoo shops working, and point to Story hairstyles and the Remove button. Hair picks are one per character per
   // edit (a new pick replaces the earlier one) unless S.wd.hairMulti, the override switch shown in the Hair category.
   const WD_SALON = new Set(['hair', 'cosmetics', 'tattoos']);
-  // 1.52.0, "Worn by other characters" (engine npcgarments.py, dev_notes/npc_clothing.md): catalogue garments that story
+  // 1.52.0, "Worn by other characters" (engine npcgarments.py, docs/engine/notes/npc_clothing.md): catalogue garments that story
   // characters wear in the game's own data, exactly (wb) or the same garment in another colour (wm). Only items Lucia or
   // Jason can own are listed; the rest of the NPCs' clothes have no shop item, and the game takes them off on reload.
   function wdWornBy(e) {
@@ -7303,7 +7303,7 @@
     }
     wdRender(true);
   }
-  // ---- Share an outfit (ui/outfitshare.js, engine/outfitshare.py, docs/outfit-share.md; 1.52.0, a player's "share
+  // ---- Share an outfit (ui/outfitshare.js, engine/outfitshare.py, docs/engine/outfit-share.md; 1.52.0, a player's "share
   // outfits via codes or through files"): Copy code (SG1-L-... or SG1-J-..., short enough for a chat) and Download file
   // (.sgoutfit.json, one outfit or a character's whole set) on each outfit in the Outfit editor and Saved outfits, and
   // Import a shared outfit in the Outfit editor. A code or file is someone else's input: it is read strictly (by the
@@ -8651,8 +8651,8 @@
   const gaVehicles = (file, plan) => (S.garage[file].vehicles || []).length + Object.keys(gaDraft(file).add).length - Object.keys(gaDraft(file).remove || {}).length
     + Object.values(gaDraft(file).shared || {}).filter(x => x.spot).length;
 
-  // ---- Share a car and Import a shared car (engine/vehicleshare.py, docs/vehicle-share.md; EXPERIMENTAL: two
-  // shared cars loaded on one PS5, docs/vehicle-share.md "PS5 test"). A parked car with a record of its own shares as a code (SGV1-..., to paste in a chat) or a .sgvehicle.json
+  // ---- Share a car and Import a shared car (engine/vehicleshare.py, docs/engine/vehicle-share.md; EXPERIMENTAL: two
+  // shared cars loaded on one PS5, docs/engine/vehicle-share.md "PS5 test"). A parked car with a record of its own shares as a code (SGV1-..., to paste in a chat) or a .sgvehicle.json
   // file: its model and configuration, every part word, the rows under it (mod items, upgrades, wear, the trunk), its
   // plate and its name in the phone app; never the save's own identities, trackers or the trunk's cargo. A code or file
   // is someone else's input: the engine reads it (POST /api/garage/import), the page shows it with Save Garage's checks
@@ -14076,7 +14076,7 @@
 
   // ---- Help (issue #31): answers for every step, built into the page, so they work offline and in every language (from
   // China, GitHub and savegarage.dev can't always be reached). The answers come from the README's Troubleshooting table,
-  // the website guide's troubleshooting and FAQ, and docs/transfer-network.md. Each is a <details> with an id that the
+  // the website guide's troubleshooting and FAQ, and docs/engine/transfer-network.md. Each is a <details> with an id that the
   // Help links on errors (HELP_ERR) and the "PS5 connected" callout (renderStall) open. Each text is whole sentences, so
   // the page translates it.
   const para = (...texts) => texts.map(t => `<p>${t}</p>`).join('');
@@ -14086,7 +14086,7 @@
   const codeBox = (id, label, text) => `<div class="codebox"><div class="codebox-head"><span data-no-i18n>${label}</span>
       <button class="btn small quiet" type="button" data-act="copy-code" data-code="${id}" aria-describedby="${id}">${ic('copy')}Copy</button></div>
     <pre id="${id}" dir="ltr" data-no-i18n>${esc(text)}</pre></div>`;
-  // the firewall rule from docs/transfer-network.md, for an administrator PowerShell in the Windows download's folder
+  // the firewall rule from docs/engine/transfer-network.md, for an administrator PowerShell in the Windows download's folder
   const PS_RULE = "$program = (Resolve-Path -LiteralPath '.\\app\\python\\python.exe' -ErrorAction Stop).Path\n"
     + "New-NetFirewallRule -DisplayName 'Save Garage PS5 TCP 1004-1005' -Direction Inbound -Action Allow -Program $program -Profile Private -Protocol TCP -LocalPort 1004-1005 -RemoteAddress LocalSubnet";
   const PS_UNDO = "Remove-NetFirewallRule -DisplayName 'Save Garage PS5 TCP 1004-1005', 'Save Garage PS5 UDP 1006', 'Save Garage PS5 data TCP 1005' -ErrorAction SilentlyContinue";
@@ -15019,7 +15019,7 @@
 
   const changeLabel = c => c.label || ({bank: 'Bank account', pending: 'BuckMe pending', savings: 'Family Savings', stash: 'Bed stash', cash: 'Cash'})[c.kind] || c.kind;
   // a saved save's changes (slot.changes) as the Send back step lists them: the engine names each cheat it unlocked
-  // ("Cheat unlocked: Drunk", docs/API.md), up to 62 lines, so those are one line with their count
+  // ("Cheat unlocked: Drunk", docs/engine/API.md), up to 62 lines, so those are one line with their count
   const CHEAT_LINES = [['Cheat unlocked: ', 'Cheats unlocked'], ['Cheat tracker completed: ', 'Cheat trackers completed']];
   function sentChanges(list) {
     const out = [], group = {};
@@ -15054,7 +15054,7 @@
     if (hint?.code === 'ipv6_data_unreached') {
       return `<div class="callout ipv6" role="status"><strong>The PS5 connected, but the IPv6 data connection has not reached TCP port 1005.</strong>
         <div>Use the same home network on both devices. Check for guest Wi-Fi or client isolation.</div>
-        ${hint.platform === 'win32' ? '<div>On Windows, see app/docs/transfer-network.md for the private-network firewall repair.</div>' : ''}
+        ${hint.platform === 'win32' ? '<div>On Windows, see app/docs/engine/transfer-network.md for the private-network firewall repair.</div>' : ''}
         <ol class="how">${ipv4Step(on)}</ol>
         <div>Keep this page open. Search again on the PS5 and select Save Garage.</div>
         <div class="row">${helpLink('send', 'nw', 'More help')}</div></div>`;

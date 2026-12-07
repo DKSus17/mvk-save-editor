@@ -2,7 +2,7 @@
 """Equip or unequip one wardrobe item by its hash (Save Garage feature module, the Wardrobe and gear section's
 "Equip item by hash" part, experimental).
 
-WHAT "EQUIPPED" IS IN THE SAVE (verified for the armour vest only; see docs/outfit-notes.md)
+WHAT "EQUIPPED" IS IN THE SAVE (verified for the armour vest only; see docs/engine/outfit-notes.md)
   The game records a worn garment twice, in two sections:
     1. EquippedFlags true on the garment's row in the character's wardrobe list (inventory section d3f59a5e, list 4),
        at the garment's own slot (slotid_wardrobe_*);
@@ -88,7 +88,7 @@ EXTRA_NAMES = {fl.joaat(n): n for n in ('garment_s01_glovessports_fr1_001_001', 
 # kit): the chemical gloves of the bundled "Jumpsuit" outfits (game-written records, worn on a PS5 as a saved outfit)
 NAMED_SLOT = {fl.joaat('garment_s01_gloveschemical_fr1_000_001'): fl.joaat('slotid_wardrobe_gloves'),
               fl.joaat('garment_s01_gloveschemical_mr1_000_001'): fl.joaat('slotid_wardrobe_gloves')}
-# StateName words: joaat(word) == the StateName hash (docs/outfit-notes.md; the last seven found by marczukmichal, issue #104)
+# StateName words: joaat(word) == the StateName hash (docs/engine/outfit-notes.md; the last seven found by marczukmichal, issue #104)
 # The last four (1.50.0) are joaat-checked names from a wardrobe research package: var_002, state_002 and up_helmet are
 # states bundled outfits of Jason's already use, var_007 isn't seen in any record here
 STATE_WORDS = ('base', 'down', 'raised', 'open', 'hooddown', 'hatcapbackwards', 'var_001', 'var_003',

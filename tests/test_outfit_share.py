@@ -1,4 +1,4 @@
-"""Outfit share codes and outfit files (engine/outfitshare.py, ui/outfitshare.js, docs/outfit-share.md; 1.52.0, a
+"""Outfit share codes and outfit files (engine/outfitshare.py, ui/outfitshare.js, docs/engine/outfit-share.md; 1.52.0, a
 player's "share outfits via codes or through files"): round trips, the page's and the engine's code and file being the
 same, a typo anywhere caught by the checksum, the limits, someone else's malicious input (huge, bad hashes, script tags,
 unknown fields), the other character's outfit, and an imported outfit going through the Outfit editor's own check (the

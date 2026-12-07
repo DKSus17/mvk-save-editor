@@ -1,7 +1,27 @@
-# Credits
+# Créditos / Credits
 
-Save Garage is made by [NotHGM](https://github.com/NotHGM) and builds on the work of the projects and people below. The
-app's Credits view lists the same projects and contributors.
+**MVK Save Editor** es de **MVK Studio** ([DKSus17](https://github.com/DKSus17)): la interfaz, el diseño, los idiomas,
+el instalador y sus funciones propias. / **MVK Save Editor** is by **MVK Studio** ([DKSus17](https://github.com/DKSus17)):
+the interface, design, languages, installer and its own features.
+
+**ByBogdy**: VIctory by Bogdy, el port de GTA VI para PC, cuyas partidas abre PC Save. / the GTA VI PC port whose saves
+PC Save opens.
+
+## El motor / The engine
+
+El motor de edición es el de **Save Garage**, de [NotHGM](https://github.com/NotHGM), con licencia GPL v3. MVK Save
+Editor es una versión modificada y no la oficial: NotHGM no la hace, no la revisa ni le da soporte. /
+The editing engine is **Save Garage**'s, by [NotHGM](https://github.com/NotHGM), under the GPL v3. MVK Save Editor is a
+modified version and not the official one: NotHGM does not make, check or support it.
+
+Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)
+
+Lo que sigue son los créditos del motor, tal como los publica Save Garage. / What follows are the engine's credits, as
+Save Garage publishes them.
+
+---
+
+Save Garage is made by [NotHGM](https://github.com/NotHGM) and builds on the work of the projects and people below.
 
 **Contents:** [Built on](#built-on) · [Contributors](#contributors) · [Research and saves](#research-and-saves) ·
 [Reporters and testers](#reporters-and-testers) · [Art, fonts and icons](#art-fonts-and-icons) · [Licence](#licence)
@@ -76,8 +96,8 @@ In detail:
 | Name | What it is | What it does for Save Garage |
 |---|---|---|
 | **[GarlicSaves](https://garlicsaves.com)** | Online service | Decrypts and re-encrypts saves and derives Data Transfer keys. Save Garage signs in to it with your own GarlicSaves account and sends the worker key GarlicSaves gives that sign-in. |
-| **[GTA VI Explorer](https://six.mics.dev)** | Fan website about the game's files, by Mic Scripts | Its data for the game's own outfits gave the model, colour and hash of unnamed costume pieces (`docs/outfit-notes.md`). Two names were found via the site and checked with joaat: the internal name of Jason's board shorts `c04b24aa` (`engine/outfitdata.py`) and the model of Lucia's Chapter 2 waves hair, `hairlob_fr1_016_wavy_l07` (`engine/storyhair.py`); it also showed the model family of the Senator mask `19755ec5`, and the item id and colour of the Costume Bondage suit `c98f25b5`, which the Outfit editor offers Jason to try (1.53.1, `engine/items.py` TRY_ON). Since 1.54.0 its clothes data also gave the item ids, colours and wearers of 76 more costume pieces Lucia and Jason can try on, from other characters' wardrobes (`engine/tryonpieces.py`), and its renders showed what each model is. Since 1.51.0, the Teleport map can show its world3d city models (the game's most distant level of detail, `slod4`) from the Save Garage assets, repacked there with their pictures inside each file; none of them is bundled. Save Garage no longer links to its pages or loads its 3D models: every other 3D view uses Save Garage's own models. |
-| **[GTA Fits](https://gtafits.com)** | Fan website about the game's clothes | Its pictures, named by garment hash, showed which garments exist as items and what colour they are (`docs/outfit-notes.md`). Nothing from it is bundled. |
+| **[GTA VI Explorer](https://six.mics.dev)** | Fan website about the game's files, by Mic Scripts | Its data for the game's own outfits gave the model, colour and hash of unnamed costume pieces (`docs/engine/outfit-notes.md`). Two names were found via the site and checked with joaat: the internal name of Jason's board shorts `c04b24aa` (`engine/outfitdata.py`) and the model of Lucia's Chapter 2 waves hair, `hairlob_fr1_016_wavy_l07` (`engine/storyhair.py`); it also showed the model family of the Senator mask `19755ec5`, and the item id and colour of the Costume Bondage suit `c98f25b5`, which the Outfit editor offers Jason to try (1.53.1, `engine/items.py` TRY_ON). Since 1.54.0 its clothes data also gave the item ids, colours and wearers of 76 more costume pieces Lucia and Jason can try on, from other characters' wardrobes (`engine/tryonpieces.py`), and its renders showed what each model is. Since 1.51.0, the Teleport map can show its world3d city models (the game's most distant level of detail, `slod4`) from the Save Garage assets, repacked there with their pictures inside each file; none of them is bundled. Save Garage no longer links to its pages or loads its 3D models: every other 3D view uses Save Garage's own models. |
+| **[GTA Fits](https://gtafits.com)** | Fan website about the game's clothes | Its pictures, named by garment hash, showed which garments exist as items and what colour they are (`docs/engine/outfit-notes.md`). Nothing from it is bundled. |
 | **[meshoptimizer](https://github.com/zeux/meshoptimizer)** 1.1.1 | Mesh compression library by Arseny Kapoulkine, MIT License (`ui/vendor/meshoptimizer/LICENSE.md`) | Its decoder, `meshopt_decoder.mjs`, unmodified in `ui/vendor/meshoptimizer` (npm `meshoptimizer@1.1.1`, integrity `sha512-oRFNWJRDA/WTrVj7NWvqa5HqE1t9MYDj2VaWirQCzCCrAd2GHrqR/sQezCxiWATPNlKTcRaPRHPJwIRoPBAp5g==`), unpacks the Save Garage 3D assets the Garage's 3D editor shows. |
 | **[psutil](https://github.com/giampaolo/psutil)** | Python library by Giampaolo Rodola, BSD 3-Clause License (its licence is in the package) | Finds the IPv6 address of the network adapter a PS5 uses when it asks for IPv6 data. |
 | **[meshoptimizer](https://github.com/zeux/meshoptimizer)** 1.3.0 | Mesh compression library by Arseny Kapoulkine, MIT License (`ui/vendor/meshoptimizer/LICENSE.md`) | Its plain-JavaScript reference decoder (`meshopt_decoder_reference.js`, by Jasper St. Pierre, unmodified, npm `meshoptimizer@1.3.0`) reads the Save Garage 3D models' EXT_meshopt_compression in the Wardrobe's 3D outfit view, without WASM or a worker. |
@@ -119,9 +139,9 @@ and issues.
 | **[LilBigJP](https://github.com/LilBigJP)** | [ztrx-ps5-save-import](https://github.com/LilBigJP/ztrx-ps5-save-import) (GPL-3.0) | First documented the Xbox "Save Game Header". |
 | **ByBogdy** | **VIctory by Bogdy**, the PC port of GTA VI | The PC build whose saves the PC Save button opens and writes back (MVK Save Editor 1.0.3): its `7952987A` save folder layout, read as documentation. No code from it is in MVK Save Editor. |
 | **[Marvisak](https://github.com/Marvisak)** and **[trustno1-coder](https://github.com/trustno1-coder)** | [VIctory](https://github.com/Marvisak/VIctory) and [VIctory-NVIDIA](https://github.com/trustno1-coder/VIctory-NVIDIA) (both GPL-3.0) | How these builds keep a title's saves (the folders, the versions and the manifests) and share them (F1 > EXPORT SAVE and IMPORT SAVE), read from their source as documentation, to write saves those builds take. |
-| **someasshole** | The TwistIt research notes, shared for Save Garage 1.50.0 and read as data only | The criminal profile readings from a PS5 (+4 shows as Professional, -24.2 to -27 as Hardened) behind the World tab's profile pick, the profile's level field, the PS5 readings of the physique's Body Shape and Muscle value and of attribute slots 28 and 29 behind the notes on Lucia's muscle look (`docs/physique-notes.md`), and 634 joaat-checked names: 87 of them name stats and items in the save (FrontCriminalBarberShopDrugs confirms a gang operation's owner name), the rest are kept for the hash database. Also the finding behind 1.50.0's image allocation check: rebuilt saves whose encrypted image was one SYSTEM_BLOCKS region bigger than their param.sfo declares wouldn't download back from PS Plus cloud storage (CE-100028-1), and setting SAVEDATA_BLOCKS to the image's blocks minus SYSTEM_BLOCKS fixed it in their test. No code or files from the notes are in Save Garage. |
+| **someasshole** | The TwistIt research notes, shared for Save Garage 1.50.0 and read as data only | The criminal profile readings from a PS5 (+4 shows as Professional, -24.2 to -27 as Hardened) behind the World tab's profile pick, the profile's level field, the PS5 readings of the physique's Body Shape and Muscle value and of attribute slots 28 and 29 behind the notes on Lucia's muscle look (`docs/engine/physique-notes.md`), and 634 joaat-checked names: 87 of them name stats and items in the save (FrontCriminalBarberShopDrugs confirms a gang operation's owner name), the rest are kept for the hash database. Also the finding behind 1.50.0's image allocation check: rebuilt saves whose encrypted image was one SYSTEM_BLOCKS region bigger than their param.sfo declares wouldn't download back from PS Plus cloud storage (CE-100028-1), and setting SAVEDATA_BLOCKS to the image's blocks minus SYSTEM_BLOCKS fixed it in their test. No code or files from the notes are in Save Garage. |
 | **[ardax12](https://github.com/ardax12)** | [xbox-cloud-save-downloader](https://github.com/ardax12/xbox-cloud-save-downloader) (MIT) | The layout of an Xbox cloud save download (the `reconstructed/` and `wgs/` folders), read as documentation. |
-| **[SixNG](https://github.com/holdmysocks/SixNG)** (GPL-3.0) and **[vicerpf](https://github.com/0x000NULL/vicerpf)** (MIT) | Tools that read the game's archives, run offline and read only on the owner's copy of the game (none of their code and none of the game's files is bundled) | vicerpf decoded the game's item database and English text tables, SixNG its vehicle data, the player characters' outfits and wardrobe definitions and the body-shape presets. From these Save Garage's own scripts take the game's own names for the garments, cosmetics, weapons, weapon parts and vehicles it had no game name for (1.50.0, `tools/gen_gamenames.py`, `engine/gamenames.py`), by the item database's link from each item to its text; the police and emergency vehicle configurations behind the Garage's police and emergency looks and slicktops (`tools/gen_policevariants.py`); Lucia's bunny pyjamas and Jason's police caps and duty shirt (`tools/gen_gamewardrobe.py`); and the body-shape presets in `docs/physique-notes.md`. Only values those scripts check and write out are in Save Garage. |
+| **[SixNG](https://github.com/holdmysocks/SixNG)** (GPL-3.0) and **[vicerpf](https://github.com/0x000NULL/vicerpf)** (MIT) | Tools that read the game's archives, run offline and read only on the owner's copy of the game (none of their code and none of the game's files is bundled) | vicerpf decoded the game's item database and English text tables, SixNG its vehicle data, the player characters' outfits and wardrobe definitions and the body-shape presets. From these Save Garage's own scripts take the game's own names for the garments, cosmetics, weapons, weapon parts and vehicles it had no game name for (1.50.0, `tools/gen_gamenames.py`, `engine/gamenames.py`), by the item database's link from each item to its text; the police and emergency vehicle configurations behind the Garage's police and emergency looks and slicktops (`tools/gen_policevariants.py`); Lucia's bunny pyjamas and Jason's police caps and duty shirt (`tools/gen_gamewardrobe.py`); and the body-shape presets in `docs/engine/physique-notes.md`. Only values those scripts check and write out are in Save Garage. |
 
 Notes:
 
@@ -201,7 +221,7 @@ Modified from the projects above, November 2026:
 - **1.33.0:** the four capacity bars (pull request #22): writing both attribute copies and the stats' points and rank
   together, and checking on a PS5 that 100 stays after the game saves, from ShujiJaeger.
 - **1.33.0:** the send-back hint when the PS5 reconnects without opening the IPv6 data connection, the Windows firewall
-  guide (docs/transfer-network.md) and trying another link-local address on a retry (pull request #23), by
+  guide (docs/engine/transfer-network.md) and trying another link-local address on a retry (pull request #23), by
   HelloMoon-1.
 - **1.35.0:** unlocking the 61 story cheats (engine and API), with EizoVoid's cheat mapping from
   GTA-VI-61-CheatCodes-Unlocker.

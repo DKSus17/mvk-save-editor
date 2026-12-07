@@ -18,6 +18,7 @@
   <a href="../../releases/latest"><b>Descargar / Download</b></a> &nbsp;·&nbsp;
   <a href="#español"><b>Español</b></a> &nbsp;·&nbsp;
   <a href="#english"><b>English</b></a> &nbsp;·&nbsp;
+  <a href="#motor-y-créditos--engine-and-credits"><b>Créditos / Credits</b></a> &nbsp;·&nbsp;
   <a href="https://discord.gg/6ttPXmWQd"><b>Discord</b></a> &nbsp;·&nbsp;
   <a href="../../issues/new"><b>Reportar un problema / Report a problem</b></a>
 </p>
@@ -40,14 +41,6 @@ garage, gear and weapons, world and map.
   formato de su plataforma. / Opens PC saves from **VIctory by Bogdy** (also Whiplash and Xbox) and exports them back in
   their platform's format.
 - **8 idiomas / 8 languages:** Español · English · Français · Deutsch · Русский · 中文 · 日本語 · العربية (RTL).
-
-> [!IMPORTANT]
-> **Versión modificada no oficial / Unofficial modified version.** MVK Save Editor es una versión modificada de
-> Save Garage y **no es la versión oficial**: NotHGM no la hace, no la revisa ni da soporte. Descarga solo desde
-> [Releases](../../releases). / MVK Save Editor is a modified version of Save Garage and **not the official one**:
-> NotHGM does not make, check or support it. Download only from [Releases](../../releases).
->
-> Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)
 
 ---
 
@@ -206,5 +199,13 @@ Needs Python 3.13 and `requirements.txt`. To run from source: `python engine\mai
   están cubiertas por la GPL. Este proyecto no está hecho, aprobado ni respaldado por Rockstar Games ni Take-Two. /
   The GTA VI artwork is © Rockstar Games / Take-Two Interactive, used in a fan-made tool and not covered by the GPL.
   This project is not made, approved or endorsed by Rockstar Games or Take-Two. See [`NOTICE`](NOTICE).
-- Los nombres «Save Garage» y «NotHGM» no se usan para pedir dinero. / The names "Save Garage" and "NotHGM" are not
-  used to ask for money. The original's support page: https://savegarage.dev/support
+## Motor y créditos / Engine and credits
+
+MVK Save Editor usa como motor de edición el de **Save Garage**, de NotHGM, con licencia GPL v3. Es una versión
+modificada y **no la oficial**: NotHGM no la hace, no la revisa ni le da soporte, y su nombre no se usa para pedir
+dinero. / MVK Save Editor uses **Save Garage**'s editing engine, by NotHGM, under the GPL v3. It is a modified version
+and **not the official one**: NotHGM does not make, check or support it, and its name is not used to ask for money.
+
+Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)
+
+Página de apoyo del original / The original's support page: https://savegarage.dev/support

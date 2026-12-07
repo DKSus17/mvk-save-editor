@@ -8,7 +8,7 @@ The two files are what SixNG (GPL-3.0) reads from the owner's copy of the game (
 wardrobe resources of player_story000_00 = Lucia and player_story000_01 = Jason): the game's wardrobe outfits, each an
 id and its items, every item with the state the game wears it in. They stay on the development machine; only item
 hashes and state hashes come out of them. This is the record a saved outfit copies: Lucia's PS5-tested Mall Rats is
-variation 487d0965 kit for kit and state for state (tools/gen_gamewardrobe.py, docs/outfit-notes.md).
+variation 487d0965 kit for kit and state for state (tools/gen_gamewardrobe.py, docs/engine/outfit-notes.md).
 
 --check  build and compare with engine/wearstates.py; exit 1 when they differ (nothing written)
 

@@ -1,6 +1,6 @@
 # Save Garage - Copyright (C) 2026 CoreyLyu76 (gta6-save-editor) and NotHGM - GNU GPL v3; NotHGM's parts also carry
 # the additional terms in NOTICE. See LICENSE.
-"""Save Garage local service. The web UI only talks to the /api endpoints here; see docs/API.md."""
+"""Save Garage local service. The web UI only talks to the /api endpoints here; see docs/engine/API.md."""
 import atexit, json, os, sys, subprocess, threading, time, shutil, struct, zipfile, sqlite3, mimetypes, re, traceback, ipaddress, math, secrets, hashlib, queue, filecmp, tempfile
 from contextlib import closing
 from functools import lru_cache
@@ -36,7 +36,7 @@ elif os.name == 'nt':
     GT_DIR = Path(os.environ.get('APPDATA', '')) / 'garlic-transfer'
 else:
     GT_DIR = Path(os.environ.get('XDG_CONFIG_HOME') or Path.home() / '.config') / 'garlic-transfer'
-VERSION = '1.0.7'
+VERSION = '1.0.8'
 PORT = int(os.environ.get('SAVEGARAGE_PORT', '7685'))          # 7685: its own port, so MVK's browser storage and cookies never mix with Save Garage's (7283)
 # The UI listens on this computer only unless SAVEGARAGE_HOST says otherwise. SAVEGARAGE_ALLOW lists the client
 # networks that may use the UI and API (default: this computer). The Host and Origin checks below also accept
@@ -92,7 +92,7 @@ if not isinstance(CFG, dict):
     CFG = {}
 
 # The GarlicSaves sign-in. GarlicSaves authorises each installation with the user's own account (garlic.Garlic.sign_in,
-# docs/API.md). The worker key it gives is kept with the installation ID and the username in config.json in the data
+# docs/engine/API.md). The worker key it gives is kept with the installation ID and the username in config.json in the data
 # folder, as "garlicSaves", in a file only its owner can read (mode 600), and is sent nowhere but GarlicSaves: never to
 # the page, the job log or an error. The update install and rollback (bootstrap.py) never touch the data folder's
 # config.json. A key in SAVEGARAGE_DEV_WORKER_KEY, for development and tests only, takes the stored key's place.
@@ -228,7 +228,7 @@ W = (garlic.FailoverGarlic(G, _FALLBACK, allowed=backup_on if _FALLBACK is BACKU
 
 
 def backup_state():
-    """state.backupService for the page (docs/API.md): whether this build has MVK Studio's backup service (an official
+    """state.backupService for the page (docs/engine/API.md): whether this build has MVK Studio's backup service (an official
     build without a worker of the user's own) and whether the user lets it step in."""
     return {'available': BACKUP is not None, 'on': backup_on()}
 
@@ -751,7 +751,7 @@ def run_tool(args, timeout=120):
     return r.stdout
 
 
-# ---------------- GarlicSaves sign-in (docs/API.md, "Signing in to GarlicSaves")
+# ---------------- GarlicSaves sign-in (docs/engine/API.md, "Signing in to GarlicSaves")
 # One sign-in at a time, in a thread: status idle, starting (asking for a code), waiting (the code is shown until the
 # user approves it on GarlicSaves), done or error (with the reason and HTTP status). Each run has a number, so a run that
 # was cancelled or replaced changes nothing when it ends.
@@ -837,7 +837,7 @@ def sign_out():
 
 
 def garlic_state():
-    """state.garlic for the page (docs/API.md): whether Save Garage is signed in to GarlicSaves, and how a sign-in is
+    """state.garlic for the page (docs/engine/API.md): whether Save Garage is signed in to GarlicSaves, and how a sign-in is
     going. Never the key."""
     with LOCK:
         a, s = ACCOUNT['signin'], dict(SIGNIN)
@@ -850,7 +850,7 @@ def garlic_state():
 
 
 def garlic_health():
-    """state.garlicHealth for the status pill (docs/API.md): how GarlicSaves has been answering Save Garage's own requests
+    """state.garlicHealth for the status pill (docs/engine/API.md): how GarlicSaves has been answering Save Garage's own requests
     lately (garlic.Health: nothing is sent to find out), or the rate limit it has put on this sign-in. Timings only.
     None until there is something to say."""
     if G.limited():
@@ -2756,11 +2756,11 @@ SESSION_FIELDS = ('session', 'slots', 'user', 'users', 'title', 'fileCount', 'se
 
 def open_decrypted(filename, data, subtitle='', platform=None, saved_at=None, encrypted=None, in_job=False):
     """Open a decrypted save on its own (localEdit). platform, for a save that came from another platform or with its
-    container (docs/API.md, "Saves from other platforms"): {'info': what state.platform shows, 'container': the ASAV it
+    container (docs/engine/API.md, "Saves from other platforms"): {'info': what state.platform shows, 'container': the ASAV it
     came in or None, 'base': the profile zip it came from or None}; kept in the session's platform/ folder, so the
     edited save can go back the way it came. saved_at: when the PS5 wrote the save (savedAt), for one from a download
     on this computer; kept in saved-at.txt, so the list of saves edited here and opening one again have it too.
-    encrypted: for a save opened from an encrypted PS5 image (docs/API.md, "Encrypted PS5 saves"), the folder that keeps
+    encrypted: for a save opened from an encrypted PS5 image (docs/engine/API.md, "Encrypted PS5 saves"), the folder that keeps
     what its export needs (enc_keep lays it out: the image, its whole decrypted folder and info.json); copied into the
     session's encrypted/ folder, and state.encrypted says what it is. in_job: called from the job that decrypted it, which
     is the job running then."""
@@ -4086,7 +4086,7 @@ def same_subnet(host):
         return None
 
 
-# ---------------- Xbox cloud saves: EXPERIMENTAL, Windows only (engine/xbox_cloud, by LotteWS; docs/API.md) ----------------
+# ---------------- Xbox cloud saves: EXPERIMENTAL, Windows only (engine/xbox_cloud, by LotteWS; docs/engine/API.md) ----------------
 # Tested on Xbox by players (LotteWS on a Series X, NeoK182, jays8043; Bruh Momentum, иииии on a Series X and mezy on a
 # Series S on Discord, 5-6 Dec 2026), not by us. The /api/xbox-cloud/ endpoints answer this computer only
 # (H._local_only), and state.xboxCloud (the Xbox account's gamertag and XUID, and local folders) goes only to a page on
@@ -4176,14 +4176,14 @@ def public_state(polling=False):
 
 
 def update_state():
-    """state.update for the page (docs/API.md): the updater's status, plus whether Restart now can be used."""
+    """state.update for the page (docs/engine/API.md): the updater's status, plus whether Restart now can be used."""
     u = UPDATER.public()
     u['canRestart'] = u['status'] == 'ready' and JOB['status'] != 'running' and not RESTART.is_set()
     u['restarting'] = RESTART.is_set()
     return u
 
 
-# ---------------- Xbox-format saves: EXPERIMENTAL, not tested on an Xbox yet (docs/API.md, "Xbox saves") ----------------
+# ---------------- Xbox-format saves: EXPERIMENTAL, not tested on an Xbox yet (docs/engine/API.md, "Xbox saves") ----------------
 # engine/xboxsave.py reads and writes the game's own save container. The /api/xbox/ endpoints answer this computer only,
 # send nothing anywhere (the one download, the key file, happens only when the user asks for it), and keep their files
 # in the data folder's xbox/ folder. Save Garage has no key values of its own: the user gives them (xbox_install_keys).
@@ -4256,7 +4256,7 @@ def xbox_fetch_keys():
 def xbox_import(data):
     """An Xbox-format save file (the "Save Game Data" blob; a PS5 container or a GarlicSaves chives.dat holding one is read
     the same way) -> its JSAV, kept under xbox/imports/<id> in the data folder with the container it came in, and what
-    the page shows (docs/API.md)."""
+    the page shows (docs/engine/API.md)."""
     info = xboxsave.detect(data)
     fmt = info.get('format')
     if fmt == 'jsav':
@@ -4331,7 +4331,7 @@ def xbox_zip(data):
 
 
 # ---------------- Saves from other platforms: Xbox Series, VIctory and Whiplash. EXPERIMENTAL, not tested there yet ----
-# (docs/API.md, "Saves from other platforms"). engine/platforms.py finds the save in what the player has (a file, a slot
+# (docs/engine/API.md, "Saves from other platforms"). engine/platforms.py finds the save in what the player has (a file, a slot
 # folder, a profile zip, a backup) and writes an edited save back the way each platform takes it. The /api/platform/
 # endpoints answer this computer only, as /api/xbox/ does; uploads and exports stay in the data folder's platform/
 # folder, the newest PLATFORM_KEEP of each. Nothing is written to a game's own folders, and nothing goes anywhere.
@@ -4429,7 +4429,7 @@ def platform_upload(uid):
 
 
 def platform_public(got, info, base=None):
-    """What state.platform shows of a save opened from another platform (docs/API.md)."""
+    """What state.platform shows of a save opened from another platform (docs/engine/API.md)."""
     out = {'source': got['platform'], 'platforms': got['platforms'], 'kind': got['kind'], 'slot': got['slot'],
            'name': got['name'], 'title': got.get('title'), 'container': got.get('container') is not None,
            'fileName': info.get('fileName'), 'experimental': True, 'tested': False, 'base': None}
@@ -4566,7 +4566,7 @@ def platform_percent(jsav):
 
 
 def platform_export(body):
-    """Write the save for a platform (docs/API.md): the file kept in the data folder's platform/exports/, and what the
+    """Write the save for a platform (docs/engine/API.md): the file kept in the data folder's platform/exports/, and what the
     page shows about it."""
     target = body.get('target')
     if target not in PLATFORM_TARGETS:
@@ -4685,7 +4685,7 @@ def platform_download(eid):
 
 
 # ---------------- Encrypted PS5 saves: a jailbroken PS5, or one that can't use Data Transfer. EXPERIMENTAL --------------
-# (docs/API.md, "Encrypted PS5 saves"; engine/encsave.py). The player copies an encrypted save image off the PS5 over FTP
+# (docs/engine/API.md, "Encrypted PS5 saves"; engine/encsave.py). The player copies an encrypted save image off the PS5 over FTP
 # (sdimg_SAVEDATASARC0001, sdimg_sce_sdmemory, or a zip of the title folder) and chooses it here. A job decrypts it with
 # the player's own GarlicSaves sign-in (W, so the local worker steps in as it does for a download), or with the local
 # worker alone when there is no sign-in, and opens it in the editor as a file on this computer (open_decrypted), keeping
@@ -4787,7 +4787,7 @@ def enc_export_info(enc):
 
 
 def enc_public(dest):
-    """state.encrypted for the page, for the session folder dest (docs/API.md): the image's name and size, the account
+    """state.encrypted for the page, for the session folder dest (docs/engine/API.md): the image's name and size, the account
     its param.sfo names (16 hex digits) and the last export, with upToDate saying whether it holds the save as it is
     saved now. None when the session wasn't opened from an encrypted image."""
     dest = Path(dest)
@@ -5009,7 +5009,7 @@ class H(BaseHTTPRequestHandler):
         return body
 
     def _xbox(self, method, url, n=0):
-        """The /api/xbox/ endpoints (docs/API.md, "Xbox saves"). This computer only, whatever SAVEGARAGE_ALLOW says."""
+        """The /api/xbox/ endpoints (docs/engine/API.md, "Xbox saves"). This computer only, whatever SAVEGARAGE_ALLOW says."""
         path, q = url.path, parse_qs(url.query)
         try:
             try:
@@ -5084,7 +5084,7 @@ class H(BaseHTTPRequestHandler):
             return self._send(500, {'error': 'internal', 'detail': scrub(repr(e))[:300]})
 
     def _enc(self, method, url, n=0):
-        """The /api/local-enc/ endpoints (docs/API.md, "Encrypted PS5 saves"). EXPERIMENTAL. This computer only: every
+        """The /api/local-enc/ endpoints (docs/engine/API.md, "Encrypted PS5 saves"). EXPERIMENTAL. This computer only: every
         /api/local- path is (_local_only)."""
         path, q = url.path, parse_qs(url.query)
         try:

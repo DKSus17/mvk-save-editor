@@ -84,7 +84,7 @@ WHAT IT CHANGES (Lucia's inventory 0 in section d3f59a5e holds every vehicle and
   add path (the model's own record, trunk, plate, the spot now free, every add check), so one car leaves and one car of
   the model asked arrives in its place.
 
-SHARED CARS (experimental; two cars tested on one PS5, 6 Dec 2026; vehicleshare.py, docs/vehicle-share.md)
+SHARED CARS (experimental; two cars tested on one PS5, 6 Dec 2026; vehicleshare.py, docs/engine/vehicle-share.md)
   "shared": [{"code": "SGV1-..."} or {"car": {...}}, with "spot" or "replace" and optionally "plate" and "name"] puts a
   car someone shared into a free spot (an add) or a car's spot (a replace: the removal above, then the add in the freed
   spot). It needs "experimental": true. vehicleshare.prepare reads it strictly and holds it against the catalogue

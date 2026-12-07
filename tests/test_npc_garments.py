@@ -1,4 +1,4 @@
-"""1.52.0, other characters' clothes (dev_notes/npc_clothing.md): "Worn by other characters" only ever offers catalogue
+"""1.52.0, other characters' clothes (docs/engine/notes/npc_clothing.md): "Worn by other characters" only ever offers catalogue
 wardrobe items the character can own (npcgarments.py, display only), written by items.apply like any garment; and
 Lucia's Chapter 1 light blue crop top, which can't be owned, comes as the game's own outfit (outfitdata, src 'game')."""
 import pathlib

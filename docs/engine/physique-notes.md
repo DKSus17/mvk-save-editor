@@ -147,7 +147,7 @@ How Save Garage got there:
 (0 to 3) in the record and the stats, the body value 4 x strength + weight from those levels, the points 0, and the
 sessions counter of a level that moves back to 0. "Repair body after an edit" does the same for a save whose copies
 disagree, at a strength level the player picks (a strength at the top can't rise any more, so a lower one leaves room
-for the gym), keeping the weight. Not tested on a PS5 yet: `dev_notes/body_153.md` has the test.
+for the gym), keeping the weight. Not tested on a PS5 yet: `docs/engine/notes/body_153.md` has the test.
 
 ## The fat and muscle slots (1.54.0)
 

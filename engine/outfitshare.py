@@ -5,7 +5,7 @@ to "share outfits via codes or through files". The page makes codes and files it
 format); this module reads them for POST /api/outfit-editor/import and the tests, and can make them too. Nothing here
 writes a save: an imported outfit goes into the Outfit editor's draft like any other change there, and every piece goes
 through outfiteditor.check (the other character's pieces, unowned, costume, unverified, hidden and so on, with the
-outfit's own allow switches) before Save outfit writes anything. docs/outfit-share.md has the format for other tools.
+outfit's own allow switches) before Save outfit writes anything. docs/engine/outfit-share.md has the format for other tools.
 
 THE CODE: SG1-L-<base64url> (Lucia) or SG1-J-<base64url> (Jason)
   SG1 is the format's version. The base64url text (RFC 4648 section 5, no padding) is a small big-endian binary:

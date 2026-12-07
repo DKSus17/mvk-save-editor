@@ -1,4 +1,4 @@
-"""Vehicle share codes and vehicle files (engine/vehicleshare.py, docs/vehicle-share.md; EXPERIMENTAL): the code's
+"""Vehicle share codes and vehicle files (engine/vehicleshare.py, docs/engine/vehicle-share.md; EXPERIMENTAL): the code's
 round trip, every way a code or a file is refused, the checksum catching a typo anywhere, the frozen tables, the
 shortening against every build Save Garage has, and a shared car going from one synthetic save into another (a free
 spot, a replaced car, the same save) and reading back exactly, with nothing else changed. Synthetic saves only
@@ -167,7 +167,7 @@ class Code(unittest.TestCase):
             self.assertEqual(vs.decode('  `' + code[:20] + '\n' + code[20:] + '`  '), vs.check_car(car))
 
     def test_example_in_the_docs(self):
-        doc = (ROOT / 'docs' / 'vehicle-share.md').read_text('utf-8')
+        doc = (ROOT / 'docs' / 'engine' / 'vehicle-share.md').read_text('utf-8')
         code = next(line.strip() for line in doc.splitlines() if re.fullmatch(r'SGV1-[A-Za-z0-9_-]+', line.strip()))
         car = vs.decode(code)
         self.assertEqual(car['model'], '%08x' % H['chavosxs'])

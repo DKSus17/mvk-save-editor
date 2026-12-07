@@ -61,7 +61,7 @@ LUCIA'S MUSCLE LOOK (research only, 1.50.0; nothing here writes it)
   80 when the game took her down to 2). That holds in 129 of the 134 records of the 67 distinct research saves, the
   level rule in 122; the misses are edits. The user's edited save that matches the report holds Lucia at 4 with
   $0x98a91935 12 and slot 29 at 90, Jason at 4 with 12 and 100: Jason at the top of his scale, Lucia at her level 3's.
-  Follow-up (1.50.0, docs/physique-notes.md has the tables and the PS5 test plan):
+  Follow-up (1.50.0, docs/engine/physique-notes.md has the tables and the PS5 test plan):
   * In the one unedited playthrough where Lucia's strength went 0 -> 4 -> 2, the only values that rise and fall with it
     are the level, $0x98a91935, currentlevel.muscle, slot 29 and her health capacity (slots 0/30, set by the story
     too). Nothing in PlayerAppearance does. No body-shape preset id or muscle control hash is in any save, in any form.
@@ -107,7 +107,7 @@ WEIGHT OUT OF RANGE (1.52.1; Patch on Discord: "Weight level 4 of 2", vithereneg
   4 x strength + 1 while the record and the stats still held 3: three copies that disagree. 3 is a weight the game
   writes (THE BODY): WEIGHT_MAX is 3 from 1.53.0, and the body repair below replaces Put it back in range.
 
-THE BODY (1.53.0, docs/physique-notes.md "The body value and its copies")
+THE BODY (1.53.0, docs/engine/physique-notes.md "The body value and its copies")
   $0x98a91935 = 4 x strength + weight, weight 0 to 3: in 197 of the 210 character records of the 105 distinct
   decrypted saves on the development machine (the other 13 are edits: 12 at strength 4, another editor's maximum, in
   10; Save Garage's old level-only edit; Jason's 16 at strength 3 twice), and in every record of vitherenegade's own

@@ -1,5 +1,5 @@
 """1.51.0: Officer XXX is consistent everywhere. 1.48.0 took Lucia's out (outfits.RETIRED) and kept Jason's: the bundled
-outfits, the retired list and docs/API.md say the same (Discord asked why it is gone for Lucia)."""
+outfits, the retired list and docs/engine/API.md say the same (Discord asked why it is gone for Lucia)."""
 from pathlib import Path
 import sys
 import unittest
@@ -18,7 +18,7 @@ class OfficerXXX(unittest.TestCase):
         self.assertNotIn('l-ca6379ea', O.BY_ID)
 
     def test_docs_say_the_same(self):
-        api = (ROOT / 'docs' / 'API.md').read_text('utf-8')
+        api = (ROOT / 'docs' / 'engine' / 'API.md').read_text('utf-8')
         i = api.index('Lucia: Dirt Bike, Lingerie')
         lucia = api[i:api.index('The names', i)]
         self.assertNotIn('Waitress, Colossus, Officer XXX', lucia)

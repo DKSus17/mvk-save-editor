@@ -1,5 +1,5 @@
 # Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
-"""When a PS5 save was last written: each save's savedAt, so the page can show it (docs/API.md, "savedAt").
+"""When a PS5 save was last written: each save's savedAt, so the page can show it (docs/engine/API.md, "savedAt").
 
 The PS5 keeps one "last saved" time per save, and two copies of it reach Save Garage:
 - in the save's own param.sfo, read from the decrypted copy: PARAMS, a 1024-byte value, holds it at 0x68 as a 64-bit

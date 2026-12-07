@@ -20,7 +20,7 @@ THE ANIME MASK
   character. The screenshot's look uses the closest real piece: the Creepy Woman Mask (a pale face mask), and says so.
 
 WHAT IS "MODDED" IN GTA VI (COMBOS, with the evidence for each)
-  'ps5'      seen working on a PS5 in a saved outfit (docs/outfit-notes.md, outfiteditor.PS5_SEEN, the module docstrings)
+  'ps5'      seen working on a PS5 in a saved outfit (docs/engine/outfit-notes.md, outfiteditor.PS5_SEEN, the module docstrings)
   'game'     the game's own outfit data or game-written saves hold the combination (outfitdata, the story outfits)
   'untested' nothing shows it either way yet
   A look is experimental when it uses a combination the in-game wardrobe doesn't offer ('blocked'), or a costume piece
@@ -40,14 +40,14 @@ COSTUME LOOKS (1.54.0, group 'costume', experimental, not tested on a PS5)
   offers to try on (tryonpieces.py, items.TRY_ON: the Mascot costume's other colours and heads, animal masks, a mermaid
   tail, the firefighter's turnout gear, a maid's dress). Those are no wardrobe item of the character, so each such look
   carries 'allowUnwritten' and the combination 'try_on'; a look with a mascot head also says 'mascot_head' (a player
-  saw one come off even from a car trunk, docs/outfit-notes.md), and it gets no trunk tip for it (outfits.TRUNK_COSTUME).
+  saw one come off even from a car trunk, docs/engine/outfit-notes.md), and it gets no trunk tip for it (outfits.TRUNK_COSTUME).
   The page lists them under their own heading, Costume looks. Lucia has fewer pieces to try on than Jason (no mascot
   suit or animal head has an item for her body), so her animal looks are built on her own Peewees x Mr Enigma Onesie.
 
 IDEAS NOT USED
   Two pieces at one wardrobe slot (a second pair of trousers, a mask over a ski mask): 'slot_clash', which hid a whole
   outfit on a PS5. Jason's sports gloves d63d6549, Lucia's military vest 39fc8baa and work boots e54125f5 (equip.HIDES).
-  Jason's black hiking boots a66d06e4 (in each of his outfits that went missing on a PS5, docs/outfit-notes.md; not
+  Jason's black hiking boots a66d06e4 (in each of his outfits that went missing on a PS5, docs/engine/outfit-notes.md; not
   proven, but left out). Untested ways of wearing (allowUntested): no look relies on one.
 """
 import outfitdata as D

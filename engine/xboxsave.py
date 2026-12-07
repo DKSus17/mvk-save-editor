@@ -60,7 +60,7 @@ the version, the checksum and the trailer, and nothing else (convert()). That is
 On Xbox the game keeps each slot in a connected-storage container named after the slot ("SARC0000"), with two blobs:
 "Save Game Data", the ASAV above with version 2, and "Save Game Header", 296 bytes made from it (save_game_header()).
 How a real console stores and syncs these is the console's business: there is no public way to copy them to or from
-a retail Xbox Series console (docs/API.md, "Xbox saves"). Nothing here depends on any particular PC program.
+a retail Xbox Series console (docs/engine/API.md, "Xbox saves"). Nothing here depends on any particular PC program.
 
 The key, the counter start and the two trailer states are not part of Save Garage: they are read from a file the user
 gives (parse_keys) and must match KEYS_FINGERPRINT, a SHA-256 of them that reveals nothing about them. Everything
@@ -86,7 +86,7 @@ OFF_AUTOSAVE, OFF_LIST, OFF_PERCENT, OFF_INDEX, OFF_CHECKSUM, OFF_END = 0x150, 0
 AUTOSAVE_SLOT = 'SARC0015'                    # on PS5 it is sdimg_sce_sdmemory/memory.dat, a fixed 2 MiB file
 PS5_AUTOSAVE_SIZE = 2 * 1024 * 1024
 SLOT_RE = re.compile(r'SARC[0-9]{4}')
-MAX_FILE = 32 * 1024 * 1024                   # the most an upload may hold (as for local files, docs/API.md)
+MAX_FILE = 32 * 1024 * 1024                   # the most an upload may hold (as for local files, docs/engine/API.md)
 MAX_JSAV = 64 * 1024 * 1024                   # a header may not ask for more than this when unpacked
 BODY_MAGIC = b'{"CodeSaveBlocks":['
 SGH_SIZE, SGH_VERSION = 0x128, 6              # the Xbox "Save Game Header" blob
@@ -95,7 +95,7 @@ M32 = 0xffffffff
 
 
 class XboxSaveError(Exception):
-    """code: what went wrong, for the page to translate (docs/API.md lists them); detail: more, in English."""
+    """code: what went wrong, for the page to translate (docs/engine/API.md lists them); detail: more, in English."""
 
     def __init__(self, code, detail=''):
         super().__init__('%s%s' % (code, ': ' + detail if detail else ''))
@@ -172,7 +172,7 @@ def check_story_header(h, raw_len=None, sizes=True):
 
 def name_for(slot):
     """The file name Save Garage gives a slot's JSAV elsewhere: SARCnnnn for a manual save, memory.dat for the
-    Autosave (docs/API.md, the local files of pull request #34)."""
+    Autosave (docs/engine/API.md, the local files of pull request #34)."""
     return 'memory.dat' if slot == AUTOSAVE_SLOT else slot
 
 
@@ -619,7 +619,7 @@ def unwrap_slayer(b):
 
 
 def describe(h, raw_len=None):
-    """A header as the page shows it (docs/API.md)."""
+    """A header as the page shows it (docs/engine/API.md)."""
     out = {'platform': PLATFORMS.get(h.version), 'version': h.version, 'kind': h.kind, 'slot': h.slot,
            'name': name_for(h.slot) if is_story(h) else None, 'title': h.title, 'time': h.time,
            'autosave': h.slot == AUTOSAVE_SLOT, 'percent': round(h.percent, 4) if math.isfinite(h.percent) else None,

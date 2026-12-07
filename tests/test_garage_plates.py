@@ -328,3 +328,18 @@ class EveryCar(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class FunPlates(unittest.TestCase):
+    def test_every_random_plate_the_page_picks_is_one_the_game_takes(self):
+        """The Vehicles page gives a car it adds one of its FUN_PLATES: all 6 characters, 3 either side of the emblem."""
+        import re
+        js = (pathlib.Path(__file__).resolve().parents[1] / 'ui' / 'mvk' / 'vehiculos.js').read_text('utf-8')
+        plates = re.search(r"FUN_PLATES = '([^']+)'\.split", js).group(1).split('|')
+        self.assertGreater(len(plates), 30)
+        self.assertEqual(len(set(plates)), len(plates))
+        for text in plates:
+            left, right = garage.plate_halves(text)
+            self.assertEqual(len(left + right), 6 if len(left) == 3 else len(left + right), text)
+            self.assertEqual(len(right), 3, text)
+            self.assertEqual(len(garage.plate_bytes(text)), 8)

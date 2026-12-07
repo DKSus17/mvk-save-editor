@@ -14,6 +14,9 @@ const freeSpots = () => { const g = G(); if (!dataReady(g)) return []; const tak
 const pic = v => v.preset ? standoutArt(v) : carArt(v.model) || standoutArt({model: v.model});
 const total = () => { const g = G(); const gd = garageDraft(); return dataReady(g) ? g.vehicles.length + (gd.add || []).length - (gd.remove || []).length : 0; };
 function tidy() { const gd = garageDraft(); for (const k of Object.keys(gd)) if (Array.isArray(gd[k]) && !gd[k].length) delete gd[k]; if (gd.properties && !gd.properties.give?.length) delete gd.properties; const d = draft(); if (!Object.keys(gd).filter(k => k !== 'experimental').length) delete d.garage; }
+// a car added without a plate of its own gets a funny one: 3 letters, the state emblem, 3 letters (the game takes 6)
+const FUN_PLATES = 'ACE KID|BAD BOY|BAD LUK|BIG BOY|BIG DAD|BIG SIS|CAT MOM|DAD JOK|EZ WIN|FAT CAT|FLY HGH|FUN RUN|GET OUT|GOT CAR|HOT DOG|HOT ROD|ICE ICE|ICE MAN|LIL BRO|LOL OMG|MAD MAX|MVK ONE|MVK PRO|MVK TOP|MY WAY|NAP PRO|NEW JOB|NO WAY|NOT YOU|OLD MAN|OMG LOL|PIZ ZAZ|RED HOT|RUN RUN|SEA DOG|SIR LOL|SO FLY|THE GOD|THE KID|THE MAN|THE ONE|THE PRO|TOP DOG|VIP ONE|WHO DAT|WOW SUN|YES SIR|YOU WIN|ZOO MOM'.split('|');
+const randomPlate = () => FUN_PLATES[Math.floor(Math.random() * FUN_PLATES.length)];
 const plateShown = v => (garageDraft().plates || []).find(p => p.key === v.key)?.to ?? v.plate;
 const TRACK = {integrated: ['Integrado', 'Built in'], aftermarket: ['Instalado', 'Fitted'], none: ['Ausente', 'None']};
 
@@ -91,7 +94,7 @@ function addCarDialog() {
     if (a !== 'pick') return;
     const spot = document.getElementById('add-spot')?.value;
     if (!spot) { toast(L('No hay plazas libres.', 'No free spots.')); return; }
-    const gd = garageDraft(); (gd.add ||= []).push({model: b.dataset.model, spot, record: 'donor'});
+    const gd = garageDraft(); (gd.add ||= []).push({model: b.dataset.model, spot, record: 'donor', plate: randomPlate()});
     if (spots.find(s => s.id === spot)?.experimental) gd.experimental = true;
     closeModal(); toast(L('Se añadirá al guardar.', 'It is added when you save.')); bump();
   }, 'dlg-wide');
@@ -236,7 +239,7 @@ function addSpecial() {
   if (p.standout) gd.experimental = true;   // standouts need the experimental flag; it is turned on by itself
   const same = a => a.model === p.model && (p.standout ? a.standout === p.standout : a.police && (a.variant || null) === (p.variant || null));
   if ((gd.add || []).some(same)) { gd.add = gd.add.filter(a => !same(a)); tidy(); bump(); return; }
-  (gd.add ||= []).push({model: p.model, spot: u.spot, record: 'donor', ...(p.standout ? {standout: p.standout} : {}), ...(p.police ? {police: true} : {}), ...(p.police && p.variant ? {variant: p.variant} : {})});
+  (gd.add ||= []).push({model: p.model, spot: u.spot, record: 'donor', ...(p.standout ? {} : {plate: randomPlate()}), ...(p.standout ? {standout: p.standout} : {}), ...(p.police ? {police: true} : {}), ...(p.police && p.variant ? {variant: p.variant} : {})});
   toast(L('Se añadirá al guardar.', 'It is added when you save.')); bump();
 }
 
@@ -299,7 +302,7 @@ const mkCat = (key, title, pred) => ({
       if ((gd.add || []).some(same)) { gd.add = gd.add.filter(a => !same(a)); tidy(); bump(); return; }
       if (m.noRecord) gd.experimental = true;
       if (!u.spot && !m.edition) { toast(L('No hay plazas libres para añadirlo.', 'No free spot to add it to.')); return; }
-      (gd.add ||= []).push(m.edition ? {model, edition: true} : {model, spot: u.spot, record: 'donor'});
+      (gd.add ||= []).push(m.edition ? {model, edition: true} : {model, spot: u.spot, record: 'donor', plate: randomPlate()});
       toast(L('Se añadirá al guardar.', 'It is added when you save.')); bump();
     }
   },

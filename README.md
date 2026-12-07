@@ -81,7 +81,7 @@ interfaz dividida en seis áreas: **Partida, Personaje, Vehículos, Equipo, Mund
 | **Editor** | Personaje y dinero, vehículos y garaje (catálogo con imágenes de GTA VI, pestañas de Limitados y Glitched), equipo y armas, mundo y mapa. |
 | **Idiomas** | Español, inglés, francés, alemán, ruso, chino, japonés y árabe. Los nombres de las prendas salen en el idioma elegido. |
 | **Seguridad** | Abre archivos locales sin tocar los originales, borradores de cambios, copias de seguridad y restaurar originales. |
-| **Firewall** | El instalador (y la propia app, si hace falta) añade las reglas de Windows Firewall que necesita la PS5, para que el emparejamiento no falle con `CE-112025-1`. |
+| **Firewall** | La app añade las reglas de Windows Firewall que necesita la PS5 (Windows pide permiso una vez), para que el emparejamiento no falle con `CE-112025-1`. |
 | **Actualizaciones** | El botón de actualizar de la barra inferior busca la última versión en GitHub y la instala. |
 
 ### Instalación
@@ -91,7 +91,7 @@ interfaz dividida en seis áreas: **Partida, Personaje, Vehículos, Equipo, Mund
 3. Si falta Microsoft Edge WebView2, el instalador lo instala por ti.
 4. Abre **MVK Save Editor** desde el menú Inicio.
 
-Para actualizar, usa el botón de actualizar de la app o ejecuta el instalador nuevo encima. Tus datos viven en
+Se instala solo para tu usuario, sin pedir permisos de administrador, ni al instalar ni al actualizar. Para actualizar, usa el botón de actualizar de la app o ejecuta el instalador nuevo encima. Tus datos viven en
 `%LOCALAPPDATA%\MVKSaveEditor` y se conservan al actualizar y al desinstalar.
 
 ### Uso básico
@@ -135,7 +135,7 @@ areas: **Game, Character, Vehicles, Gear, World and System**.
 | **Editor** | Character and money, vehicles and garage (catalogue with GTA VI pictures, Limited and Glitched tabs), gear and weapons, world and map. |
 | **Languages** | Spanish, English, French, German, Russian, Chinese, Japanese and Arabic. Garment names follow the chosen language. |
 | **Safety** | Opens local files without touching the originals, draft edits, backups and restore originals. |
-| **Firewall** | The installer (and the app itself, when needed) adds the Windows Firewall rules the PS5 needs, so pairing doesn't fail with `CE-112025-1`. |
+| **Firewall** | The app adds the Windows Firewall rules the PS5 needs (Windows asks for permission once), so pairing doesn't fail with `CE-112025-1`. |
 | **Updates** | The update button in the bottom bar looks for the latest version on GitHub and installs it. |
 
 ### Install
@@ -145,7 +145,7 @@ areas: **Game, Character, Vehicles, Gear, World and System**.
 3. If Microsoft Edge WebView2 is missing, the installer installs it.
 4. Start **MVK Save Editor** from the Start menu.
 
-To update, use the app's update button or run the newer installer over the old one. Your data lives in
+It installs for your user only, with no administrator prompt on install or update. To update, use the app's update button or run the newer installer over the old one. Your data lives in
 `%LOCALAPPDATA%\MVKSaveEditor` and is kept on update and uninstall.
 
 ### Basic use

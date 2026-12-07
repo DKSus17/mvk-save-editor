@@ -2,7 +2,7 @@
 ; MVK Save Editor is a modified version of Save Garage (Copyright (C) 2026 NotHGM), GNU GPL v3 with the terms in NOTICE.
 
 #ifndef AppVersion
-  #define AppVersion "2.0.0"
+  #define AppVersion "2.0.1"
 #endif
 
 [Setup]
@@ -17,8 +17,10 @@ VersionInfoDescription=MVK Save Editor Setup
 DefaultDirName={autopf}\MVK Save Editor
 DefaultGroupName=MVK Save Editor
 DisableProgramGroupPage=yes
-PrivilegesRequired=admin
-PrivilegesRequiredOverridesAllowed=dialog
+; 2.0.1: installed for the current user ({autopf} is %LOCALAPPDATA%\Programs), so neither the setup nor an update shows a
+; UAC prompt; no all-users choice, so the two kinds of install never mix. An earlier all-users copy in Program Files is
+; uninstalled once (that one step asks for UAC); the app itself adds the PS5 firewall rules when they are missing.
+PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
@@ -81,7 +83,7 @@ Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""M
 Filename: "{app}\MVKSaveEditor.exe"; Description: "{cm:LaunchProgram,MVK Save Editor}"; Flags: nowait postinstall runasoriginaluser
 
 [UninstallRun]
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=all dir=in program=""{app}\MVKSaveEditor.exe"""; Flags: runhidden; RunOnceId: "MVKFirewall"
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=all dir=in program=""{app}\MVKSaveEditor.exe"""; Flags: runhidden; RunOnceId: "MVKFirewall"; Check: IsAdminInstallMode
 
 [Code]
 const
@@ -92,6 +94,44 @@ var
   V: String;
 begin
   Result := RegQueryStringValue(Root, Key, 'pv', V) and (V <> '') and (V <> '0.0.0.0');
+end;
+
+// MIGRATION (2.0.1): the uninstall entry an all-users install (1.0.x-2.0.0, Program Files) left in HKLM
+const
+  OldUninstKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{503165FF-BE8B-4B7B-A9EB-CF90DFD7F151}_is1';
+
+function OldUninstaller: String;
+begin
+  Result := '';
+  if not RegQueryStringValue(HKLM64, OldUninstKey, 'UninstallString', Result) then
+    RegQueryStringValue(HKLM32, OldUninstKey, 'UninstallString', Result);
+  Result := RemoveQuotes(Result);
+  if (Result <> '') and not FileExists(Result) then
+    Result := '';
+end;
+
+// before installing: uninstall the all-users copy, so no second one is left with its own shortcuts. Elevated (the one
+// UAC prompt of the move); declined or failed, the setup goes on and the old copy stays where it was
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Uninst: String;
+  Code, I: Integer;
+begin
+  Result := '';
+  if IsAdminInstallMode then
+    exit;
+  Uninst := OldUninstaller;
+  if Uninst = '' then
+    exit;
+  Sleep(2500);                       // the updating app closes itself 1.5 s after it starts this setup (mvkupdate)
+  if ShellExec('runas', Uninst, '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART', '', SW_HIDE, ewWaitUntilTerminated, Code) then
+    // the uninstaller hands over to a copy of itself in the temp folder: wait until it has removed the old copy
+    for I := 1 to 120 do
+    begin
+      if not FileExists(Uninst) then
+        break;
+      Sleep(500);
+    end;
 end;
 
 function NeedsWebView2: Boolean;

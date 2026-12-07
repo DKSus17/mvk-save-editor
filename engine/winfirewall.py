@@ -35,10 +35,11 @@ $o.profiles = @(Get-NetConnectionProfile | ForEach-Object { [ordered]@{alias = [
 $o.firewall = @(Get-NetFirewallProfile | ForEach-Object { [ordered]@{name = [string]$_.Name; enabled = [string]$_.Enabled} })
 $ports = @{}; Get-NetFirewallPortFilter -All | ForEach-Object { $ports[$_.InstanceID] = $_ }
 $apps = @{}; Get-NetFirewallApplicationFilter -All | ForEach-Object { $apps[$_.InstanceID] = $_ }
+$secs = @{}; Get-NetFirewallSecurityFilter -All | ForEach-Object { $secs[$_.InstanceID] = $_ }
 $o.rules = @(Get-NetFirewallRule -Direction Inbound -Enabled True | ForEach-Object {
-  $p = $ports[$_.InstanceID]; $a = $apps[$_.InstanceID]
+  $p = $ports[$_.InstanceID]; $a = $apps[$_.InstanceID]; $u = $secs[$_.InstanceID]
   [ordered]@{name = [string]$_.DisplayName; action = [string]$_.Action; profile = [string]$_.Profile;
-             protocol = [string]$p.Protocol; port = (@($p.LocalPort) -join ','); program = [string]$a.Program} })
+             protocol = [string]$p.Protocol; port = (@($p.LocalPort) -join ','); program = [string]$a.Program; user = [string]$u.LocalUser} })
 $o.thirdParty = @(Get-CimInstance -Namespace root/SecurityCenter2 -ClassName FirewallProduct | ForEach-Object { [string]$_.displayName })
 ConvertTo-Json -InputObject $o -Depth 4 -Compress
 """
@@ -88,7 +89,8 @@ def _program_ok(rule_program, program):
 
 def evaluate(raw, program):
     """The page's view of status()'s raw JSON: what is missing and what to tell the player."""
-    rules = [r for r in _as_list(raw.get('rules')) if isinstance(r, dict)]
+    # a rule limited to one Windows account (the Codex sandbox's, say) doesn't touch this program running as the player
+    rules = [r for r in _as_list(raw.get('rules')) if isinstance(r, dict) and str(r.get('user') or 'Any').strip().lower() in ('any', '')]
     fw = {str(f.get('name', '')).lower(): str(f.get('enabled', '')) for f in _as_list(raw.get('firewall')) if isinstance(f, dict)}
     firewall_on = fw.get('private', 'True').lower() != 'false'    # NotConfigured means the default, which is on
     missing, blocked = [], []

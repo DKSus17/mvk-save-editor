@@ -115,9 +115,9 @@ const URLS = {
   slot: f => '/api/slot?file=' + encodeURIComponent(f), world: f => '/api/world?file=' + encodeURIComponent(f), garage: f => '/api/garage?file=' + encodeURIComponent(f),
   comp: f => '/api/completion?file=' + encodeURIComponent(f), trophies: f => '/api/trophies?file=' + encodeURIComponent(f), items: f => '/api/items?file=' + encodeURIComponent(f),
   oe: f => '/api/outfit-editor?file=' + encodeURIComponent(f), savedata: f => '/api/savedata?file=' + encodeURIComponent(f),
-  garments: () => '/api/garments', models3d: () => '/api/models3d'
+  garments: () => '/api/garments', models3d: () => '/api/models3d', catalog: () => '/api/items/catalog'
 };
-const GLOBAL = new Set(['garments', 'models3d']);
+const GLOBAL = new Set(['garments', 'models3d', 'catalog']);
 // data(kind): the cached answer, or undefined while it loads (the screen is drawn again when it comes); {failed} on error
 export function data(kind, file = slot()?.file) {
   const k = GLOBAL.has(kind) ? '*' : file; if (!k) return undefined;

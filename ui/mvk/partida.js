@@ -1,5 +1,5 @@
 // Partida (Inicio, Resumen) and Personaje (Dinero, Personajes, Vestuario).
-import {S, L, dt, esc, nf, money, who, api, toast, modal, closeModal, slot, slots, slotName, platform, data, dataReady, draft, setValue, kMoney, shownMoney,
+import {S, L, Lv, dt, esc, nf, money, who, api, toast, modal, closeModal, slot, slots, slotName, platform, data, dataReady, draft, setValue, kMoney, shownMoney,
   bump, refresh, art, pill, exp, pills, wait, failed, ring, errText, hasSave, fetchOnce, copyDialog} from './core.js';
 import {openPC} from './pcsave.js';
 import {attach, showChar, control, assets, thumbUrl} from './m3d.js';
@@ -218,6 +218,7 @@ const vestuario = {
           <div class="row-acts"><button class="btn sm" data-a="g-colors" ${sel ? '' : 'disabled'}>${L('Colores', 'Colours')}</button>
           ${sel && kits.some(k => k[0] === sel) ? `<button class="btn sm" data-a="g-off">${L('Quitar prenda', 'Remove garment')}</button>` : `<button class="btn sm" data-a="g-on" ${sel ? '' : 'disabled'}>${L('Añadir al conjunto', 'Add to outfit')}</button>`}</div></div>
         <div class="row-acts osh-row"><button class="btn sm" data-a="osh-copy" ${shareCur() ? '' : 'disabled'}>${L('Copiar código', 'Copy code')}</button><button class="btn sm" data-a="osh-file" ${shareCur() ? '' : 'disabled'}>${L('Descargar archivo', 'Download file')}</button><button class="btn sm" data-a="osh-import">${L('Importar conjunto', 'Import outfit')}</button></div>
+        ${clothesRow()}
         <button class="btn lnk more" data-a="g-adv">${L('Opciones avanzadas', 'Advanced options')} ›</button>${staged ? `<p class="note pink">${L('Conjunto modificado: pulsa Guardar conjunto.', 'Outfit changed: press Save outfit.')}</p>` : ''}</div></div>`;
   },
   mount() {
@@ -247,6 +248,8 @@ const vestuario = {
       a.href = URL.createObjectURL(new Blob([SH().buildFile([{character: u.who, label: t.label, flag: t.flag || 0, kits: t.kits.map(k => [k[0], k[1]]), name: 'Outfit'}])], {type: 'application/json'}));
       a.download = SH().fileName('mvk-' + u.who + '-outfit'); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
     'osh-import': importDialog,
+    'all-clothes': allClothesDialog,
+    'all-clothes-undo': undoAllClothes,
     'g-adv': () => modal(`<div class="eyebrow">${L('EDITOR DE CONJUNTOS', 'OUTFIT EDITOR')}</div><h3>${L('Opciones avanzadas', 'Advanced options')}</h3><p>${L('Cada conjunto guarda una lista de prendas, un nombre y un indicador. MVK escribe solo prendas que el juego ya ha escrito para este personaje; el motor rechaza el resto y explica el motivo al guardar.', 'Each outfit holds a list of garments, a name and a flag. MVK writes only garments the game has written for this character; the engine refuses the rest and says why when saving.')}</p><div class="dlg-acts"><button class="btn pri" data-m="close">${L('Entendido', 'Got it')}</button></div>`),
     'oe-commit': () => { const u = S.ui.wd, st = u.stage[u.who] || {}, d = draft(); const oe = d.outfitEditor ||= {}; const cw = oe[u.who] ||= {slots: {}}; const c = oeChar(u.who);
       for (const [sl, t] of Object.entries(st)) { if (JSON.stringify(t) === JSON.stringify(oeOrig(c, sl))) delete cw.slots[sl]; else cw.slots[sl] = t; }
@@ -256,6 +259,78 @@ const vestuario = {
   },
   input(el) { if (el.dataset.in === 'oe-q') { S.ui.wd.q = el.value; bump(); return; } if (el.dataset.in === 'oe-slot') { const u = S.ui.wd; u.slot = el.value; u.sel = null; u.tried = null; bump(); } }
 };
+// ---- Dar toda la ropa: every garment of the catalogue each character doesn't own (engine items.apply {add: [{owner, item}]}),
+// picked as the classic page's "Unlock all clothing for both" picks them: clothing (level 4) in the clothing categories and
+// piercings, for that character, not owned yet; story items and luxury watches only when their switch is on (owning a
+// mission's outfit early can stop that mission; a hideout's watch may not be picked up). Picks stop where the inventory
+// would pass the catalogue's itemLimit, so a nearly full save gets what fits instead of the whole edit being refused.
+// The picks this button made are remembered here (per save) so Undo takes back only those; the draft keeps the engine's shape.
+const CLOTH_CATS = new Set(['tops', 'bottoms', 'shoes', 'hats', 'glasses', 'jewellery', 'underwear', 'bags', 'other', 'piercings']);
+const ALL_CLOTHES = {};
+const akey = a => a.owner + ':' + a.item;
+const allMine = () => ALL_CLOTHES[slot()?.file] || new Set();
+const allAdds = () => { const m = allMine(); return (draft().items?.add || []).filter(a => !a.gun && m.has(akey(a))); };
+function clothesPlan(story, watch) {
+  const C = data('catalog'), I = data('items'); if (!dataReady(C) || !dataReady(I)) return null;
+  const m = allMine(), cur = (draft().items?.add || []).filter(a => !m.has(akey(a))), out = [], per = {lucia: 0, jason: 0}, left = {lucia: 0, jason: 0};
+  for (const w of ['lucia', 'jason']) {
+    const c = (I.characters || []).find(x => x.key === w);
+    if (!c || c.problem) continue;
+    const code = w === 'jason' ? 'J' : 'L', have = new Set(c.have || []), mine = cur.filter(a => a.owner === w);
+    const picked = new Set(mine.map(a => a.item));
+    let room = (C.itemLimit ?? I.itemLimit ?? 4095) - (c.items || 0) - mine.length;
+    for (const e of C.items || []) {
+      if (e.l !== 4 || !CLOTH_CATS.has(e.cat) || !String(e.c || '').includes(code) || have.has(e.id) || picked.has(e.id)) continue;
+      if ((e.tg || []).includes('story') && !story) continue;
+      if ((e.tg || []).includes('watch') && !watch) continue;
+      if (room <= 0) { left[w]++; continue; }
+      out.push({owner: w, item: e.id}); picked.add(e.id); room--; per[w]++;
+    }
+  }
+  return {out, per, left, keep: cur};
+}
+function clothesRow() {
+  const n = allAdds().length;
+  return `<div class="row-acts osh-row">${n ? `<span class="note pink">${Lv('{n} prendas se darán al guardar.', '{n} garments are given when you save.', {n: nf(n)})}</span><button class="btn sm" data-a="all-clothes-undo">${L('Deshacer', 'Undo')}</button>`
+    : `<button class="btn sm" data-a="all-clothes">${L('Dar toda la ropa', 'Give all clothing')}</button>`}</div>`;
+}
+function undoAllClothes() {
+  const d = draft(), m = allMine();
+  if (d.items?.add) { d.items.add = d.items.add.filter(a => a.gun || !m.has(akey(a))); if (!d.items.add.length) delete d.items; }
+  delete ALL_CLOTHES[slot()?.file]; bump();
+}
+function allClothesDialog() {
+  data('catalog'); data('items');
+  const st = {story: false, watch: false};
+  const draw = () => { const p = clothesPlan(st.story, st.watch);
+    const body = !p ? `<p class="note">${L('Cargando el catálogo…', 'Loading the catalogue…')}</p>`
+      : `<p>${Lv('Lucía recibirá {l} prendas y Jason {j}.', 'Lucia gets {l} garments and Jason {j}.', {l: nf(p.per.lucia), j: nf(p.per.jason)})}</p>${p.left.lucia + p.left.jason ? `<p class="note">${Lv('{n} no caben: el inventario está casi lleno, así que se añaden las que caben.', '{n} don’t fit: the inventory is nearly full, so only what fits is added.', {n: nf(p.left.lucia + p.left.jason)})}</p>` : ''}`;
+    return `<div class="eyebrow">${L('VESTUARIO', 'WARDROBE')}</div><h3>${L('Dar toda la ropa', 'Give all clothing')}</h3>
+      <p>${L('Da a Lucía y a Jason todas las prendas del catálogo que aún no tienen. No incluye peinados, maquillaje ni tatuajes (los gestionan las tiendas del juego).', 'Gives Lucia and Jason every garment of the catalogue they don’t own yet. Hairstyles, make-up and tattoos stay out (the game’s shops manage those).')}</p>
+      <div class="row-fld"><b>${L('Incluir objetos de la historia', 'Include story items')}</b><label class="switch"><input type="checkbox" id="ac-story" ${st.story ? 'checked' : ''}><span></span></label></div>
+      ${st.story ? `<p class="note pink">${L('Solo si ya has acabado la historia: tener antes la ropa de una misión puede bloquearla.', 'Only if you’ve finished the story: owning a mission’s outfit early can stop that mission.')}</p>` : ''}
+      <div class="row-fld"><b>${L('Incluir relojes de lujo', 'Include luxury watches')}</b><label class="switch"><input type="checkbox" id="ac-watch" ${st.watch ? 'checked' : ''}><span></span></label></div>
+      ${st.watch ? `<p class="note pink">${L('Solo si ya has saqueado los relojes de los escondites de bandas.', 'Only if you’ve looted the gang hideouts’ watches.')}</p>` : ''}
+      ${body}<div class="dlg-acts"><button class="btn" data-m="close">${L('Cancelar', 'Cancel')}</button><button class="btn pri" data-m="go" ${p && p.out.length ? '' : 'disabled'}>${L('Dar la ropa', 'Give clothing')}</button></div>`; };
+  const wire = () => { for (const [id, k] of [['ac-story', 'story'], ['ac-watch', 'watch']]) { const el = document.getElementById(id); if (el) el.onchange = () => { st[k] = el.checked; redraw(); }; } };
+  const redraw = () => { const box = document.querySelector('#modal .dlg'); if (!box) return; box.innerHTML = draw(); wire(); };
+  modal(draw(), a => {
+    if (a !== 'go') return;
+    const p = clothesPlan(st.story, st.watch); if (!p || !p.out.length) return;
+    const d = draft();
+    d.items = {...(d.items || {}), add: [...p.keep, ...p.out]};
+    ALL_CLOTHES[slot()?.file] = new Set(p.out.map(akey));
+    closeModal(); toast(L('La ropa se dará al guardar.', 'The clothing is given when you save.')); bump();
+  }, 'dlg-wide');
+  wire();
+  if (!dataReady(data('catalog')) || !dataReady(data('items'))) {
+    const t0 = Date.now(), iv = setInterval(() => {
+      if (!document.getElementById('ac-story') || Date.now() - t0 > 30000) { clearInterval(iv); return; }
+      if (dataReady(data('catalog')) && dataReady(data('items'))) { clearInterval(iv); redraw(); }
+    }, 400);
+  }
+}
+
 // ---- share codes and outfit files (engine/outfitshare.py, ui/outfitshare.js): read strictly, shown first, then staged like a hand-made outfit
 const SH = () => window.SGOutfitShare;
 const shareCur = () => { const u = S.ui.wd, c = u && oeChar(u.who), t = c && u.slot ? oeNow(u.who, c, u.slot) : null; return t && t.kits?.length && t.label && t.label !== '00000000' ? t : null; };

@@ -461,3 +461,11 @@ html[lang="zh"] .eyebrow, html[lang="ja"] .eyebrow, html[lang="ar"] .eyebrow, ht
 .gar-card.own { opacity: .7; }
 .gar-card.on { border-color: var(--pink); }
 .gar-h { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+/* Trucos */
+.cheat-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.cheat { padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.cheat-top { display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap; }
+.dpad { list-style: none; display: flex; gap: 6px; padding: 0; margin: 0; flex-wrap: wrap; }
+.dpad li { min-width: 30px; height: 30px; display: grid; place-items: center; border: 1px solid var(--tx-2); border-radius: 7px; font-weight: 700; }
+.row-fld { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 12px; }

@@ -24,7 +24,7 @@ const AREAS = [
   ['personaje', ['Personaje', 'Character'], [['dinero', 'Dinero', 'Money'], ['personajes', 'Personajes', 'Characters'], ['vestuario', 'Vestuario', 'Wardrobe']]],
   ['vehiculos', ['Vehículos', 'Vehicles'], [['garaje', 'Garaje', 'Garage'], ['taller', 'Taller 3D', '3D shop'], ['catalogo', 'Vehículos', 'Vehicles'], ['especiales', 'Vehículos especiales', 'Special vehicles'], ['limitados', 'Limitados/Glitched', 'Limited/Glitched']]],
   ['equipo', ['Equipo', 'Gear'], [['armas', 'Armas y accesorios', 'Weapons and attachments'], ['municion', 'Munición', 'Ammo'], ['inventario', 'Inventario', 'Inventory']]],
-  ['mundo', ['Mundo', 'World'], [['coleccionables', 'Coleccionables', 'Collectibles'], ['progreso', 'Progreso y misiones', 'Progress and missions'], ['mundo', 'Mundo y teletransporte', 'World and teleport'], ['estadisticas', 'Estadísticas', 'Stats']]],
+  ['mundo', ['Mundo', 'World'], [['coleccionables', 'Coleccionables', 'Collectibles'], ['progreso', 'Progreso y misiones', 'Progress and missions'], ['mundo', 'Mundo y teletransporte', 'World and teleport'], ['estadisticas', 'Estadísticas', 'Stats'], ['trucos', 'Trucos', 'Cheats']]],
   ['sistema', ['Sistema', 'System'], [['datos', 'Datos del guardado', 'Save data'], ['xfer', 'Transferencias PS5', 'PS5 transfers'], ['config', 'Configuración', 'Settings'], ['copias', 'Copias de seguridad', 'Backups'], ['creditos', 'Créditos', 'Credits']]]
 ];
 const areaOf = tab => AREAS.find(a => a[2].some(t => t[0] === tab));

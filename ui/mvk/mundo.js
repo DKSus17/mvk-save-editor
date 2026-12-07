@@ -1,6 +1,6 @@
 // Mundo: Coleccionables, Progreso y misiones (100% checklist, missed events, story fixes, trophies), Mundo y
 // teletransporte (time, health, armour, the map's fog, the teleport map) and Estadísticas (featured stats).
-import {S, L, esc, nf, toast, api, data, dataReady, draft, setValue, kStat, editOf, bump, art, pill, exp, pills, wait, failed, ring, bar, errText} from './core.js';
+import {S, L, Lv, esc, nf, toast, api, data, dataReady, draft, setValue, kStat, editOf, bump, art, pill, exp, pills, wait, failed, ring, bar, errText} from './core.js';
 import {playtime} from './partida.js';
 
 // ---- the completion picks (as the classic page writes them)
@@ -341,4 +341,51 @@ const estadisticas = {
   keepFocus: true
 };
 
-export const screens = {coleccionables, progreso, mundo, estadisticas};
+// ---- Trucos: GTA VI's story cheats (challenges.read_cheats / apply_cheats; the classic page's "Cheat unlocks").
+// One pick unlocks them all the way the game does ({cheats: 'all'}); the switch also sets the story marker so they can be
+// used before the ending ({story_flag: true}). What the save already has isn't a change. Names are the game's own.
+const ARROW = {UP: ['↑', 'Arriba', 'Up'], DOWN: ['↓', 'Abajo', 'Down'], LEFT: ['←', 'Izquierda', 'Left'], RIGHT: ['→', 'Derecha', 'Right']};
+const dpad = bs => `<ol class="dpad">${(bs || []).filter(b => ARROW[b]).map(b => `<li title="${L(ARROW[b][1], ARROW[b][2])}" aria-label="${L(ARROW[b][1], ARROW[b][2])}">${ARROW[b][0]}</li>`).join('')}</ol>`;
+const cheatPick = () => comp().cheats;
+function setCheats(all, flag) {
+  const d = compW();
+  if (all) d.cheats = flag ? {cheats: 'all', story_flag: true} : {cheats: 'all'};
+  else if (flag) d.cheats = {cheats: [], story_flag: true};
+  else delete d.cheats;
+  tidyComp(); bump();
+}
+const trucos = {
+  needSave: true,
+  view() {
+    const c = C(); if (c === undefined) return wait(); if (c.failed) return failed(c);
+    const h = c.cheats;
+    if (!h) return `<div class="panel"><p class="lead">${L('Esta parte de la partida todavía no se puede leer.', 'This part of the save can’t be read yet.')}</p></div>`;
+    if (h.problem) return `<div class="panel"><p class="lead">${L('Los trucos de esta partida no tienen el formato esperado, así que no se tocan.', 'This save’s cheat lists don’t look the way the editor expects, so they are left alone.')}</p></div>`;
+    const p = cheatPick(), n = h.cheats.length, all = p?.cheats === 'all', has = h.cheats.every(x => x.unlocked && x.trackerDone);
+    const flagOn = !!p?.story_flag || !!h.storyFlag?.set;
+    const act = has ? `<button class="btn" disabled>${L('Todos desbloqueados', 'All unlocked')}</button>`
+      : all ? `<span class="note">${L('Se desbloquearán al guardar.', 'They are unlocked when you save.')}</span> <button class="btn sm" data-a="ch-undo">${L('Deshacer', 'Undo')}</button>`
+      : `<button class="btn pri" data-a="ch-all">${Lv('Desbloquear los {n} trucos', 'Unlock all {n} cheats', {n})}</button>`;
+    const flag = h.storyFlag?.set ? '' : `<div class="row-fld"><b>${L('Poder usarlos antes de acabar la historia', 'Let me use them before the story ends')}</b><label class="switch"><input type="checkbox" data-in="ch-flag" ${flagOn ? 'checked' : ''}><span></span></label></div>
+      <p class="note">${L('Activa también una marca que el juego usa tras el final, así que algún menú pensado para después puede verse antes.', 'This also turns on a flag the game uses after the ending, so some menus meant for after the story may show early.')}</p>`;
+    const card = x => `<li class="card cheat"><div class="cheat-top"><b data-no-i18n>${esc(x.name)}</b>${x.unlocked ? pill(L('DESBLOQUEADO', 'UNLOCKED')) : all ? pill(L('SE DESBLOQUEARÁ', 'WILL UNLOCK'), 'pinkp') : ''}</div>
+      ${x.effect ? `<p class="note">${esc(x.effect)}</p>` : ''}${dpad(x.buttons)}${x.condition ? `<p class="note"><b>${L('Para desbloquearlo:', 'To unlock:')}</b> ${esc(x.condition)}</p>` : ''}</li>`;
+    return `<h1 class="big">${L('Trucos', 'Cheats')}</h1>
+      <div class="card"><p class="lead">${Lv('{u} de {n} trucos desbloqueados en esta partida.', '{u} of {n} cheats unlocked in this save.', {u: nf(h.unlocked), n: nf(n)})}</p>
+        <div class="row-acts">${act}</div>${flag}</div>
+      <p class="note">${L('Usar un truco en el juego desactiva los trofeos y el guardado durante esa sesión (el juego avisa). Desbloquearlo aquí no lo usa. Para usarlo: arriba en la cruceta para sacar el móvil, mantén L1 y R1 y pulsa sus botones.', 'Using a cheat in the game turns off trophies and saving for the rest of that session (the game warns you). Unlocking one here doesn’t use it. To use one: press up on the D-pad for the phone, hold L1 and R1 and press its buttons.')}</p>
+      <ul class="cheat-list">${h.cheats.map(card).join('')}</ul>`;
+  },
+  bar() { const p = cheatPick(), c = C(), h = dataReady(c) && c.cheats; return {status: p ? L('Trucos pendientes de guardar', 'Cheats pending save') : L('Trucos de la historia', 'Story cheats'), dot: p ? 'pend' : 'srv', btns: p ? [{t: L('Deshacer', 'Undo'), a: 'ch-undo'}, {t: L('Guardar cambios', 'Save changes'), a: 'save', pri: 1}] : []}; },
+  act: {
+    'ch-all': () => setCheats(true, !!cheatPick()?.story_flag),
+    'ch-undo': () => setCheats(false, !!cheatPick()?.story_flag)
+  },
+  input(el) {
+    if (el.dataset.in !== 'ch-flag') return;
+    const all = cheatPick()?.cheats === 'all';
+    if (el.checked) setCheats(all, true); else if (all) { compW().cheats = {cheats: 'all'}; bump(); } else { delete compW().cheats; tidyComp(); bump(); }
+  }
+};
+
+export const screens = {coleccionables, progreso, mundo, estadisticas, trucos};

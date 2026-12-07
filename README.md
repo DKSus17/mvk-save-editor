@@ -106,7 +106,7 @@ Para actualizar, usa el botón de actualizar de la app o ejecuta el instalador n
 1. **Haz siempre una copia de seguridad** de tu partida antes de editar.
 2. En *Partida* pulsa **PS5 Save** (conecta la consola) o **PC Save** (abre tu guardado de PC).
 3. Edita lo que quieras en las demás áreas y guarda.
-4. Devuelve la partida a la consola con PS5 Save, o con **Exportar para PC** cárgala en el juego.
+4. Pulsa **Guardar cambios**: si es una partida de **PC**, el ZIP se guarda solo en tu carpeta *Descargas*; si es de **PS5**, la app te lleva directamente a *Transferencias PS5* para enviarla.
 
 En la PS5, el emparejamiento aparece en Ajustes › Sistema › Software del sistema › Transferencia de datos como
 **MVK Studio Pairing**, y la transferencia de la partida como **MVK Studio**.
@@ -160,7 +160,7 @@ To update, use the app's update button or run the newer installer over the old o
 1. **Always back up your save** before editing.
 2. In *Game*, press **PS5 Save** (connects the console) or **PC Save** (opens your PC save).
 3. Edit in the other areas and save.
-4. Send it back to the console with PS5 Save, or load it in the game after **Export for PC**.
+4. Press **Save changes**: for a **PC** save the ZIP is saved by itself in your *Downloads* folder; for a **PS5** save the app takes you straight to *PS5 transfers* to send it.
 
 On the PS5, pairing shows up in Settings › System › System Software › Data Transfer as **MVK Studio Pairing**, and the
 save transfer as **MVK Studio**.

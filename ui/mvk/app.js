@@ -1,5 +1,6 @@
 // MVK Save Editor V3: the shell (top bar, six-area sidebar, section tabs, action bar, legal footer) and the router over
 // the native screens. Every screen is an object {view, bar, act, input, mount, needSave, live, fill} in its area's module.
+import {afterSave} from './pcsave.js';
 import {S, $, $$, L, LANGS, RTL, esc, nf, api, toast, modal, closeModal, menu, closeMenu, slot, slots, slotName, platform, hasSave, setLang, dirty, pending, saveNow,
   copyDialog, afterWrite, dropDraft, draft, onRefresh, refresh, bump, forget} from './core.js';
 import {screens as A} from './partida.js';
@@ -111,6 +112,7 @@ async function poll() {
       if (j.error) toast(L('No se pudo completar: ', 'Couldn’t finish: ') + j.error);
       else toast(kind === 'patch' ? L('Cambios guardados.', 'Edits saved.') : kind === 'restore' ? L('Originales restaurados.', 'Originals restored.') : L('Partida descargada.', 'Save downloaded.'));
       S.saving = null;
+      if (kind === 'patch' && !j.error && mine) afterSave(st);
     }
     lastJob = {kind: j.kind, status: j.status};
     $('#app').classList.remove('offline');

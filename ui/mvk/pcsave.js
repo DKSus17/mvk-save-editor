@@ -179,3 +179,32 @@ export async function exportPC(st) {
     toast(L('Archivo listo: ', 'File ready: ') + out.name);
   } catch (e) { toast(err(e.code || 'request_failed')); }
 }
+
+// ---- after "Save changes": a PC save goes into Downloads as a ZIP; a PS5 save goes to PS5 transfers to be sent
+const savedDlg = h => { const m = document.querySelector('#modal .dlg.saved-dlg'); if (m) m.innerHTML = h; };
+const shortPath = p => String(p || '').replace(/^.*[\\/]Users[\\/][^\\/]+/i, '~');
+export async function afterSave(st) {
+  if (!st || !(st.hasSession || st.localEdit)) return;
+  const done = `<div class="dlg-acts"><button class="btn pri" data-m="close" data-focus>${L('Listo', 'Done')}</button></div>`;
+  if (!st.localEdit) {          // a PS5 save: straight to the page that sends it
+    location.hash = 'xfer';
+    modal(`<div class="eyebrow t">PS5 SAVE</div><h3>${L('Cambios guardados', 'Changes saved')}</h3><p class="lead">${L('Es una partida de PS5. Te llevo a Transferencias PS5 para enviarla a la consola.', 'This is a PS5 save. Taking you to PS5 transfers so you can send it to the console.')}</p>
+      <div class="dlg-acts"><button class="btn" data-m="close">${L('Más tarde', 'Later')}</button><button class="btn pri" data-m="send" data-focus>${L('Enviar a PS5', 'Send to PS5')}</button></div>`,
+      a => { if (a === 'send') { closeModal(); setTimeout(() => document.querySelector('[data-a="upload"]:not([disabled])')?.click(), 150); } }, 'saved-dlg');
+    return;
+  }
+  const t = pcTarget(st);
+  const run = async () => {
+    savedDlg(`<div class="eyebrow t">PC SAVE</div><h3>${L('Cambios guardados', 'Changes saved')}</h3><p class="lead">${L('Es una partida de PC. Guardando el ZIP en tu carpeta Descargas…', 'This is a PC save. Saving the ZIP in your Downloads folder…')}</p>`);
+    try {
+      const out = t ? await api('/api/platform/export', {selectionId: st.selectionId, target: t.target, mode: t.mode, base: 'source'}) : null;
+      const r = await api('/api/platform/to-downloads', {id: out?.id, selectionId: st.selectionId});
+      savedDlg(`<div class="eyebrow t">PC SAVE</div><h3>${L('Cambios guardados', 'Changes saved')}</h3><p class="lead">${L('Es una partida de PC. El ZIP está en tu carpeta Descargas:', 'This is a PC save. The ZIP is in your Downloads folder:')}</p><p class="note"><b>${esc(r.name)}</b><br>${esc(shortPath(r.folder))}</p>${done}`);
+    } catch (e) {
+      savedDlg(`<div class="eyebrow t">PC SAVE</div><h3>${L('Cambios guardados', 'Changes saved')}</h3><p class="note c" role="alert">${L('No se pudo guardar el ZIP: ', 'The ZIP couldn’t be saved: ')}${esc(err(e.code || 'request_failed'))}</p>
+        <div class="dlg-acts"><button class="btn" data-m="close">${L('Cerrar', 'Close')}</button><button class="btn pri" data-m="retry" data-focus>${L('Reintentar', 'Try again')}</button></div>`);
+    }
+  };
+  modal('', a => { if (a === 'retry') run(); }, 'saved-dlg');
+  run();
+}

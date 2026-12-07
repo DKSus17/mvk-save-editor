@@ -114,6 +114,25 @@ class PlatformApi(unittest.TestCase):
         self.assertEqual(code, 200)
         return edited
 
+    def test_the_edited_save_goes_straight_into_downloads(self):
+        """After "Save changes" a PC save is written to the Downloads folder, a second one next to it under a new name."""
+        self.with_keys()
+        info, st = self.open('my export.zip', zip_of(self.entries))
+        with TemporaryDirectory() as home, patch.object(pathlib.Path, 'home', return_value=pathlib.Path(home)):
+            code, out = self.call('POST', '/api/platform/export', {'selectionId': st['selectionId'], 'target': 'victory', 'mode': 'folder', 'base': 'source'})
+            self.assertEqual(code, 200, out)
+            code, a = self.call('POST', '/api/platform/to-downloads', {'id': out['id'], 'selectionId': st['selectionId']})
+            self.assertEqual(code, 200, a)
+            code, b = self.call('POST', '/api/platform/to-downloads', {'id': out['id'], 'selectionId': st['selectionId']})
+            self.assertEqual(code, 200, b)
+            down = pathlib.Path(home) / 'Downloads'
+            self.assertEqual(sorted(p.name for p in down.iterdir()), sorted([out['name'], out['name'][:-4] + ' (1).zip']))
+            self.assertTrue(zipfile.is_zipfile(down / a['name']))
+            self.assertNotEqual(a['name'], b['name'])
+            code, e = self.call('POST', '/api/platform/to-downloads', {'id': 'nope', 'selectionId': st['selectionId']})
+            self.assertNotEqual(code, 200)
+            code, e = self.call('POST', '/api/platform/to-downloads', {'selectionId': 'other'})
+            self.assertNotEqual(code, 200)
     def test_status(self):
         code, s = self.call('GET', '/api/platform/status')
         self.assertEqual(code, 200)

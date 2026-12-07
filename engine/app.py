@@ -35,7 +35,7 @@ elif os.name == 'nt':
     GT_DIR = Path(os.environ.get('APPDATA', '')) / 'garlic-transfer'
 else:
     GT_DIR = Path(os.environ.get('XDG_CONFIG_HOME') or Path.home() / '.config') / 'garlic-transfer'
-VERSION = '1.0.4'
+VERSION = '1.0.5'
 PORT = int(os.environ.get('SAVEGARAGE_PORT', '7685'))          # 7685: its own port, so MVK's browser storage and cookies never mix with Save Garage's (7283)
 # The UI listens on this computer only unless SAVEGARAGE_HOST says otherwise. SAVEGARAGE_ALLOW lists the client
 # networks that may use the UI and API (default: this computer). The Host and Origin checks below also accept
@@ -4323,7 +4323,7 @@ def platform_export(body):
             data, summary = platforms.slot_folder_zip(asav, dest, jsav, keys, profile, readme)
             name = 'MVK Studio - %s folder.zip' % dest
         elif target == 'victory':
-            keeps = ('It keeps your other saves and your VIctory profile as they were in the zip you gave Save Garage.'
+            keeps = ('It keeps your other saves and your VIctory profile as they were in the zip you gave MVK Studio.'
                      if mode == 'profile' else
                      'It holds only this save: VIctory replaces all your saves with it, and makes a new profile.')
             readme = PLATFORM_README['victory'].format(version=VERSION, what=what, keeps=keeps)
@@ -4346,6 +4346,30 @@ def platform_export(body):
     (d / 'info.json').write_text(json.dumps(out), 'utf-8')
     platform_prune(root)
     return out
+
+
+def save_to_downloads(body):
+    """The edited PC save, written straight into the player's Downloads folder (no browser download prompt in between):
+    a platform export (body.id) or the local file that is open (body.selectionId). {path, name}."""
+    if body.get('id'):
+        data, info = platform_download(body.get('id'))
+        name = info['name']
+    else:
+        with LOCK:
+            if not STATE.get('localEdit') or body.get('selectionId') != STATE.get('selectionId'):
+                raise Fail('selection_changed')
+            slot = STATE['slots'][0]
+            data = local_result(slot).read_bytes()
+            name = 'MVK Studio - %s' % Path(str(slot.get('file') or 'save')).name
+    name = re.sub(r'[\\/:*?"<>|\x00-\x1f]', '_', str(name))[:120] or 'MVK Studio save'
+    folder = Path.home() / 'Downloads'
+    folder.mkdir(parents=True, exist_ok=True)
+    stem, suffix = Path(name).stem, Path(name).suffix
+    target, n = folder / name, 1
+    while target.exists():
+        target = folder / ('%s (%d)%s' % (stem, n, suffix)); n += 1
+    target.write_bytes(data)
+    return {'path': str(target), 'name': target.name, 'folder': str(folder)}
 
 
 def platform_download(eid):
@@ -4721,6 +4745,8 @@ class H(BaseHTTPRequestHandler):
                 body = self._json_body(n)
                 platform_open(body.get('id'), body.get('save'), body.get('platform'))
                 return self._send(200, public_state())
+            if method == 'POST' and path == '/api/platform/to-downloads':       # the PC save, into Downloads
+                return self._send(200, save_to_downloads(self._json_body(n)))
             if method == 'POST' and path == '/api/platform/export':      # the save written for a platform
                 return self._send(200, platform_export(self._json_body(n)))
             if method == 'GET' and path == '/api/platform/download':

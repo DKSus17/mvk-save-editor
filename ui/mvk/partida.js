@@ -1,5 +1,5 @@
 // Partida (Inicio, Resumen) and Personaje (Dinero, Personajes, Vestuario).
-import {S, L, Lv, dt, esc, nf, money, who, api, toast, modal, closeModal, slot, slots, slotName, platform, data, dataReady, draft, setValue, kMoney, shownMoney,
+import {S, L, Lv, dt, esc, nf, money, who, api, toast, modal, closeModal, slot, slots, slotName, platform, platformName, data, dataReady, draft, setValue, kMoney, shownMoney,
   bump, refresh, art, pill, exp, pills, wait, failed, ring, errText, hasSave, fetchOnce, copyDialog} from './core.js';
 import {openPC} from './pcsave.js';
 import {attach, showChar, control, assets, thumbUrl} from './m3d.js';
@@ -46,7 +46,7 @@ export async function openPrev() {
   modal(`<div class="eyebrow t">${L('EN ESTE EQUIPO', 'ON THIS COMPUTER')}</div><h3>${L('Descargas anteriores', 'Previous downloads')}</h3>${wait(L('Buscando copias…', 'Looking for copies…'))}<div class="dlg-acts"><button class="btn" data-m="close">${L('Cerrar', 'Close')}</button></div>`, null, 'dlg-wide');
   let lib = {files: []}, hist = {sessions: []};
   try { [lib, hist] = await Promise.all([api('/api/local-library'), api('/api/local-history').catch(() => ({sessions: []}))]); } catch { /* none */ }
-  const rows = [...(lib.files || []).map(f => ({k: 'f:' + f.id, t: f.name, s: (f.platform ? f.platform.toUpperCase() + ' · ' : 'PC · ') + dt(f.modified * 1000, {})})),
+  const rows = [...(lib.files || []).map(f => ({k: 'f:' + f.id, t: f.name, s: platformName(f.platform) + ' · ' + dt(f.modified * 1000, {})})),
     ...(hist.sessions || []).map(x => ({k: 'h:' + x, t: L('Descarga de PS5', 'PS5 download'), s: stamp(x)}))];
   modal(`<div class="eyebrow t">${L('EN ESTE EQUIPO', 'ON THIS COMPUTER')}</div><h3>${L('Descargas anteriores', 'Previous downloads')}</h3>
     ${rows.length ? `<div class="pick-list">${rows.map(r => `<button class="pick-row" data-m="open" data-k="${esc(r.k)}"><b>${esc(r.t)}</b><span>${esc(r.s)}</span></button>`).join('')}</div>` : `<p>${L('No hay copias locales todavía. Descarga una partida de tu PS5 o abre un archivo.', 'No local copies yet. Download a save from your PS5 or open a file.')}</p>`}

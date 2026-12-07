@@ -1,6 +1,6 @@
 // Sistema: Datos del guardado (the save browser), Transferencias PS5 (connect, sign in, pair, download, send), Configuración,
 // Copias de seguridad and Créditos.
-import {S, L, Lv, LANGS, dt, esc, nf, api, toast, modal, closeModal, modalOpen, slot, slots, slotName, hasSave, data, dataReady, draft, setValue, kRaw, editOf, bump, refresh,
+import {S, L, Lv, LANGS, dt, esc, nf, api, toast, modal, closeModal, modalOpen, slot, slots, slotName, platformName, hasSave, data, dataReady, draft, setValue, kRaw, editOf, bump, refresh,
   art, pill, exp, pills, wait, failed, errText, confirmRestore, setLang} from './core.js';
 import {stamp, openFile, openPrev} from './partida.js';
 import {pcTarget, exportPC} from './pcsave.js';
@@ -241,7 +241,7 @@ const copias = {
     if (H.loading) return wait(L('Buscando copias…', 'Looking for copies…'));
     const rows = [...(H.h.sessions || []).map((x, i) => ({k: 'h:' + x, t: i === 0 ? L('Última descarga', 'Latest download') : L('Descarga anterior', 'Earlier download'), d: stamp(x), p: 'PS5', sent: (H.h.sent || []).includes(x)})),
       ...(H.h.recoveries || []).map(x => ({k: 'r', t: L('Copia recuperada', 'Recovered copy'), d: dt(x.created * 1000), p: 'PS5'})),
-      ...(H.l.files || []).map(f => ({k: 'f:' + f.id, t: L('Archivo local', 'Local file') + ' · ' + f.name, d: dt(f.modified * 1000), p: f.platform ? f.platform.toUpperCase() : 'PC'}))];
+      ...(H.l.files || []).map(f => ({k: 'f:' + f.id, t: L('Archivo local', 'Local file') + ' · ' + f.name, d: dt(f.modified * 1000), p: platformName(f.platform)}))];
     const last = rows[0];
     return `<h1 class="big">${L('Copias de seguridad', 'Backups')}</h1>
       <div class="card photo banner" style="${art('texture-night-city-1600.webp')}"><div class="eyebrow c">${L('ÚLTIMA DESCARGA', 'LATEST DOWNLOAD')}</div><div class="banner-row"><span class="banner-n">${esc(last ? last.d.toUpperCase() : '—')}</span>${last && last.k !== 'r' ? `<button class="btn dark" data-a="bk-open" data-k="${esc(last.k)}">${L('Abrir partida', 'Open save')}</button>` : ''}</div></div>

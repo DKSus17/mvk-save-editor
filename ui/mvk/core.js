@@ -111,7 +111,10 @@ export function slotName(x) {
   const m = t.match(/manual\s*(\d+)/i);
   return m ? 'Manual ' + m[1].padStart(2, '0') : t.replace(/^\(Autosave\)\s*/, '');
 }
-export const platform = () => (S.st?.localEdit ? 'PC' : 'PS5');
+// where a save is from: a file opened here is a PS5 save (a decrypted SARC/memory.dat or an encrypted PS5 image) unless
+// it came through PC Save, which names its source (state.platform.source); VIctory and Whiplash are the PC ports
+export const platformName = src => src === 'xbox' ? 'Xbox' : src === 'victory' || src === 'whiplash' ? 'PC' : 'PS5';
+export const platform = () => platformName(S.st?.platform?.source);
 
 // ---- data loaded per save (cached until the save changes)
 const DATA = {};

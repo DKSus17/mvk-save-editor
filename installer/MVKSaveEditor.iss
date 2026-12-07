@@ -2,7 +2,7 @@
 ; MVK Save Editor is a modified version of Save Garage (Copyright (C) 2026 NotHGM), GNU GPL v3 with the terms in NOTICE.
 
 #ifndef AppVersion
-  #define AppVersion "2.0.1"
+  #define AppVersion "2.0.2"
 #endif
 
 [Setup]
@@ -114,7 +114,7 @@ end;
 // UAC prompt of the move); declined or failed, the setup goes on and the old copy stays where it was
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
-  Uninst: String;
+  Uninst, Exe, Netsh, Rule, Params: String;
   Code, I: Integer;
 begin
   Result := '';
@@ -124,7 +124,16 @@ begin
   if Uninst = '' then
     exit;
   Sleep(2500);                       // the updating app closes itself 1.5 s after it starts this setup (mvkupdate)
-  if ShellExec('runas', Uninst, '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART', '', SW_HIDE, ewWaitUntilTerminated, Code) then
+  // the same elevated run adds the PS5 firewall rules for the new place of the program (the old ones name the Program
+  // Files one, and its uninstaller removes those), so the move asks once and pairing needs no second prompt
+  Exe := ExpandConstant('{app}\MVKSaveEditor.exe');
+  Netsh := ExpandConstant('{sys}\netsh.exe');
+  Rule := ' advfirewall firewall add rule dir=in action=allow program="' + Exe + '" profile=private,public remoteip=localsubnet enable=yes';
+  Params := '/c ""' + Uninst + '" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART' +
+            ' & "' + Netsh + '" advfirewall firewall delete rule name=all dir=in program="' + Exe + '"' +
+            ' & "' + Netsh + '"' + Rule + ' name="MVK Studio PS5 TCP 1004-1005" protocol=TCP localport=1004-1005' +
+            ' & "' + Netsh + '"' + Rule + ' name="MVK Studio PS5 UDP 1006" protocol=UDP localport=1006"';
+  if ShellExec('runas', ExpandConstant('{cmd}'), Params, '', SW_HIDE, ewWaitUntilTerminated, Code) then
     // the uninstaller hands over to a copy of itself in the temp folder: wait until it has removed the old copy
     for I := 1 to 120 do
     begin

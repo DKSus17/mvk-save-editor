@@ -4,15 +4,15 @@ import {attach, showCar, control, carInfo, paint, quality, setQuality} from './m
 
 const ART = () => window.SG_ART || {vehicles: {}};
 const G = () => data('garage');
-const cat = () => { const g = G(); return dataReady(g) ? (g.__cat ||= new Map(g.catalogue.map(m => [m.model, m]))) : new Map(); };
+const cat = () => { const g = G(); return dataReady(g) && g.catalogue ? (g.__cat ||= new Map(g.catalogue.map(m => [m.model, m]))) : new Map(); };
 const label = model => { const m = cat().get(model); return m?.label || m?.name || model; };
 const carArt = model => { const m = cat().get(model), a = ART().vehicles; const x = m && (a[m.name] || a[model]); return x ? 'art/vehicles/' + x[1] : ''; };
-const standoutArt = v => { const g = G(); const s = dataReady(g) && g.standouts.find(x => x.model === v.model && (!v.preset || x.preset === v.preset)); return s ? 'art/standouts/' + s.image : ''; };
-const parked = () => { const g = G(); if (!dataReady(g)) return []; const rm = new Set(garageDraft().remove || []); return g.vehicles.filter(v => v.spot != null && !rm.has(v.key || v.spotId)); };
-const spotLabel = v => { const g = G(); const sp = dataReady(g) && g.spots.find(x => x.id === v.spotId); return sp?.label || L('Garaje', 'Garage'); };
-const freeSpots = () => { const g = G(); if (!dataReady(g)) return []; const taken = new Set((garageDraft().add || []).map(a => a.spot).filter(Boolean)); return g.spots.filter(x => x.free && !taken.has(x.id)); };
+const standoutArt = v => { const g = G(); const s = dataReady(g) && g.standouts?.find(x => x.model === v.model && (!v.preset || x.preset === v.preset)); return s ? 'art/standouts/' + s.image : ''; };
+const parked = () => { const g = G(); if (!dataReady(g) || !g.vehicles) return []; const rm = new Set(garageDraft().remove || []); return g.vehicles.filter(v => v.spot != null && !rm.has(v.key || v.spotId)); };
+const spotLabel = v => { const g = G(); const sp = dataReady(g) && g.spots?.find(x => x.id === v.spotId); return sp?.label || L('Garaje', 'Garage'); };
+const freeSpots = () => { const g = G(); if (!dataReady(g) || !g.spots) return []; const taken = new Set((garageDraft().add || []).map(a => a.spot).filter(Boolean)); return g.spots.filter(x => x.free && !taken.has(x.id)); };
 const pic = v => v.preset ? standoutArt(v) : carArt(v.model) || standoutArt({model: v.model});
-const total = () => { const g = G(); const gd = garageDraft(); return dataReady(g) ? g.vehicles.length + (gd.add || []).length - (gd.remove || []).length : 0; };
+const total = () => { const g = G(); const gd = garageDraft(); return dataReady(g) && g.vehicles ? g.vehicles.length + (gd.add || []).length - (gd.remove || []).length : 0; };
 function tidy() { const gd = garageDraft(); for (const k of Object.keys(gd)) if (Array.isArray(gd[k]) && !gd[k].length) delete gd[k]; if (gd.properties && !gd.properties.give?.length) delete gd.properties; const d = draft(); if (!Object.keys(gd).filter(k => k !== 'experimental').length) delete d.garage; }
 // a car added without a plate of its own gets a funny one: 3 letters, the state emblem, 3 letters (the game takes 6)
 const FUN_PLATES = 'ACE KID|BAD BOY|BAD LUK|BIG BOY|BIG DAD|BIG SIS|CAT MOM|DAD JOK|EZ WIN|FAT CAT|FLY HGH|FUN RUN|GET OUT|GOT CAR|HOT DOG|HOT ROD|ICE ICE|ICE MAN|LIL BRO|LOL OMG|MAD MAX|MVK ONE|MVK PRO|MVK TOP|MY WAY|NAP PRO|NEW JOB|NO WAY|NOT YOU|OLD MAN|OMG LOL|PIZ ZAZ|RED HOT|RUN RUN|SEA DOG|SIR LOL|SO FLY|THE GOD|THE KID|THE MAN|THE ONE|THE PRO|TOP DOG|VIP ONE|WHO DAT|WOW SUN|YES SIR|YOU WIN|ZOO MOM'.split('|');
@@ -20,11 +20,12 @@ const randomPlate = () => FUN_PLATES[Math.floor(Math.random() * FUN_PLATES.lengt
 const plateShown = v => (garageDraft().plates || []).find(p => p.key === v.key)?.to ?? v.plate;
 const TRACK = {integrated: ['Integrado', 'Built in'], aftermarket: ['Instalado', 'Fitted'], none: ['Ausente', 'None']};
 
+const cantRead = () => `<div class="panel"><p class="lead">${L('El garaje de esta partida no se puede leer.', 'This save’s garage can’t be read.')}</p></div>`;
 // ---- Garaje
 const garaje = {
   needSave: true,
   view() {
-    const g = G(); if (g === undefined) return wait(); if (g.failed) return failed(g);
+    const g = G(); if (g === undefined) return wait(); if (g.failed) return failed(g); if (g.problem && !g.vehicles) return cantRead();
     if (g.problem) return `<div class="panel"><p class="lead">${L('El garaje de esta partida no se puede leer.', 'This save’s garage can’t be read.')}</p></div>`;
     const cars = parked(), adds = garageDraft().add || [];
     const u = S.ui.ga ||= {};
@@ -118,7 +119,7 @@ const modNow = (v, sl) => { const p = modPicks(v); return sl in p ? p[sl] : v.mo
 const taller = {
   needSave: true,
   view() {
-    const g = G(); if (g === undefined) return wait(); if (g.failed) return failed(g);
+    const g = G(); if (g === undefined) return wait(); if (g.failed) return failed(g); if (g.problem && !g.vehicles) return cantRead();
     const cars = parked(), u = S.ui.shop ||= {};
     if (!cars.some(v => v.key === u.sel)) u.sel = cars[0]?.key;
     const v = cars.find(x => x.key === u.sel);
@@ -174,7 +175,7 @@ const taller = {
 const especiales = {
   needSave: true,
   view() {
-    const g = G(); if (g === undefined) return wait(); if (g.failed) return failed(g);
+    const g = G(); if (g === undefined) return wait(); if (g.failed) return failed(g); if (g.problem && !g.vehicles) return cantRead();
     const u = S.ui.sp ||= {tab: 'stand', group: 'police'};
     const gd = garageDraft(), adds = gd.add || [], expOn = !!gd.experimental;
     const spots = freeSpots();
@@ -213,7 +214,7 @@ const especiales = {
   },
   mount() {
     const u = S.ui.sp; if (u?.tab !== 'pol') return;
-    const g = G(), host = document.querySelector('[data-3d="police"]'), look = dataReady(g) && g.policeLooks.find(x => x.id === u.look);
+    const g = G(), host = document.querySelector('[data-3d="police"]'), look = dataReady(g) && g.policeLooks?.find(x => x.id === u.look);
     if (!host || !look) return; attach('police', host); showCar('police', {model: look.model, cfg: look.config});
   },
   bar() { return {extra: [{t: L('Añadir vehículo', 'Add vehicle'), a: 'sp-add'}]}; },
@@ -277,7 +278,7 @@ const catOpen = (b, models, cur, apply) => { const n = catCounts(models);
 const mkCat = (key, title, pred) => ({
   needSave: true,
   view() {
-    const g = G(); if (g === undefined) return wait(); if (g.failed) return failed(g);
+    const g = G(); if (g === undefined) return wait(); if (g.failed) return failed(g); if (g.problem && !g.vehicles) return cantRead();
     const u = S.ui[key] ||= {q: '', cls: ''};
     const gd = garageDraft(), adds = gd.add || [], spots = freeSpots();
     if (!spots.some(s => s.id === u.spot)) u.spot = spots[0]?.id;
